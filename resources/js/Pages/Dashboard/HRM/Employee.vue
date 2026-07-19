@@ -1,1248 +1,675 @@
+<template>
+  <AuthenticatedLayout>
+    <div class="flex min-h-screen bg-gradient-to-br from-slate-100 via-slate-50 to-blue-50">
+      
+      <Hrsidebar />
+
+      <div class="flex-1 p-8 text-slate-900 font-sans min-w-0 relative">
+        
+        <!-- Subtle Background Pattern -->
+        <div class="absolute inset-0 bg-grid-slate-100 [mask-image:linear-gradient(0deg,transparent,black,transparent)] pointer-events-none"></div>
+        
+        <!-- Professional Header -->
+        <header class="mb-8 relative">
+          <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+            <div>
+              <nav class="flex items-center gap-2 text-xs font-medium text-slate-500 mb-3">
+                <span class="hover:text-slate-700 cursor-pointer transition-colors">Dashboard</span>
+                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                </svg>
+                <span class="text-slate-800 font-semibold">Central Registry</span>
+              </nav>
+              <h1 class="text-4xl font-bold tracking-tight bg-gradient-to-r from-slate-900 to-slate-700 bg-clip-text text-transparent">Employee Master Records</h1>
+              <p class="text-sm text-slate-500 mt-1.5">Manage directory profiles, organization context, payroll variables, and documents.</p>
+            </div>
+
+            <!-- Quick Directory Actions -->
+            <div class="flex flex-wrap items-center gap-3">
+              <button 
+                @click="createNewEmployee"
+                class="flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-500 hover:to-blue-600 text-white rounded-xl text-sm font-bold transition-all duration-200 shadow-lg hover:shadow-xl hover:shadow-blue-500/25 hover:-translate-y-0.5"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                </svg>
+                Create New Profile
+              </button>
+              <button @click="triggerAction('export')" class="flex items-center gap-2 px-4 py-2.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-xl text-sm font-medium transition-all duration-200 shadow-sm hover:shadow-md hover:-translate-y-0.5">
+                📤 Export CSV
+              </button>
+              <button @click="triggerAction('print')" class="flex items-center gap-2 px-4 py-2.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-xl text-sm font-medium transition-all duration-200 shadow-sm hover:shadow-md hover:-translate-y-0.5">
+                🖨️ Print Profile
+              </button>
+            </div>
+          </div>
+        </header>
+
+        <!-- CORE LAYOUT SPLIT -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          
+          <!-- LEFT SIDE PANEL (col-span-4) -->
+          <aside class="lg:col-span-4 space-y-6">
+            
+            <!-- Employee Selection & Status Card - Floating -->
+            <div class="bg-white rounded-2xl border border-slate-200/60 shadow-lg hover:shadow-2xl transition-all duration-300 hover:-translate-y-1 backdrop-blur-sm p-6 text-center">
+              <div class="relative w-24 h-24 mx-auto mb-4">
+                <div class="w-24 h-24 rounded-full bg-gradient-to-tr from-indigo-500 to-emerald-400 p-0.5 shadow-lg shadow-indigo-500/20">
+                  <img 
+                    :src="employee.profilePicture || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=200'" 
+                    class="rounded-full w-full h-full object-cover" 
+                    alt="Profile"
+                  />
+                </div>
+                <span class="absolute bottom-1 right-1 w-4 h-4 bg-emerald-500 border-2 border-white rounded-full shadow-lg shadow-emerald-500/30" title="Active"></span>
+              </div>
+              
+              <h2 class="text-lg font-bold text-slate-900">{{ employee.firstName }} {{ employee.lastName }}</h2>
+              <p class="text-xs text-slate-400 font-mono mb-2">{{ employee.employeeId }}</p>
+              
+              <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 shadow-sm mb-4">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shadow-lg shadow-emerald-500/30"></span>
+                {{ employee.employeeStatus }} • {{ employee.employmentType }}
+              </div>
+
+              <div class="border-t border-slate-100 pt-4 text-left space-y-2 text-xs">
+                <div class="flex justify-between"><span class="text-slate-400">Position:</span><span class="font-semibold text-slate-800">{{ employee.position }}</span></div>
+                <div class="flex justify-between"><span class="text-slate-400">Department:</span><span class="font-semibold text-slate-800">{{ employee.department }}</span></div>
+                <div class="flex justify-between"><span class="text-slate-400">Reports To:</span><span class="font-semibold text-slate-800">{{ employee.reportsTo }}</span></div>
+              </div>
+            </div>
+
+            <!-- Profile Navigation Tabs - Floating -->
+            <div class="bg-white rounded-2xl border border-slate-200/60 shadow-lg hover:shadow-2xl transition-all duration-300 hover:-translate-y-1 backdrop-blur-sm overflow-hidden">
+              <div class="p-4 border-b border-slate-100 bg-gradient-to-r from-slate-50 to-transparent">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Record Chapters</h3>
+              </div>
+              <nav class="flex flex-col divide-y divide-slate-100">
+                <button 
+                  v-for="tab in tabs" 
+                  :key="tab.id"
+                  @click="activeTab = tab.id"
+                  :class="[
+                    activeTab === tab.id ? 'bg-gradient-to-r from-blue-50 to-blue-100/50 text-blue-700 font-semibold border-l-2 border-blue-500' : 'text-slate-600 hover:bg-slate-50',
+                    'px-4 py-3 text-left text-xs transition-all duration-200 flex items-center justify-between'
+                  ]"
+                >
+                  <span>{{ tab.label }}</span>
+                  <span v-if="activeTab === tab.id" class="w-1.5 h-1.5 rounded-full bg-blue-500 shadow-lg shadow-blue-500/30"></span>
+                </button>
+              </nav>
+            </div>
+
+            <!-- Operational Controls - Floating -->
+            <div class="bg-white rounded-2xl border border-slate-200/60 shadow-lg hover:shadow-2xl transition-all duration-300 hover:-translate-y-1 backdrop-blur-sm p-5">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Operational Controls</h3>
+              <div class="grid grid-cols-2 gap-2">
+                <button @click="triggerAction('promote')" class="p-3 bg-gradient-to-r from-slate-50 to-slate-100/50 hover:from-blue-50 hover:to-blue-100 border border-slate-200 hover:border-blue-200 rounded-xl text-left text-xs font-semibold text-slate-700 hover:text-blue-700 transition-all duration-200 hover:shadow-md hover:-translate-y-0.5">
+                  📈 Promote
+                </button>
+                <button @click="triggerAction('demote')" class="p-3 bg-gradient-to-r from-slate-50 to-slate-100/50 hover:from-slate-50 hover:to-slate-100 border border-slate-200 rounded-xl text-left text-xs font-semibold text-slate-700 transition-all duration-200 hover:shadow-md hover:-translate-y-0.5">
+                  📉 Demote
+                </button>
+                <button @click="triggerAction('transfer')" class="p-3 bg-gradient-to-r from-slate-50 to-slate-100/50 hover:from-slate-50 hover:to-slate-100 border border-slate-200 rounded-xl text-left text-xs font-semibold text-slate-700 transition-all duration-200 hover:shadow-md hover:-translate-y-0.5">
+                  🔄 Transfer
+                </button>
+                <button @click="triggerAction('duplicate')" class="p-3 bg-gradient-to-r from-slate-50 to-slate-100/50 hover:from-slate-50 hover:to-slate-100 border border-slate-200 rounded-xl text-left text-xs font-semibold text-slate-700 transition-all duration-200 hover:shadow-md hover:-translate-y-0.5">
+                  📋 Duplicate
+                </button>
+                <button @click="triggerAction('archive')" class="p-3 bg-gradient-to-r from-amber-50 to-amber-100/50 hover:from-amber-100 hover:to-amber-200 border border-amber-200 text-amber-800 rounded-xl text-left text-xs font-semibold transition-all duration-200 hover:shadow-md hover:-translate-y-0.5">
+                  📦 Archive
+                </button>
+                <button @click="triggerAction('terminate')" class="p-3 bg-gradient-to-r from-rose-50 to-rose-100/50 hover:from-rose-100 hover:to-rose-200 border border-rose-200 text-rose-800 rounded-xl text-left text-xs font-semibold transition-all duration-200 hover:shadow-md hover:-translate-y-0.5">
+                  🚫 Terminate
+                </button>
+              </div>
+
+              <div class="mt-4 pt-4 border-t border-slate-100 space-y-2">
+                <button @click="triggerAction('assets')" class="w-full text-left text-xs text-blue-600 hover:text-blue-700 font-semibold flex items-center justify-between p-2 hover:bg-blue-50 rounded-lg transition-colors">
+                  <span>💻 View Assigned Assets</span>
+                  <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                </button>
+                <button @click="triggerAction('audit')" class="w-full text-left text-xs text-blue-600 hover:text-blue-700 font-semibold flex items-center justify-between p-2 hover:bg-blue-50 rounded-lg transition-colors">
+                  <span>⏱️ View Audit History</span>
+                  <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                </button>
+              </div>
+            </div>
+
+          </aside>
+
+          <!-- RIGHT MAIN PANEL (col-span-8) -->
+          <main class="lg:col-span-8 bg-white rounded-2xl border border-slate-200/60 shadow-lg hover:shadow-2xl transition-all duration-300 backdrop-blur-sm p-6">
+            
+            <!-- SECTION A: Personal & Contact Info -->
+            <div v-show="activeTab === 'personal'" class="space-y-6">
+              <div>
+                <h3 class="text-xl font-bold text-slate-900">Personal Details</h3>
+                <p class="text-sm text-slate-500 mt-0.5">Primary legal profile and identity declarations.</p>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-500 mb-1.5">First Name</label>
+                  <input type="text" v-model="employee.firstName" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-500 mb-1.5">Middle Name</label>
+                  <input type="text" v-model="employee.middleName" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-500 mb-1.5">Last Name</label>
+                  <input type="text" v-model="employee.lastName" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-500 mb-1.5">Suffix</label>
+                  <input type="text" v-model="employee.suffix" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-500 mb-1.5">Nickname</label>
+                  <input type="text" v-model="employee.nickname" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-500 mb-1.5">Preferred Name</label>
+                  <input type="text" v-model="employee.preferredName" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-500 mb-1.5">Gender</label>
+                  <select v-model="employee.gender" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200 cursor-pointer">
+                    <option>Male</option>
+                    <option>Female</option>
+                    <option>Other</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-500 mb-1.5">Date of Birth</label>
+                  <input type="date" v-model="employee.dateOfBirth" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-500 mb-1.5">Civil Status</label>
+                  <select v-model="employee.civilStatus" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200 cursor-pointer">
+                    <option>Single</option>
+                    <option>Married</option>
+                    <option>Divorced</option>
+                    <option>Widowed</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="border-t border-slate-100 pt-6">
+                <h3 class="text-lg font-bold text-slate-900 mb-4">Contact & Emergency Details</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-500 mb-1.5">Personal Email</label>
+                    <input type="email" v-model="employee.personalEmail" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-500 mb-1.5">Company Email</label>
+                    <input type="email" v-model="employee.companyEmail" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-500 mb-1.5">Mobile Number</label>
+                    <input type="text" v-model="employee.mobileNumber" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-500 mb-1.5">Emergency Contact Person</label>
+                    <input type="text" v-model="employee.emergencyContact" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-500 mb-1.5">Emergency Contact Number</label>
+                    <input type="text" v-model="employee.emergencyContactNumber" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200" />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- SECTION B: Address & Location -->
+            <div v-show="activeTab === 'address'" class="space-y-6">
+              <div>
+                <h3 class="text-xl font-bold text-slate-900">Address Registration</h3>
+                <p class="text-sm text-slate-500 mt-0.5">Current residential and permanent tracking coordinates.</p>
+              </div>
+              <div class="space-y-4">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-500 mb-1.5">Current Residential Address</label>
+                  <textarea v-model="employee.currentAddress" rows="2" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200 resize-none"></textarea>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-500 mb-1.5">Permanent Legal Address</label>
+                  <textarea v-model="employee.permanentAddress" rows="2" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200 resize-none"></textarea>
+                </div>
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-500 mb-1.5">Country</label>
+                    <input type="text" v-model="employee.country" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-500 mb-1.5">Province/State</label>
+                    <input type="text" v-model="employee.provinceState" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-500 mb-1.5">City</label>
+                    <input type="text" v-model="employee.city" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-500 mb-1.5">Postal Code</label>
+                    <input type="text" v-model="employee.postalCode" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200" />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- SECTION C: Employment & Org Assignment -->
+            <div v-show="activeTab === 'employment'" class="space-y-6">
+              <div>
+                <h3 class="text-xl font-bold text-slate-900">Employment & Organizational Structure</h3>
+                <p class="text-sm text-slate-500 mt-0.5">Corporate assignments, operational hubs, and chronological milestones.</p>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-500 mb-1.5">Company</label>
+                  <input type="text" v-model="employee.company" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-500 mb-1.5">Branch Location</label>
+                  <input type="text" v-model="employee.branch" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-500 mb-1.5">Business Unit</label>
+                  <input type="text" v-model="employee.businessUnit" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-500 mb-1.5">Department</label>
+                  <input type="text" v-model="employee.department" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-500 mb-1.5">Position</label>
+                  <input type="text" v-model="employee.position" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-500 mb-1.5">Employment Type</label>
+                  <input type="text" v-model="employee.employmentType" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200" />
+                </div>
+              </div>
+
+              <div class="border-t border-slate-100 pt-6">
+                <h3 class="text-lg font-bold text-slate-900 mb-4">Milestone Dates</h3>
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-500 mb-1.5">Date Hired</label>
+                    <input type="date" v-model="employee.dateHired" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-500 mb-1.5">Probation End</label>
+                    <input type="date" v-model="employee.probationEndDate" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-500 mb-1.5">Regularization</label>
+                    <input type="date" v-model="employee.regularizationDate" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-500 mb-1.5">Resignation Date</label>
+                    <input type="date" v-model="employee.resignationDate" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200" />
+                  </div>
+                </div>
+              </div>
+
+              <div class="border-t border-slate-100 pt-6">
+                <h3 class="text-lg font-bold text-slate-900 mb-4">Organizational Hierarchy</h3>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-500 mb-1.5">Reports To (Direct)</label>
+                    <input type="text" v-model="employee.reportsTo" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-500 mb-1.5">Immediate Supervisor</label>
+                    <input type="text" v-model="employee.immediateSupervisor" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-500 mb-1.5">Cost Center Code</label>
+                    <input type="text" v-model="employee.costCenter" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200" />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- SECTION D: Payroll & Attendance Variables -->
+            <div v-show="activeTab === 'payroll'" class="space-y-6">
+              <div>
+                <h3 class="text-xl font-bold text-slate-900">Payroll & Attendance Architecture</h3>
+                <p class="text-sm text-slate-500 mt-0.5">Compensation frameworks, financial mappings, tax codes, and schedule matrices.</p>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-500 mb-1.5">Salary Grade</label>
+                  <input type="text" v-model="employee.salaryGrade" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-500 mb-1.5">Basic Base Salary</label>
+                  <input type="text" v-model="employee.basicSalary" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-500 mb-1.5">Bank Account / Swift</label>
+                  <input type="text" v-model="employee.bankAccount" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-500 mb-1.5">Tax Identification (TIN)</label>
+                  <input type="text" v-model="employee.taxID" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-500 mb-1.5">SSN / Social Security</label>
+                  <input type="text" v-model="employee.ssn" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-500 mb-1.5">Payroll Grouping</label>
+                  <input type="text" v-model="employee.payrollGroup" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200" />
+                </div>
+              </div>
+
+              <div class="border-t border-slate-100 pt-6">
+                <h3 class="text-lg font-bold text-slate-900 mb-4">Attendance Reference</h3>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-500 mb-1.5">Work Schedule Profile</label>
+                    <input type="text" v-model="employee.workSchedule" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-500 mb-1.5">Standard Shift</label>
+                    <input type="text" v-model="employee.shift" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-500 mb-1.5">Biometrics Device ID</label>
+                    <input type="text" v-model="employee.biometricsID" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200" />
+                  </div>
+                </div>
+              </div>
+
+              <div class="border-t border-slate-100 pt-6">
+                <h3 class="text-lg font-bold text-slate-900 mb-4">Allocated Leave Balances</h3>
+                <div class="grid grid-cols-3 gap-4">
+                  <div class="p-4 bg-gradient-to-br from-blue-50 to-blue-100/50 rounded-xl border border-blue-100 text-center shadow-sm hover:shadow-md transition-all duration-200">
+                    <span class="text-[10px] text-blue-500 font-semibold block uppercase tracking-wider">Vacation Leave</span>
+                    <span class="text-2xl font-bold text-blue-700 mt-1">{{ employee.vacationLeaveBalance }}</span>
+                    <span class="text-[10px] text-blue-400">Days</span>
+                  </div>
+                  <div class="p-4 bg-gradient-to-br from-emerald-50 to-emerald-100/50 rounded-xl border border-emerald-100 text-center shadow-sm hover:shadow-md transition-all duration-200">
+                    <span class="text-[10px] text-emerald-500 font-semibold block uppercase tracking-wider">Sick Leave</span>
+                    <span class="text-2xl font-bold text-emerald-700 mt-1">{{ employee.sickLeaveBalance }}</span>
+                    <span class="text-[10px] text-emerald-400">Days</span>
+                  </div>
+                  <div class="p-4 bg-gradient-to-br from-purple-50 to-purple-100/50 rounded-xl border border-purple-100 text-center shadow-sm hover:shadow-md transition-all duration-200">
+                    <span class="text-[10px] text-purple-500 font-semibold block uppercase tracking-wider">Other Leaves</span>
+                    <span class="text-2xl font-bold text-purple-700 mt-1">5</span>
+                    <span class="text-[10px] text-purple-400">Days</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- SECTION E: Document Locker -->
+            <div v-show="activeTab === 'documents'" class="space-y-6">
+              <div class="flex justify-between items-center">
+                <div>
+                  <h3 class="text-xl font-bold text-slate-900">Employee Documents</h3>
+                  <p class="text-sm text-slate-500 mt-0.5">Encrypted personal vault for verified files and credentials.</p>
+                </div>
+                <button class="px-4 py-2.5 bg-gradient-to-r from-slate-800 to-slate-900 hover:from-slate-700 hover:to-slate-800 text-white rounded-xl text-xs font-semibold transition-all duration-200 shadow-lg hover:shadow-xl hover:shadow-slate-500/25 hover:-translate-y-0.5">
+                  📤 Upload File
+                </button>
+              </div>
+
+              <div class="space-y-3">
+                <div v-for="doc in sampleDocuments" :key="doc.name" class="flex items-center justify-between p-4 bg-slate-50/80 border border-slate-100 rounded-xl hover:shadow-md transition-all duration-200 hover:bg-white group">
+                  <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-50 to-blue-100 flex items-center justify-center shadow-inner">
+                      <span class="text-lg">📄</span>
+                    </div>
+                    <div>
+                      <p class="text-xs font-bold text-slate-800 group-hover:text-blue-700 transition-colors">{{ doc.name }}</p>
+                      <p class="text-[10px] text-slate-400">Type: {{ doc.type }} • Size: {{ doc.size }}</p>
+                    </div>
+                  </div>
+                  <div class="flex gap-2">
+                    <button class="text-xs text-blue-600 hover:text-blue-700 font-semibold hover:underline transition-all">View</button>
+                    <span class="text-slate-200">|</span>
+                    <button class="text-xs text-rose-600 hover:text-rose-700 font-semibold hover:underline transition-all">Delete</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- SECTION F: Skills & Qualifications -->
+            <div v-show="activeTab === 'qualifications'" class="space-y-6">
+              <div>
+                <h3 class="text-xl font-bold text-slate-900">Skills & Educational Accreditations</h3>
+                <p class="text-sm text-slate-500 mt-0.5">Key performance metrics, academic context, and domain expertise.</p>
+              </div>
+              
+              <div class="space-y-4">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-500 mb-1.5">Education History</label>
+                  <textarea v-model="employee.education" rows="2" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200 resize-none"></textarea>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-500 mb-1.5">Certifications & Accreditations</label>
+                  <input type="text" v-model="employee.certifications" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-500 mb-1.5">Core Tech Skills (Comma Separated)</label>
+                  <input type="text" v-model="employee.skills" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200" />
+                </div>
+              </div>
+            </div>
+
+            <!-- SECTION G: Performance Reviews & Disciplinary Records -->
+            <div v-show="activeTab === 'performance'" class="space-y-6">
+              <div>
+                <h3 class="text-xl font-bold text-slate-900">Performance & Compliance Registry</h3>
+                <p class="text-sm text-slate-500 mt-0.5">Corporate evaluations, objective scorecards, and audit status records.</p>
+              </div>
+
+              <div class="grid grid-cols-2 gap-4">
+                <div class="p-5 bg-gradient-to-br from-emerald-50 to-emerald-100/50 border border-emerald-100 rounded-xl shadow-sm hover:shadow-md transition-all duration-200">
+                  <span class="text-xs text-emerald-700 font-semibold uppercase tracking-wider">Last Review Score</span>
+                  <div class="text-3xl font-bold text-emerald-800 mt-2">4.8 / 5.0</div>
+                  <p class="text-[10px] text-emerald-600 mt-1">Exceeds Corporate Milestones (Q1 2026)</p>
+                </div>
+                <div class="p-5 bg-gradient-to-br from-slate-50 to-slate-100/50 border border-slate-200 rounded-xl shadow-sm hover:shadow-md transition-all duration-200">
+                  <span class="text-xs text-slate-500 font-semibold uppercase tracking-wider">Active Goals Set</span>
+                  <div class="text-3xl font-bold text-slate-800 mt-2">3 KPIs</div>
+                  <p class="text-[10px] text-slate-400 mt-1">Next milestone check: Q3 2026</p>
+                </div>
+              </div>
+
+              <div class="bg-gradient-to-r from-slate-50 to-slate-100/50 border border-slate-200 rounded-xl p-4 flex items-start gap-3 shadow-sm">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-50 to-blue-100 flex items-center justify-center shadow-inner">
+                  <span class="text-lg">🛡️</span>
+                </div>
+                <div>
+                  <p class="text-xs font-bold text-slate-800">No Disciplinary Incidents Registered</p>
+                  <p class="text-[10px] text-slate-500">Profile clean with all internal compliance codes validated.</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- SECTION H: Audit & Chronological Records -->
+            <div v-show="activeTab === 'history'" class="space-y-6">
+              <div>
+                <h3 class="text-xl font-bold text-slate-900">System Logs & Chronology</h3>
+                <p class="text-sm text-slate-500 mt-0.5">Audit footprints across positions, departments, and payroll shifts.</p>
+              </div>
+
+              <div class="relative border-l-2 border-slate-200 pl-6 space-y-6">
+                <div class="relative text-xs">
+                  <div class="absolute -left-[29px] top-1.5 w-3 h-3 rounded-full bg-gradient-to-r from-blue-500 to-blue-600 ring-4 ring-white shadow-lg shadow-blue-500/20"></div>
+                  <span class="text-[10px] text-slate-400 block mb-0.5 font-medium">March 12, 2026</span>
+                  <p class="text-slate-800 font-bold">Promoted to QA Automation Engineer</p>
+                  <p class="text-[10px] text-slate-500 mt-0.5">Shifted from basic QA Junior (Grade 3) to Senior Dev Specialist (Grade 4).</p>
+                </div>
+                <div class="relative text-xs">
+                  <div class="absolute -left-[29px] top-1.5 w-3 h-3 rounded-full bg-gradient-to-r from-slate-300 to-slate-400 ring-4 ring-white"></div>
+                  <span class="text-[10px] text-slate-400 block mb-0.5 font-medium">July 01, 2026</span>
+                  <p class="text-slate-800 font-semibold">System Onboarding & File Audit</p>
+                  <p class="text-[10px] text-slate-500 mt-0.5">Transferred tax profiles and digital lockers onto ERP cloud systems.</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Global Action Bottom Bar (Save Changes) -->
+            <div class="mt-8 pt-6 border-t border-slate-100 flex justify-end gap-3">
+              <button @click="resetForm" class="px-5 py-2.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-xl text-sm font-semibold transition-all duration-200 shadow-sm hover:shadow-md">
+                Discard Changes
+              </button>
+              <button @click="saveEmployee" class="px-5 py-2.5 bg-gradient-to-r from-slate-800 to-slate-900 hover:from-slate-700 hover:to-slate-800 text-white rounded-xl text-sm font-bold transition-all duration-200 shadow-lg hover:shadow-xl hover:shadow-slate-500/25 hover:-translate-y-0.5">
+                Save Record Changes
+              </button>
+            </div>
+
+          </main>
+
+        </div>
+      </div>
+    </div>
+  </AuthenticatedLayout>
+</template>
+
 <script setup>
-import { ref, computed } from 'vue';
-import { Head, router, usePage } from '@inertiajs/vue3';
+import { ref } from "vue";
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
-import {
-    Users, UserCheck, Eye, Edit, ShieldOff, ShieldCheck, History, X, Search, Building2,
-    CheckCircle, XCircle, UserMinus, UserPlus, Calendar, Mail, Briefcase, MoreHorizontal,
-    ArrowUpCircle, RotateCcw, Crown, UserCog, FileText, Info, MapPin, Phone, Mail as MailIcon,
-    Calendar as CalendarIcon, Users as UsersIcon, BookOpen, Briefcase as BriefcaseIcon,
-    Award, Heart, Shield, AlertCircle, BadgeCheck
-} from 'lucide-vue-next';
 
-const props = defineProps({
-    employees: {
-        type: Array,
-        default: () => []
-    },
-    permissions: {
-        type: Object,
-        default: () => ({
-            can_promote: false,
-            can_demote_manager: false,
-            current_user_rank: 0
-        })
-    },
-    page_permissions: {
-        type: Object,
-        default: () => ({})
-    }
-});
+// Dynamic Record Tab State
+const activeTab = ref("personal");
 
-// Check if user can edit employees (from RBAC)
-const canEditEmployees = computed(() => props.page_permissions?.employees === 'edit');
-
-// Toast notification
-const showToast = ref(false);
-const toastMessage = ref('');
-const triggerToast = (msg) => {
-    toastMessage.value = msg;
-    showToast.value = true;
-    setTimeout(() => { showToast.value = false; }, 4000);
-};
-
-// Flash messages from server
-const page = usePage();
-if (page.props.flash?.message) {
-    triggerToast(page.props.flash.message);
-}
-if (page.props.flash?.error) {
-    triggerToast(page.props.flash.error);
-}
-
-// RANK HIERARCHY LOGIC (for display only, permissions come from backend)
-const getRank = (role, position) => {
-    if (role === 'CEO') return 60;
-    const pos = (position || '').toLowerCase();
-    if (pos === 'secretary') return 50;
-    if (pos === 'general_manager') return 40;
-    if (pos === 'manager') return 30;
-    if (pos === 'supervisor') return 20;
-    if (pos === 'staff') return 10;
-    return 0;
-};
-
-const currentUserRank = computed(() => props.permissions.current_user_rank);
-const canPromote = computed(() => props.permissions.can_promote);
-const canDemoteManager = computed(() => props.permissions.can_demote_manager);
-
-const canManage = (emp) => {
-    return currentUserRank.value > getRank(emp.role, emp.position);
-};
-
-const canShowPromote = (emp) => {
-    return emp.position === 'staff' && canPromote.value;
-};
-
-const canShowDemote = (emp) => {
-    return emp.position === 'manager' && canDemoteManager.value;
-};
-
-// Filters
-const searchQuery = ref('');
-const activeDept = ref('ALL');
-const showDeactivated = ref(false);
-
-const departments = ['ALL', 'HRM', 'CRM', 'MAN', 'LOG'];
-
-const isActive = (emp) => {
-    return emp.is_active === 1 || emp.is_active === true;
-};
-
-const filteredEmployees = computed(() => {
-    let list = props.employees;
-    list = list.filter(emp => isActive(emp) !== showDeactivated.value);
-    if (activeDept.value !== 'ALL') {
-        list = list.filter(emp => emp.role === activeDept.value);
-    }
-    if (searchQuery.value) {
-        const q = searchQuery.value.toLowerCase();
-        list = list.filter(emp =>
-            emp.name.toLowerCase().includes(q) ||
-            emp.email.toLowerCase().includes(q) ||
-            emp.role.toLowerCase().includes(q) ||
-            (emp.employee_id && emp.employee_id.toLowerCase().includes(q))
-        );
-    }
-    return list;
-});
-
-// Split into three groups: executives (secretary, general_manager), managers, staff (including supervisors)
-const executives = computed(() => filteredEmployees.value.filter(emp => ['secretary', 'general_manager'].includes(emp.position)));
-const managers = computed(() => filteredEmployees.value.filter(emp => emp.position === 'manager'));
-const staff = computed(() => filteredEmployees.value.filter(emp => emp.position === 'staff'));
-
-// Modals
-const isViewModalOpen = ref(false);
-const isEditModalOpen = ref(false);
-const isManageModalOpen = ref(false);
-const isHistoryModalOpen = ref(false);
-const isDeactivateModalOpen = ref(false);
-const isActivateModalOpen = ref(false);
-const isPromoteModalOpen = ref(false);
-const isDemoteModalOpen = ref(false);
-const selectedEmployee = ref(null);
-const applicantDetails = ref(null);
-const viewModalTab = ref('employee');
-const deactivationReason = ref('');
-
-// Forms
-const editForm = ref({
-    id: null,
-    name: '',
-    email: '',
-    role: '',
-    position: '',
-    is_active: true
-});
-
-const manageForm = ref({
-    role: '',
-    position: ''
-});
-
-const roleOptions = [
-    { value: 'HRM', label: 'Human Resource' },
-    { value: 'CRM', label: 'Customer Relationship' },
-    { value: 'MAN', label: 'Manufacturing' },
-    { value: 'LOG', label: 'Logistics' }
+const tabs = [
+  { id: "personal", label: "👦 Personal & Contact Info" },
+  { id: "address", label: "📍 Registered Addresses" },
+  { id: "employment", label: "🏢 Employment & Structure" },
+  { id: "payroll", label: "💳 Payroll & Attendance Reference" },
+  { id: "documents", label: "📁 Digital Document Locker" },
+  { id: "qualifications", label: "🎓 Qualifications & Skills" },
+  { id: "performance", label: "📈 Performance Reviews" },
+  { id: "history", label: "🕒 System Change Log" }
 ];
 
-const positionOptions = [
-    { value: 'staff', label: 'Staff' },
-    { value: 'manager', label: 'Manager' }
-];
+// Complete Dataset Matching the Specifications Exactly
+const employee = ref({
+  employeeId: "EMP-2026-048",
+  firstName: "Ryan",
+  middleName: "Alexander",
+  lastName: "Vance",
+  suffix: "Jr.",
+  nickname: "Ry",
+  preferredName: "Ryan Vance",
+  gender: "Male",
+  dateOfBirth: "1997-08-14",
+  civilStatus: "Single",
+  nationality: "Filipino",
+  profilePicture: "",
+  
+  personalEmail: "ryan.vance@gmail.com",
+  companyEmail: "rvance@enterprise.com",
+  mobileNumber: "+63 917 123 4567",
+  telephone: "8821-4456",
+  emergencyContact: "Elena Vance",
+  emergencyContactNumber: "+63 918 987 6543",
 
-// Helper functions
-const getInitials = (name) => name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
-const getAvatarColor = (id) => {
-    const colors = [
-        'bg-blue-100 text-blue-600',
-        'bg-violet-100 text-violet-600',
-        'bg-emerald-100 text-emerald-600',
-        'bg-orange-100 text-orange-600',
-        'bg-pink-100 text-pink-600'
-    ];
-    return colors[id % colors.length];
-};
-const formatDate = (date) => date ? new Date(date).toLocaleDateString() : 'N/A';
-const formatDateTime = (date) => date ? new Date(date).toLocaleString() : 'N/A';
+  currentAddress: "Unit 302, One Legaspi Plaza, Legaspi Village, Makati City",
+  permanentAddress: "45 Acacia St., Greenview Subdivision, Imus, Cavite",
+  country: "Philippines",
+  provinceState: "Cavite",
+  city: "Imus",
+  postalCode: "4103",
 
-// Fetch applicant details when opening view modal
-const openViewModal = async (emp) => {
-    selectedEmployee.value = emp;
-    viewModalTab.value = 'employee';
-    applicantDetails.value = null;
-    try {
-        const response = await axios.get(route('hrm.employees.show', emp.id));
-        applicantDetails.value = response.data.applicant;
-    } catch (error) {
-        console.error('Failed to load applicant details', error);
-    }
-    isViewModalOpen.value = true;
-};
-const closeViewModal = () => {
-    isViewModalOpen.value = false;
-    selectedEmployee.value = null;
-    applicantDetails.value = null;
-};
+  company: "ERP Core Corp",
+  branch: "Makati HQ",
+  businessUnit: "Cloud Engineering",
+  department: "Tech & QA Division",
+  position: "QA Automation Engineer",
+  employmentType: "Regular",
+  employeeStatus: "Active",
+  dateHired: "2026-03-01",
+  probationEndDate: "2026-09-01",
+  regularizationDate: "2026-09-01",
+  resignationDate: "",
+  lastWorkingDay: "",
 
-const openEditModal = (emp) => {
-    if (!canEditEmployees.value) {
-        triggerToast('You do not have permission to edit employees.', 'error');
-        return;
-    }
-    editForm.value = {
-        id: emp.id,
-        name: emp.name,
-        email: emp.email,
-        role: emp.role,
-        position: emp.position,
-        is_active: emp.is_active
-    };
-    isEditModalOpen.value = true;
-};
-const closeEditModal = () => {
-    isEditModalOpen.value = false;
-    editForm.value = { id: null, name: '', email: '', role: '', position: '', is_active: true };
-};
+  reportsTo: "Jane Doe (Director of Tech)",
+  immediateSupervisor: "Mark S. (QA Director)",
+  departmentHead: "Jane Doe",
+  costCenter: "CC-TECH-QA",
+  workLocation: "Makati HQ (Hybrid)",
 
-const updateEmployee = () => {
-    router.patch(route('hrm.employees.update', editForm.value.id), {
-        name: editForm.value.name,
-        email: editForm.value.email,
-        role: editForm.value.role,
-        position: editForm.value.position,
-        is_active: editForm.value.is_active
-    }, {
-        preserveScroll: true,
-        onSuccess: () => {
-            triggerToast('Employee updated successfully.');
-            closeEditModal();
-        },
-        onError: (errors) => {
-            triggerToast(Object.values(errors)[0] || 'Update failed.');
-        }
-    });
-};
+  payrollGroup: "HQ-BiMonthly-A",
+  salaryGrade: "SG-04",
+  basicSalary: "₱68,500.00",
+  bankAccount: "BPI - 9821-2245-12",
+  taxID: "TIN-304-112-985",
+  ssn: "SSS-34-9821456-1",
 
-const openManageModal = (emp) => {
-    if (!canEditEmployees.value) {
-        triggerToast('You do not have permission to manage role/position.', 'error');
-        return;
-    }
-    selectedEmployee.value = emp;
-    manageForm.value = {
-        role: emp.role,
-        position: emp.position
-    };
-    isManageModalOpen.value = true;
-};
-const closeManageModal = () => {
-    isManageModalOpen.value = false;
-    selectedEmployee.value = null;
+  workSchedule: "Standard Flexitime",
+  shift: "09:00 AM - 06:00 PM",
+  timeZone: "GMT+8",
+  biometricsID: "BIOM-9921",
+
+  vacationLeaveBalance: "12",
+  sickLeaveBalance: "15",
+
+  education: "B.S. in Computer Science - De La Salle University (2018)",
+  certifications: "ISTQB Certified Tester, AWS Cloud Practitioner",
+  skills: "Selenium, Cypress, Javascript, Automated Testing, Vue.js, PHP, Laravel",
+  languages: "Tagalog, English",
+  trainings: "Advanced Web Security Framework (2025)",
+});
+
+// Digital File Vault
+const sampleDocuments = ref([
+  { name: "Employment_Contract_RyanVance.pdf", type: "Employment Contract", size: "1.2 MB" },
+  { name: "Transcript_Of_Records_DLSU.pdf", type: "Diploma/Academic Record", size: "4.5 MB" },
+  { name: "Government_ID_Passport.pdf", type: "Government ID", size: "950 KB" }
+]);
+
+// Handlers for Lifecycle and System Actions
+const createNewEmployee = () => {
+  alert("Initializing clean configuration workflow for a new Employee Record.");
 };
 
-const updateRolePosition = () => {
-    if (!selectedEmployee.value) return;
-    router.patch(route('hrm.employees.update-role-position', selectedEmployee.value.id), {
-        role: manageForm.value.role,
-        position: manageForm.value.position
-    }, {
-        preserveScroll: true,
-        onSuccess: () => {
-            triggerToast('Role/position updated successfully.');
-            closeManageModal();
-        },
-        onError: (errors) => {
-            triggerToast(Object.values(errors)[0] || 'Update failed.');
-        }
-    });
+const saveEmployee = () => {
+  alert(`Employee database record for ${employee.value.firstName} ${employee.value.lastName} has been audited and successfully synchronized.`);
 };
 
-const openHistoryModal = (emp) => {
-    selectedEmployee.value = emp;
-    isHistoryModalOpen.value = true;
-};
-const closeHistoryModal = () => {
-    isHistoryModalOpen.value = false;
-    selectedEmployee.value = null;
+const resetForm = () => {
+  alert("Reverting form fields back to matching original database layout states.");
 };
 
-// Promote modal
-const openPromoteModal = (emp) => {
-    if (!canEditEmployees.value) {
-        triggerToast('You do not have permission to promote employees.', 'error');
-        return;
-    }
-    selectedEmployee.value = emp;
-    isPromoteModalOpen.value = true;
-};
-const closePromoteModal = () => {
-    isPromoteModalOpen.value = false;
-    selectedEmployee.value = null;
-};
-const confirmPromote = () => {
-    router.post(route('hrm.employees.promote-to-manager', selectedEmployee.value.id), {}, {
-        preserveScroll: true,
-        onSuccess: () => {
-            triggerToast(`${selectedEmployee.value.name} promoted to Manager.`);
-            closePromoteModal();
-        },
-        onError: (errors) => {
-            triggerToast(Object.values(errors)[0] || 'Promotion failed.');
-        }
-    });
-};
-
-// Demote modal
-const openDemoteModal = (emp) => {
-    if (!canEditEmployees.value) {
-        triggerToast('You do not have permission to demote employees.', 'error');
-        return;
-    }
-    selectedEmployee.value = emp;
-    isDemoteModalOpen.value = true;
-};
-const closeDemoteModal = () => {
-    isDemoteModalOpen.value = false;
-    selectedEmployee.value = null;
-};
-const confirmDemote = () => {
-    router.post(route('hrm.employees.demote-to-staff', selectedEmployee.value.id), {}, {
-        preserveScroll: true,
-        onSuccess: () => {
-            triggerToast(`${selectedEmployee.value.name} demoted to Staff.`);
-            closeDemoteModal();
-        },
-        onError: (errors) => {
-            triggerToast(Object.values(errors)[0] || 'Demotion failed.');
-        }
-    });
-};
-
-// Deactivate / Reactivate modals
-const openDeactivateModal = (emp) => {
-    if (!canEditEmployees.value) {
-        triggerToast('You do not have permission to deactivate employees.', 'error');
-        return;
-    }
-    selectedEmployee.value = emp;
-    deactivationReason.value = '';
-    isDeactivateModalOpen.value = true;
-};
-const closeDeactivateModal = () => {
-    isDeactivateModalOpen.value = false;
-    selectedEmployee.value = null;
-    deactivationReason.value = '';
-};
-const confirmDeactivate = () => {
-    if (!deactivationReason.value.trim()) {
-        triggerToast('Please provide a reason for deactivation.');
-        return;
-    }
-    router.delete(route('hrm.employees.toggle-status', selectedEmployee.value.id), {
-        data: { reason: deactivationReason.value },
-        preserveScroll: true,
-        onSuccess: () => {
-            triggerToast(`Employee ${selectedEmployee.value.name} deactivated.`);
-            closeDeactivateModal();
-        },
-        onError: (errors) => {
-            triggerToast(Object.values(errors)[0] || 'Deactivation failed.');
-        }
-    });
-};
-
-const openActivateModal = (emp) => {
-    if (!canEditEmployees.value) {
-        triggerToast('You do not have permission to reactivate employees.', 'error');
-        return;
-    }
-    selectedEmployee.value = emp;
-    deactivationReason.value = '';
-    isActivateModalOpen.value = true;
-};
-const closeActivateModal = () => {
-    isActivateModalOpen.value = false;
-    selectedEmployee.value = null;
-    deactivationReason.value = '';
-};
-const confirmActivate = () => {
-    if (!deactivationReason.value.trim()) {
-        triggerToast('Please provide a reason for reactivation.');
-        return;
-    }
-    router.delete(route('hrm.employees.toggle-status', selectedEmployee.value.id), {
-        data: { reason: deactivationReason.value },
-        preserveScroll: true,
-        onSuccess: () => {
-            triggerToast(`Employee ${selectedEmployee.value.name} reactivated.`);
-            closeActivateModal();
-        },
-        onError: (errors) => {
-            triggerToast(Object.values(errors)[0] || 'Reactivation failed.');
-        }
-    });
+const triggerAction = (action) => {
+  alert(`Action requested: "${action}" pipeline triggered successfully.`);
 };
 </script>
 
-<template>
-    <Head title="Employee Management" />
-    <AuthenticatedLayout>
-
-        <!-- Toast Notification -->
-        <Transition name="toast">
-            <div v-if="showToast"
-                class="fixed top-5 right-5 z-[100] flex items-center gap-3 px-5 py-3.5 bg-gray-900 dark:bg-white text-white dark:text-gray-900 rounded-xl shadow-xl border border-white/10 dark:border-gray-200">
-                <CheckCircle class="h-4 w-4 text-emerald-400 dark:text-emerald-600 flex-shrink-0" />
-                <p class="text-sm font-medium">{{ toastMessage }}</p>
-            </div>
-        </Transition>
-
-        <div class="px-4 sm:px-8 py-8 max-w-7xl mx-auto space-y-8">
-
-            <!-- Page Header -->
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-5">
-                <div>
-                    <h1 class="text-2xl font-semibold text-gray-900 dark:text-white tracking-tight">
-                        Employee Directory
-                    </h1>
-                    <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                        {{ showDeactivated ? 'Showing deactivated accounts' : 'Showing active personnel' }}
-                        <span v-if="!canEditEmployees" class="ml-2 text-xs text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full">View only</span>
-                    </p>
-                </div>
-                <div class="flex items-center gap-3">
-                    <!-- Search -->
-                    <div class="relative">
-                        <Search class="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400 pointer-events-none" />
-                        <input
-                            v-model="searchQuery"
-                            type="text"
-                            placeholder="Search by name, ID, email…"
-                            class="pl-10 pr-4 py-2.5 rounded-lg bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 text-sm text-gray-800 dark:text-gray-200 placeholder-gray-400 w-60 transition outline-none"
-                        />
-                    </div>
-                    <!-- Toggle deactivated -->
-                    <button
-                        @click="showDeactivated = !showDeactivated"
-                        :class="[
-                            'inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium transition-all border',
-                            showDeactivated
-                                ? 'bg-red-50 text-red-600 border-red-200 dark:bg-red-900/20 dark:border-red-800 dark:text-red-400'
-                                : 'bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700'
-                        ]">
-                        <UserMinus v-if="!showDeactivated" class="h-4 w-4" />
-                        <UserCheck v-else class="h-4 w-4" />
-                        {{ showDeactivated ? 'View Active' : 'Deactivated' }}
-                    </button>
-                </div>
-            </div>
-
-            <!-- Department Filter -->
-            <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
-                <button
-                    v-for="dept in departments"
-                    :key="dept"
-                    @click="activeDept = dept"
-                    :class="[
-                        'px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-all border',
-                        activeDept === dept
-                            ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
-                            : 'bg-white dark:bg-gray-800 text-gray-500 dark:text-gray-400 border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 hover:text-gray-700 dark:hover:text-gray-200'
-                    ]">
-                    {{ dept === 'ALL' ? 'All Departments' : dept }}
-                </button>
-            </div>
-
-            <!-- Executives Section (Secretary & General Manager) -->
-            <div class="space-y-4" v-if="executives.length > 0">
-                <div class="flex items-center gap-3">
-                    <h2 class="text-base font-semibold text-gray-800 dark:text-gray-200">Executive Leadership</h2>
-                    <span class="px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400 text-xs font-semibold">
-                        {{ executives.length }}
-                    </span>
-                </div>
-                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                    <div
-                        v-for="emp in executives"
-                        :key="emp.id"
-                        class="bg-white dark:bg-gray-800 p-5 rounded-xl border border-gray-100 dark:border-gray-700 flex items-center justify-between hover:border-amber-300 dark:hover:border-amber-600 hover:shadow-md transition-all duration-200 group">
-                        <div class="flex items-center gap-4 min-w-0">
-                            <div class="relative flex-shrink-0">
-                                <img
-                                    v-if="emp.profile_photo_url"
-                                    :src="emp.profile_photo_url"
-                                    class="h-12 w-12 rounded-xl object-cover border border-gray-100 dark:border-gray-600" />
-                                <div
-                                    v-else
-                                    :class="['h-12 w-12 rounded-xl flex items-center justify-center font-semibold text-base', getAvatarColor(emp.id)]">
-                                    {{ getInitials(emp.name) }}
-                                </div>
-                                <span
-                                    v-if="!isActive(emp)"
-                                    class="absolute -top-1 -right-1 h-3.5 w-3.5 bg-red-500 border-2 border-white dark:border-gray-800 rounded-full">
-                                </span>
-                            </div>
-                            <div class="min-w-0">
-                                <h4 class="font-semibold text-gray-900 dark:text-white text-sm leading-tight truncate group-hover:text-amber-600 dark:group-hover:text-amber-400 transition-colors">
-                                    {{ emp.name }}
-                                </h4>
-                                <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5 truncate">
-                                    ID: {{ emp.employee_id || 'N/A' }}
-                                </p>
-                                <p class="text-xs text-gray-400 dark:text-gray-500 truncate">
-                                    {{ emp.email }}
-                                </p>
-                                <div class="flex items-center gap-2 mt-1.5">
-                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400">
-                                        {{ emp.role }}
-                                    </span>
-                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-purple-50 dark:bg-purple-900/30 text-purple-600 dark:text-purple-400">
-                                        {{ emp.position.replace('_', ' ') }}
-                                    </span>
-                                    <span :class="[
-                                        'px-2 py-0.5 rounded-full text-[10px] font-semibold',
-                                        isActive(emp)
-                                            ? 'bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400'
-                                            : 'bg-red-50 dark:bg-red-900/30 text-red-500 dark:text-red-400'
-                                    ]">
-                                        {{ isActive(emp) ? 'Active' : 'Inactive' }}
-                                    </span>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="flex items-center gap-1 flex-shrink-0 ml-3">
-                            <button
-                                @click="openViewModal(emp)"
-                                class="p-2 rounded-lg text-gray-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors"
-                                title="View Details">
-                                <Eye class="h-4 w-4" />
-                            </button>
-                            <template v-if="canManage(emp) && canEditEmployees">
-                                <button
-                                    @click="openHistoryModal(emp)"
-                                    class="p-2 rounded-lg text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/20 transition-colors"
-                                    title="Audit Logs">
-                                    <History class="h-4 w-4" />
-                                </button>
-                                <button
-                                    v-if="isActive(emp)"
-                                    @click="openDeactivateModal(emp)"
-                                    class="p-2 rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
-                                    title="Deactivate">
-                                    <ShieldOff class="h-4 w-4" />
-                                </button>
-                                <button
-                                    v-else
-                                    @click="openActivateModal(emp)"
-                                    class="p-2 rounded-lg text-gray-400 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 transition-colors"
-                                    title="Reactivate">
-                                    <ShieldCheck class="h-4 w-4" />
-                                </button>
-                            </template>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Managers Section -->
-            <div class="space-y-4">
-                <div class="flex items-center gap-3">
-                    <h2 class="text-base font-semibold text-gray-800 dark:text-gray-200">Managers</h2>
-                    <span class="px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 text-xs font-semibold">
-                        {{ managers.length }}
-                    </span>
-                </div>
-
-                <div v-if="managers.length === 0"
-                    class="flex flex-col items-center justify-center py-16 rounded-xl border-2 border-dashed border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/20">
-                    <Users class="h-10 w-10 text-gray-300 dark:text-gray-600 mb-3" />
-                    <p class="text-sm text-gray-400 dark:text-gray-500">No managers found</p>
-                </div>
-
-                <div v-else class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                    <div
-                        v-for="emp in managers"
-                        :key="emp.id"
-                        class="bg-white dark:bg-gray-800 p-5 rounded-xl border border-gray-100 dark:border-gray-700 flex items-center justify-between hover:border-blue-300 dark:hover:border-blue-600 hover:shadow-md transition-all duration-200 group">
-                        <div class="flex items-center gap-4 min-w-0">
-                            <div class="relative flex-shrink-0">
-                                <img
-                                    v-if="emp.profile_photo_url"
-                                    :src="emp.profile_photo_url"
-                                    class="h-12 w-12 rounded-xl object-cover border border-gray-100 dark:border-gray-600" />
-                                <div
-                                    v-else
-                                    :class="['h-12 w-12 rounded-xl flex items-center justify-center font-semibold text-base', getAvatarColor(emp.id)]">
-                                    {{ getInitials(emp.name) }}
-                                </div>
-                                <span
-                                    v-if="!isActive(emp)"
-                                    class="absolute -top-1 -right-1 h-3.5 w-3.5 bg-red-500 border-2 border-white dark:border-gray-800 rounded-full">
-                                </span>
-                            </div>
-                            <div class="min-w-0">
-                                <h4 class="font-semibold text-gray-900 dark:text-white text-sm leading-tight truncate group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
-                                    {{ emp.name }}
-                                </h4>
-                                <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5 truncate">
-                                    ID: {{ emp.employee_id || 'N/A' }}
-                                </p>
-                                <p class="text-xs text-gray-400 dark:text-gray-500 truncate">
-                                    {{ emp.email }}
-                                </p>
-                                <div class="flex items-center gap-2 mt-1.5">
-                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400">
-                                        {{ emp.role }}
-                                    </span>
-                                    <span :class="[
-                                        'px-2 py-0.5 rounded-full text-[10px] font-semibold',
-                                        isActive(emp)
-                                            ? 'bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400'
-                                            : 'bg-red-50 dark:bg-red-900/30 text-red-500 dark:text-red-400'
-                                    ]">
-                                        {{ isActive(emp) ? 'Active' : 'Inactive' }}
-                                    </span>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="flex items-center gap-1 flex-shrink-0 ml-3">
-                            <button
-                                @click="openViewModal(emp)"
-                                class="p-2 rounded-lg text-gray-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors"
-                                title="View Details">
-                                <Eye class="h-4 w-4" />
-                            </button>
-                            <template v-if="canManage(emp) && canEditEmployees">
-                                <button
-                                    @click="openHistoryModal(emp)"
-                                    class="p-2 rounded-lg text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/20 transition-colors"
-                                    title="Audit Logs">
-                                    <History class="h-4 w-4" />
-                                </button>
-                                <button
-                                    @click="openEditModal(emp)"
-                                    class="p-2 rounded-lg text-gray-400 hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-900/20 transition-colors"
-                                    title="Edit Details">
-                                    <Edit class="h-4 w-4" />
-                                </button>
-                                <button
-                                    v-if="canShowDemote(emp)"
-                                    @click="openDemoteModal(emp)"
-                                    class="p-2 rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
-                                    title="Demote to Staff">
-                                    <RotateCcw class="h-4 w-4" />
-                                </button>
-                                <button
-                                    v-if="isActive(emp)"
-                                    @click="openDeactivateModal(emp)"
-                                    class="p-2 rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
-                                    title="Deactivate">
-                                    <ShieldOff class="h-4 w-4" />
-                                </button>
-                                <button
-                                    v-else
-                                    @click="openActivateModal(emp)"
-                                    class="p-2 rounded-lg text-gray-400 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 transition-colors"
-                                    title="Reactivate">
-                                    <ShieldCheck class="h-4 w-4" />
-                                </button>
-                            </template>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Staff Section -->
-            <div class="space-y-4">
-                <div class="flex items-center gap-3">
-                    <h2 class="text-base font-semibold text-gray-800 dark:text-gray-200">Staff</h2>
-                    <span class="px-2 py-0.5 rounded-full bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 text-xs font-semibold">
-                        {{ staff.length }}
-                    </span>
-                </div>
-
-                <div v-if="staff.length === 0"
-                    class="flex flex-col items-center justify-center py-16 rounded-xl border-2 border-dashed border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/20">
-                    <Users class="h-10 w-10 text-gray-300 dark:text-gray-600 mb-3" />
-                    <p class="text-sm text-gray-400 dark:text-gray-500">No staff found</p>
-                </div>
-
-                <div v-else class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                    <div
-                        v-for="emp in staff"
-                        :key="emp.id"
-                        class="bg-white dark:bg-gray-800 p-5 rounded-xl border border-gray-100 dark:border-gray-700 flex items-center justify-between hover:border-blue-300 dark:hover:border-blue-600 hover:shadow-md transition-all duration-200 group">
-                        <div class="flex items-center gap-4 min-w-0">
-                            <div class="relative flex-shrink-0">
-                                <img
-                                    v-if="emp.profile_photo_url"
-                                    :src="emp.profile_photo_url"
-                                    class="h-12 w-12 rounded-xl object-cover border border-gray-100 dark:border-gray-600" />
-                                <div
-                                    v-else
-                                    :class="['h-12 w-12 rounded-xl flex items-center justify-center font-semibold text-base', getAvatarColor(emp.id)]">
-                                    {{ getInitials(emp.name) }}
-                                </div>
-                                <span
-                                    v-if="!isActive(emp)"
-                                    class="absolute -top-1 -right-1 h-3.5 w-3.5 bg-red-500 border-2 border-white dark:border-gray-800 rounded-full">
-                                </span>
-                            </div>
-                            <div class="min-w-0">
-                                <h4 class="font-semibold text-gray-900 dark:text-white text-sm leading-tight truncate group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
-                                    {{ emp.name }}
-                                    <span v-if="emp.is_manufacturing_supervisor" class="ml-1.5 inline-flex items-center gap-0.5 text-[9px] font-semibold bg-purple-100 dark:bg-purple-900/30 text-purple-600 dark:text-purple-400 px-1.5 py-0.5 rounded-full">
-                                        <BadgeCheck class="w-2.5 h-2.5" /> Supervisor
-                                    </span>
-                                </h4>
-                                <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5 truncate">
-                                    ID: {{ emp.employee_id || 'N/A' }}
-                                </p>
-                                <p class="text-xs text-gray-400 dark:text-gray-500 truncate">
-                                    {{ emp.email }}
-                                </p>
-                                <div class="flex items-center gap-2 mt-1.5">
-                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400">
-                                        {{ emp.role }}
-                                    </span>
-                                    <span :class="[
-                                        'px-2 py-0.5 rounded-full text-[10px] font-semibold',
-                                        isActive(emp)
-                                            ? 'bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400'
-                                            : 'bg-red-50 dark:bg-red-900/30 text-red-500 dark:text-red-400'
-                                    ]">
-                                        {{ isActive(emp) ? 'Active' : 'Inactive' }}
-                                    </span>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="flex items-center gap-1 flex-shrink-0 ml-3">
-                            <button
-                                @click="openViewModal(emp)"
-                                class="p-2 rounded-lg text-gray-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors"
-                                title="View Details">
-                                <Eye class="h-4 w-4" />
-                            </button>
-                            <template v-if="canManage(emp) && canEditEmployees">
-                                <button
-                                    @click="openHistoryModal(emp)"
-                                    class="p-2 rounded-lg text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/20 transition-colors"
-                                    title="Audit Logs">
-                                    <History class="h-4 w-4" />
-                                </button>
-                                <button
-                                    @click="openEditModal(emp)"
-                                    class="p-2 rounded-lg text-gray-400 hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-900/20 transition-colors"
-                                    title="Edit Details">
-                                    <Edit class="h-4 w-4" />
-                                </button>
-                                <button
-                                    v-if="canShowPromote(emp)"
-                                    @click="openPromoteModal(emp)"
-                                    class="p-2 rounded-lg text-gray-400 hover:text-green-600 hover:bg-green-50 dark:hover:bg-green-900/20 transition-colors"
-                                    title="Promote to Manager">
-                                    <ArrowUpCircle class="h-4 w-4" />
-                                </button>
-                                <button
-                                    v-if="isActive(emp)"
-                                    @click="openDeactivateModal(emp)"
-                                    class="p-2 rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
-                                    title="Deactivate">
-                                    <ShieldOff class="h-4 w-4" />
-                                </button>
-                                <button
-                                    v-else
-                                    @click="openActivateModal(emp)"
-                                    class="p-2 rounded-lg text-gray-400 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 transition-colors"
-                                    title="Reactivate">
-                                    <ShieldCheck class="h-4 w-4" />
-                                </button>
-                            </template>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- ===== VIEW MODAL ===== -->
-        <div v-if="isViewModalOpen"
-            class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm"
-            @click.self="closeViewModal">
-            <div class="bg-white dark:bg-gray-900 rounded-2xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-hidden flex flex-col border border-gray-100 dark:border-gray-800">
-
-                <!-- Modal Header -->
-                <div class="bg-blue-600 px-6 py-5 flex-shrink-0">
-                    <div class="flex items-start justify-between">
-                        <div class="flex items-center gap-4">
-                            <div class="h-14 w-14 flex-shrink-0 rounded-xl overflow-hidden border-2 border-white/30">
-                                <img v-if="selectedEmployee?.profile_photo_url" :src="selectedEmployee.profile_photo_url" class="h-full w-full object-cover" />
-                                <div v-else class="h-full w-full bg-white/20 flex items-center justify-center text-xl font-semibold text-white">
-                                    {{ getInitials(selectedEmployee?.name) }}
-                                </div>
-                            </div>
-                            <div>
-                                <h2 class="text-lg font-semibold text-white">{{ selectedEmployee?.name }}</h2>
-                                <p class="text-blue-200 text-xs mt-0.5">{{ selectedEmployee?.role }} · {{ selectedEmployee?.position }}</p>
-                                <p class="text-blue-300 text-xs">ID: {{ selectedEmployee?.employee_id || 'N/A' }} · {{ selectedEmployee?.email }}</p>
-                            </div>
-                        </div>
-                        <button @click="closeViewModal" class="p-1.5 rounded-lg text-white/60 hover:text-white hover:bg-white/10 transition-colors">
-                            <X class="h-5 w-5" />
-                        </button>
-                    </div>
-                    <!-- Tabs -->
-                    <div class="flex gap-1 mt-4">
-                        <button
-                            @click="viewModalTab = 'employee'"
-                            :class="[
-                                'px-4 py-1.5 rounded-lg text-sm font-medium transition-all',
-                                viewModalTab === 'employee' ? 'bg-white/20 text-white' : 'text-blue-200 hover:text-white hover:bg-white/10'
-                            ]">
-                            Employee Info
-                        </button>
-                        <button
-                            v-if="applicantDetails"
-                            @click="viewModalTab = 'applicant'"
-                            :class="[
-                                'px-4 py-1.5 rounded-lg text-sm font-medium transition-all',
-                                viewModalTab === 'applicant' ? 'bg-white/20 text-white' : 'text-blue-200 hover:text-white hover:bg-white/10'
-                            ]">
-                            Application Details
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Modal Body -->
-                <div class="overflow-y-auto p-6 flex-1 space-y-5">
-
-                    <!-- Employee Info Tab -->
-                    <div v-if="viewModalTab === 'employee'" class="space-y-5">
-                        <div class="grid grid-cols-2 gap-3">
-                            <div class="bg-gray-50 dark:bg-gray-800 p-4 rounded-xl">
-                                <p class="text-xs text-gray-400 font-medium mb-1">Employee ID</p>
-                                <p class="text-sm font-semibold text-gray-800 dark:text-gray-200">{{ selectedEmployee?.employee_id || 'N/A' }}</p>
-                            </div>
-                            <div class="bg-gray-50 dark:bg-gray-800 p-4 rounded-xl">
-                                <p class="text-xs text-gray-400 font-medium mb-1">Join Date</p>
-                                <p class="text-sm font-semibold text-gray-800 dark:text-gray-200">{{ formatDate(selectedEmployee?.join_date) }}</p>
-                            </div>
-                            <div class="bg-gray-50 dark:bg-gray-800 p-4 rounded-xl">
-                                <p class="text-xs text-gray-400 font-medium mb-1">Status</p>
-                                <span :class="[
-                                    'inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold',
-                                    isActive(selectedEmployee) ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400' : 'bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-400'
-                                ]">
-                                    <span :class="['w-1.5 h-1.5 rounded-full', isActive(selectedEmployee) ? 'bg-emerald-500' : 'bg-red-500']"></span>
-                                    {{ isActive(selectedEmployee) ? 'Active' : 'Inactive' }}
-                                </span>
-                            </div>
-                            <div class="bg-gray-50 dark:bg-gray-800 p-4 rounded-xl">
-                                <p class="text-xs text-gray-400 font-medium mb-1">Department</p>
-                                <p class="text-sm font-semibold text-gray-800 dark:text-gray-200">{{ selectedEmployee?.role }}</p>
-                            </div>
-                        </div>
-                        <!-- Audit Logs inline -->
-                        <div class="bg-gray-50 dark:bg-gray-800 p-4 rounded-xl">
-                            <p class="text-xs text-gray-400 font-medium mb-3">Recent Audit Logs</p>
-                            <div class="max-h-48 overflow-y-auto space-y-2">
-                                <div v-for="log in selectedEmployee?.audit_logs" :key="log.id"
-                                    class="flex items-start gap-3 pb-2 border-b border-gray-100 dark:border-gray-700 last:border-0">
-                                    <span :class="[
-                                        'px-2 py-0.5 rounded-md text-[10px] font-semibold flex-shrink-0 mt-0.5',
-                                        log.action === 'deactivate' ? 'bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-400' :
-                                        log.action === 'reactivate' ? 'bg-emerald-100 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400' : 'bg-blue-100 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400'
-                                    ]">{{ log.action }}</span>
-                                    <div>
-                                        <p class="text-xs text-gray-700 dark:text-gray-300">{{ log.reason }}</p>
-                                        <p class="text-[10px] text-gray-400 mt-0.5">{{ formatDateTime(log.created_at) }}</p>
-                                    </div>
-                                </div>
-                                <div v-if="!selectedEmployee?.audit_logs?.length" class="text-center text-gray-400 text-xs py-4">No audit logs found.</div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Applicant Details Tab (unchanged) -->
-                    <div v-if="viewModalTab === 'applicant' && applicantDetails" class="space-y-6">
-                        <div>
-                            <h3 class="text-sm font-semibold text-gray-800 dark:text-white flex items-center gap-2 mb-3">
-                                <span class="w-1 h-4 bg-blue-500 rounded-full inline-block"></span>
-                                Personal Information
-                            </h3>
-                            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                                <div class="bg-gray-50 dark:bg-gray-800 p-3 rounded-lg"><p class="text-[10px] text-gray-400 font-medium uppercase tracking-wide mb-1">Full Name</p><p class="text-sm text-gray-800 dark:text-gray-200">{{ applicantDetails.first_name }} {{ applicantDetails.middle_name }} {{ applicantDetails.last_name }}</p></div>
-                                <div class="bg-gray-50 dark:bg-gray-800 p-3 rounded-lg"><p class="text-[10px] text-gray-400 font-medium uppercase tracking-wide mb-1">Date of Birth</p><p class="text-sm text-gray-800 dark:text-gray-200">{{ formatDate(applicantDetails.date_of_birth) }}</p></div>
-                                <div class="bg-gray-50 dark:bg-gray-800 p-3 rounded-lg"><p class="text-[10px] text-gray-400 font-medium uppercase tracking-wide mb-1">Place of Birth</p><p class="text-sm text-gray-800 dark:text-gray-200">{{ applicantDetails.place_of_birth || 'N/A' }}</p></div>
-                                <div class="bg-gray-50 dark:bg-gray-800 p-3 rounded-lg"><p class="text-[10px] text-gray-400 font-medium uppercase tracking-wide mb-1">Citizenship</p><p class="text-sm text-gray-800 dark:text-gray-200">{{ applicantDetails.citizenship || 'N/A' }}</p></div>
-                                <div class="bg-gray-50 dark:bg-gray-800 p-3 rounded-lg"><p class="text-[10px] text-gray-400 font-medium uppercase tracking-wide mb-1">Civil Status</p><p class="text-sm text-gray-800 dark:text-gray-200">{{ applicantDetails.civil_status || 'N/A' }}</p></div>
-                                <div class="bg-gray-50 dark:bg-gray-800 p-3 rounded-lg"><p class="text-[10px] text-gray-400 font-medium uppercase tracking-wide mb-1">Sex</p><p class="text-sm text-gray-800 dark:text-gray-200">{{ applicantDetails.sex || 'N/A' }}</p></div>
-                                <div class="bg-gray-50 dark:bg-gray-800 p-3 rounded-lg"><p class="text-[10px] text-gray-400 font-medium uppercase tracking-wide mb-1">Religion</p><p class="text-sm text-gray-800 dark:text-gray-200">{{ applicantDetails.religion || 'N/A' }}</p></div>
-                                <div class="bg-gray-50 dark:bg-gray-800 p-3 rounded-lg"><p class="text-[10px] text-gray-400 font-medium uppercase tracking-wide mb-1">Weight / Height</p><p class="text-sm text-gray-800 dark:text-gray-200">{{ applicantDetails.weight }} kg / {{ applicantDetails.height }} cm</p></div>
-                            </div>
-                        </div>
-
-                        <div>
-                            <h3 class="text-sm font-semibold text-gray-800 dark:text-white flex items-center gap-2 mb-3">
-                                <span class="w-1 h-4 bg-indigo-500 rounded-full inline-block"></span>
-                                Contact Information
-                            </h3>
-                            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                                <div class="bg-gray-50 dark:bg-gray-800 p-3 rounded-lg"><p class="text-[10px] text-gray-400 font-medium uppercase tracking-wide mb-1">Phone</p><p class="text-sm text-gray-800 dark:text-gray-200">{{ applicantDetails.phone_number || 'N/A' }}</p></div>
-                                <div class="bg-gray-50 dark:bg-gray-800 p-3 rounded-lg"><p class="text-[10px] text-gray-400 font-medium uppercase tracking-wide mb-1">Email</p><p class="text-sm text-gray-800 dark:text-gray-200">{{ selectedEmployee?.email }}</p></div>
-                                <div class="bg-gray-50 dark:bg-gray-800 p-3 rounded-lg md:col-span-2"><p class="text-[10px] text-gray-400 font-medium uppercase tracking-wide mb-1">Address</p><p class="text-sm text-gray-800 dark:text-gray-200">{{ applicantDetails.street_address }}, {{ applicantDetails.city }}, {{ applicantDetails.state_province }} {{ applicantDetails.postal_zip_code }}</p></div>
-                                <div class="bg-gray-50 dark:bg-gray-800 p-3 rounded-lg"><p class="text-[10px] text-gray-400 font-medium uppercase tracking-wide mb-1">SSS</p><p class="text-sm text-gray-800 dark:text-gray-200">{{ applicantDetails.sss_number || 'N/A' }}</p></div>
-                                <div class="bg-gray-50 dark:bg-gray-800 p-3 rounded-lg"><p class="text-[10px] text-gray-400 font-medium uppercase tracking-wide mb-1">PhilHealth</p><p class="text-sm text-gray-800 dark:text-gray-200">{{ applicantDetails.philhealth_number || 'N/A' }}</p></div>
-                                <div class="bg-gray-50 dark:bg-gray-800 p-3 rounded-lg"><p class="text-[10px] text-gray-400 font-medium uppercase tracking-wide mb-1">Pag-IBIG</p><p class="text-sm text-gray-800 dark:text-gray-200">{{ applicantDetails.pagibig_number || 'N/A' }}</p></div>
-                            </div>
-                        </div>
-
-                        <div>
-                            <h3 class="text-sm font-semibold text-gray-800 dark:text-white flex items-center gap-2 mb-3">
-                                <span class="w-1 h-4 bg-pink-500 rounded-full inline-block"></span>
-                                Family Background
-                            </h3>
-                            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                                <div class="bg-gray-50 dark:bg-gray-800 p-3 rounded-lg"><p class="text-[10px] text-gray-400 font-medium uppercase tracking-wide mb-1">Spouse</p><p class="text-sm text-gray-800 dark:text-gray-200">{{ applicantDetails.spouse_name || 'N/A' }} {{ applicantDetails.spouse_occupation ? `(${applicantDetails.spouse_occupation})` : '' }}</p></div>
-                                <div class="bg-gray-50 dark:bg-gray-800 p-3 rounded-lg"><p class="text-[10px] text-gray-400 font-medium uppercase tracking-wide mb-1">Children</p><p class="text-sm text-gray-800 dark:text-gray-200">{{ applicantDetails.number_of_children || 0 }}</p></div>
-                                <div class="bg-gray-50 dark:bg-gray-800 p-3 rounded-lg"><p class="text-[10px] text-gray-400 font-medium uppercase tracking-wide mb-1">Mother</p><p class="text-sm text-gray-800 dark:text-gray-200">{{ applicantDetails.mother_name || 'N/A' }}</p></div>
-                                <div class="bg-gray-50 dark:bg-gray-800 p-3 rounded-lg"><p class="text-[10px] text-gray-400 font-medium uppercase tracking-wide mb-1">Father</p><p class="text-sm text-gray-800 dark:text-gray-200">{{ applicantDetails.father_name || 'N/A' }}</p></div>
-                            </div>
-                        </div>
-
-                        <div>
-                            <h3 class="text-sm font-semibold text-gray-800 dark:text-white flex items-center gap-2 mb-3">
-                                <span class="w-1 h-4 bg-amber-500 rounded-full inline-block"></span>
-                                Education
-                            </h3>
-                            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                                <div class="bg-gray-50 dark:bg-gray-800 p-3 rounded-lg"><p class="text-[10px] text-gray-400 font-medium uppercase tracking-wide mb-1">Elementary</p><p class="text-sm text-gray-800 dark:text-gray-200">{{ applicantDetails.elementary_school || 'N/A' }} {{ applicantDetails.elementary_year ? `(${applicantDetails.elementary_year})` : '' }}</p></div>
-                                <div class="bg-gray-50 dark:bg-gray-800 p-3 rounded-lg"><p class="text-[10px] text-gray-400 font-medium uppercase tracking-wide mb-1">High School</p><p class="text-sm text-gray-800 dark:text-gray-200">{{ applicantDetails.high_school || 'N/A' }} {{ applicantDetails.high_year ? `(${applicantDetails.high_year})` : '' }}</p></div>
-                                <div class="bg-gray-50 dark:bg-gray-800 p-3 rounded-lg"><p class="text-[10px] text-gray-400 font-medium uppercase tracking-wide mb-1">College</p><p class="text-sm text-gray-800 dark:text-gray-200">{{ applicantDetails.college || 'N/A' }} {{ applicantDetails.college_year ? `(${applicantDetails.college_year})` : '' }}</p></div>
-                                <div class="bg-gray-50 dark:bg-gray-800 p-3 rounded-lg"><p class="text-[10px] text-gray-400 font-medium uppercase tracking-wide mb-1">Vocational</p><p class="text-sm text-gray-800 dark:text-gray-200">{{ applicantDetails.vocational || 'N/A' }} {{ applicantDetails.vocational_year ? `(${applicantDetails.vocational_year})` : '' }}</p></div>
-                            </div>
-                        </div>
-
-                        <div>
-                            <h3 class="text-sm font-semibold text-gray-800 dark:text-white flex items-center gap-2 mb-3">
-                                <span class="w-1 h-4 bg-teal-500 rounded-full inline-block"></span>
-                                Employment History
-                            </h3>
-                            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                                <div class="bg-gray-50 dark:bg-gray-800 p-3 rounded-lg"><p class="text-[10px] text-gray-400 font-medium uppercase tracking-wide mb-1">Previous Company</p><p class="text-sm text-gray-800 dark:text-gray-200">{{ applicantDetails.previous_employment_company || 'N/A' }}</p></div>
-                                <div class="bg-gray-50 dark:bg-gray-800 p-3 rounded-lg"><p class="text-[10px] text-gray-400 font-medium uppercase tracking-wide mb-1">Position</p><p class="text-sm text-gray-800 dark:text-gray-200">{{ applicantDetails.previous_employment_position || 'N/A' }}</p></div>
-                                <div class="bg-gray-50 dark:bg-gray-800 p-3 rounded-lg"><p class="text-[10px] text-gray-400 font-medium uppercase tracking-wide mb-1">Department</p><p class="text-sm text-gray-800 dark:text-gray-200">{{ applicantDetails.previous_employment_department || 'N/A' }}</p></div>
-                                <div class="bg-gray-50 dark:bg-gray-800 p-3 rounded-lg"><p class="text-[10px] text-gray-400 font-medium uppercase tracking-wide mb-1">Year</p><p class="text-sm text-gray-800 dark:text-gray-200">{{ applicantDetails.previous_employment_when || 'N/A' }}</p></div>
-                            </div>
-                        </div>
-
-                        <div>
-                            <h3 class="text-sm font-semibold text-gray-800 dark:text-white flex items-center gap-2 mb-3">
-                                <span class="w-1 h-4 bg-purple-500 rounded-full inline-block"></span>
-                                Other Information
-                            </h3>
-                            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                                <div class="bg-gray-50 dark:bg-gray-800 p-3 rounded-lg"><p class="text-[10px] text-gray-400 font-medium uppercase tracking-wide mb-1">Position Applied</p><p class="text-sm text-gray-800 dark:text-gray-200">{{ applicantDetails.position_applied || 'N/A' }}</p></div>
-                                <div class="bg-gray-50 dark:bg-gray-800 p-3 rounded-lg"><p class="text-[10px] text-gray-400 font-medium uppercase tracking-wide mb-1">Notice Period</p><p class="text-sm text-gray-800 dark:text-gray-200">{{ applicantDetails.notice_period || 'N/A' }}</p></div>
-                                <div class="bg-gray-50 dark:bg-gray-800 p-3 rounded-lg"><p class="text-[10px] text-gray-400 font-medium uppercase tracking-wide mb-1">Application Status</p><p class="text-sm text-gray-800 dark:text-gray-200">{{ applicantDetails.status || 'N/A' }}</p></div>
-                                <div class="bg-gray-50 dark:bg-gray-800 p-3 rounded-lg"><p class="text-[10px] text-gray-400 font-medium uppercase tracking-wide mb-1">Assigned Module</p><p class="text-sm text-gray-800 dark:text-gray-200">{{ applicantDetails.assigned_module || 'N/A' }}</p></div>
-                                <div class="bg-gray-50 dark:bg-gray-800 p-3 rounded-lg"><p class="text-[10px] text-gray-400 font-medium uppercase tracking-wide mb-1">Rejection Reason</p><p class="text-sm text-gray-800 dark:text-gray-200">{{ applicantDetails.rejection_reason || 'N/A' }}</p></div>
-                                <div class="bg-gray-50 dark:bg-gray-800 p-3 rounded-lg"><p class="text-[10px] text-gray-400 font-medium uppercase tracking-wide mb-1">Interview Feedback</p><p class="text-sm text-gray-800 dark:text-gray-200">{{ applicantDetails.interview_feedback || 'N/A' }}</p></div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Modal Footer -->
-                <div class="px-6 py-4 border-t border-gray-100 dark:border-gray-800 flex justify-end">
-                    <button @click="closeViewModal"
-                        class="px-5 py-2 rounded-lg text-sm font-medium bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors">
-                        Close
-                    </button>
-                </div>
-            </div>
-        </div>
-
-        <!-- ===== EDIT MODAL ===== -->
-        <div v-if="isEditModalOpen"
-            class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm"
-            @click.self="closeEditModal">
-            <div class="bg-white dark:bg-gray-900 rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-gray-100 dark:border-gray-800">
-                <div class="flex items-center justify-between px-6 py-5 border-b border-gray-100 dark:border-gray-800">
-                    <div>
-                        <h2 class="text-base font-semibold text-gray-900 dark:text-white">Edit Employee</h2>
-                        <p class="text-xs text-gray-400 mt-0.5">Update employee information</p>
-                    </div>
-                    <button @click="closeEditModal" class="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors">
-                        <X class="h-4 w-4" />
-                    </button>
-                </div>
-                <div class="p-6 space-y-4">
-                    <div>
-                        <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1.5">Full Name</label>
-                        <input v-model="editForm.name" type="text"
-                            class="w-full px-3.5 py-2.5 rounded-lg bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-sm text-gray-800 dark:text-gray-200 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 outline-none transition" />
-                    </div>
-                    <div>
-                        <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1.5">Email</label>
-                        <input v-model="editForm.email" type="email"
-                            class="w-full px-3.5 py-2.5 rounded-lg bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-sm text-gray-800 dark:text-gray-200 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 outline-none transition" />
-                    </div>
-                    <div>
-                        <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1.5">Department</label>
-                        <select v-model="editForm.role"
-                            class="w-full px-3.5 py-2.5 rounded-lg bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-sm text-gray-800 dark:text-gray-200 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 outline-none transition">
-                            <option v-for="opt in roleOptions" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1.5">Position</label>
-                        <select v-model="editForm.position"
-                            class="w-full px-3.5 py-2.5 rounded-lg bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-sm text-gray-800 dark:text-gray-200 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 outline-none transition">
-                            <option value="staff">Staff</option>
-                            <option value="manager">Manager</option>
-                        </select>
-                    </div>
-                    <label class="flex items-center gap-2.5 cursor-pointer">
-                        <input type="checkbox" v-model="editForm.is_active"
-                            class="w-4 h-4 rounded border-gray-300 text-amber-500 focus:ring-amber-500/20" />
-                        <span class="text-sm text-gray-700 dark:text-gray-300">Mark as active</span>
-                    </label>
-                </div>
-                <div class="flex gap-3 px-6 py-4 border-t border-gray-100 dark:border-gray-800">
-                    <button @click="closeEditModal"
-                        class="flex-1 py-2.5 rounded-lg text-sm font-medium text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors border border-gray-200 dark:border-gray-700">
-                        Cancel
-                    </button>
-                    <button @click="updateEmployee"
-                        class="flex-1 py-2.5 rounded-lg text-sm font-semibold bg-amber-500 hover:bg-amber-600 text-white transition-colors">
-                        Save Changes
-                    </button>
-                </div>
-            </div>
-        </div>
-
-        <!-- ===== PROMOTE MODAL ===== -->
-        <div v-if="isPromoteModalOpen"
-            class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm"
-            @click.self="closePromoteModal">
-            <div class="bg-white dark:bg-gray-900 rounded-2xl shadow-2xl max-w-sm w-full overflow-hidden border border-gray-100 dark:border-gray-800">
-                <div class="px-6 py-5 border-b border-gray-100 dark:border-gray-800">
-                    <div class="w-10 h-10 rounded-xl bg-green-100 dark:bg-green-900/30 flex items-center justify-center mb-3">
-                        <ArrowUpCircle class="h-5 w-5 text-green-600 dark:text-green-400" />
-                    </div>
-                    <h2 class="text-base font-semibold text-gray-900 dark:text-white">Confirm Promotion</h2>
-                    <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                        Promote <span class="font-semibold text-gray-700 dark:text-gray-200">{{ selectedEmployee?.name }}</span> from Staff to Manager?
-                    </p>
-                </div>
-                <div class="flex gap-3 px-6 py-4">
-                    <button @click="closePromoteModal"
-                        class="flex-1 py-2.5 rounded-lg text-sm font-medium text-gray-500 dark:text-gray-400 border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors">
-                        Cancel
-                    </button>
-                    <button @click="confirmPromote"
-                        class="flex-1 py-2.5 rounded-lg text-sm font-semibold bg-green-600 hover:bg-green-700 text-white transition-colors">
-                        Confirm Promotion
-                    </button>
-                </div>
-            </div>
-        </div>
-
-        <!-- ===== DEMOTE MODAL ===== -->
-        <div v-if="isDemoteModalOpen"
-            class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm"
-            @click.self="closeDemoteModal">
-            <div class="bg-white dark:bg-gray-900 rounded-2xl shadow-2xl max-w-sm w-full overflow-hidden border border-gray-100 dark:border-gray-800">
-                <div class="px-6 py-5 border-b border-gray-100 dark:border-gray-800">
-                    <div class="w-10 h-10 rounded-xl bg-red-100 dark:bg-red-900/30 flex items-center justify-center mb-3">
-                        <RotateCcw class="h-5 w-5 text-red-600 dark:text-red-400" />
-                    </div>
-                    <h2 class="text-base font-semibold text-gray-900 dark:text-white">Confirm Demotion</h2>
-                    <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                        Demote <span class="font-semibold text-gray-700 dark:text-gray-200">{{ selectedEmployee?.name }}</span> from Manager to Staff?
-                    </p>
-                </div>
-                <div class="flex gap-3 px-6 py-4">
-                    <button @click="closeDemoteModal"
-                        class="flex-1 py-2.5 rounded-lg text-sm font-medium text-gray-500 dark:text-gray-400 border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors">
-                        Cancel
-                    </button>
-                    <button @click="confirmDemote"
-                        class="flex-1 py-2.5 rounded-lg text-sm font-semibold bg-red-600 hover:bg-red-700 text-white transition-colors">
-                        Confirm Demotion
-                    </button>
-                </div>
-            </div>
-        </div>
-
-        <!-- ===== MANAGE ROLE/POSITION MODAL ===== -->
-        <div v-if="isManageModalOpen"
-            class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm"
-            @click.self="closeManageModal">
-            <div class="bg-white dark:bg-gray-900 rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-gray-100 dark:border-gray-800">
-                <div class="flex items-center justify-between px-6 py-5 border-b border-gray-100 dark:border-gray-800">
-                    <div>
-                        <h2 class="text-base font-semibold text-gray-900 dark:text-white">Manage Role & Position</h2>
-                        <p class="text-xs text-gray-400 mt-0.5">{{ selectedEmployee?.name }}</p>
-                    </div>
-                    <button @click="closeManageModal" class="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors">
-                        <X class="h-4 w-4" />
-                    </button>
-                </div>
-                <div class="p-6 space-y-4">
-                    <div>
-                        <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1.5">Department</label>
-                        <select v-model="manageForm.role"
-                            class="w-full px-3.5 py-2.5 rounded-lg bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-sm text-gray-800 dark:text-gray-200 focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 outline-none transition">
-                            <option v-for="opt in roleOptions" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1.5">Position</label>
-                        <select v-model="manageForm.position"
-                            class="w-full px-3.5 py-2.5 rounded-lg bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-sm text-gray-800 dark:text-gray-200 focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 outline-none transition">
-                            <option value="staff">Staff</option>
-                            <option value="manager">Manager</option>
-                        </select>
-                    </div>
-                </div>
-                <div class="flex gap-3 px-6 py-4 border-t border-gray-100 dark:border-gray-800">
-                    <button @click="closeManageModal"
-                        class="flex-1 py-2.5 rounded-lg text-sm font-medium text-gray-500 dark:text-gray-400 border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors">
-                        Cancel
-                    </button>
-                    <button @click="updateRolePosition"
-                        class="flex-1 py-2.5 rounded-lg text-sm font-semibold bg-purple-600 hover:bg-purple-700 text-white transition-colors">
-                        Update
-                    </button>
-                </div>
-            </div>
-        </div>
-
-        <!-- ===== HISTORY MODAL ===== -->
-        <div v-if="isHistoryModalOpen"
-            class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm"
-            @click.self="closeHistoryModal">
-            <div class="bg-white dark:bg-gray-900 rounded-2xl shadow-2xl max-w-2xl w-full max-h-[80vh] overflow-hidden flex flex-col border border-gray-100 dark:border-gray-800">
-                <div class="flex items-center justify-between px-6 py-5 border-b border-gray-100 dark:border-gray-800">
-                    <div>
-                        <h2 class="text-base font-semibold text-gray-900 dark:text-white">Audit Logs</h2>
-                        <p class="text-xs text-gray-400 mt-0.5">{{ selectedEmployee?.name }}</p>
-                    </div>
-                    <button @click="closeHistoryModal" class="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors">
-                        <X class="h-4 w-4" />
-                    </button>
-                </div>
-                <div class="overflow-y-auto p-6 flex-1">
-                    <div v-if="!selectedEmployee?.audit_logs || selectedEmployee.audit_logs.length === 0"
-                        class="flex flex-col items-center justify-center py-12">
-                        <History class="h-10 w-10 text-gray-300 dark:text-gray-600 mb-3" />
-                        <p class="text-sm text-gray-400">No audit logs found.</p>
-                    </div>
-                    <div v-else class="space-y-3">
-                        <div v-for="log in selectedEmployee.audit_logs" :key="log.id"
-                            class="p-4 bg-gray-50 dark:bg-gray-800 rounded-xl border border-gray-100 dark:border-gray-700">
-                            <div class="flex items-start justify-between gap-4">
-                                <div class="flex items-start gap-3">
-                                    <span :class="[
-                                        'px-2 py-0.5 rounded-md text-[10px] font-semibold flex-shrink-0 mt-0.5',
-                                        log.action === 'deactivate' ? 'bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-400' :
-                                        log.action === 'reactivate' ? 'bg-emerald-100 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400' : 'bg-blue-100 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400'
-                                    ]">{{ log.action }}</span>
-                                    <div>
-                                        <p class="text-sm text-gray-700 dark:text-gray-300">{{ log.reason }}</p>
-                                        <p class="text-xs text-gray-400 mt-1">{{ new Date(log.created_at).toLocaleString() }}</p>
-                                    </div>
-                                </div>
-                                <p class="text-xs text-gray-400 flex-shrink-0">Admin #{{ log.admin_id }}</p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- ===== DEACTIVATE MODAL ===== -->
-        <div v-if="isDeactivateModalOpen"
-            class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm"
-            @click.self="closeDeactivateModal">
-            <div class="bg-white dark:bg-gray-900 rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-gray-100 dark:border-gray-800">
-                <div class="px-6 py-5 border-b border-gray-100 dark:border-gray-800">
-                    <div class="w-10 h-10 rounded-xl bg-red-100 dark:bg-red-900/30 flex items-center justify-center mb-3">
-                        <ShieldOff class="h-5 w-5 text-red-600 dark:text-red-400" />
-                    </div>
-                    <h2 class="text-base font-semibold text-gray-900 dark:text-white">Deactivate Account</h2>
-                    <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">Suspend access for <span class="font-semibold text-gray-700 dark:text-gray-200">{{ selectedEmployee?.name }}</span></p>
-                </div>
-                <div class="p-6">
-                    <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1.5">Reason for deactivation</label>
-                    <textarea
-                        v-model="deactivationReason"
-                        rows="3"
-                        placeholder="e.g., End of contract, policy violation…"
-                        class="w-full px-3.5 py-2.5 rounded-lg bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-sm text-gray-800 dark:text-gray-200 placeholder-gray-400 focus:border-red-400 focus:ring-2 focus:ring-red-400/20 outline-none transition resize-none">
-                    </textarea>
-                </div>
-                <div class="flex gap-3 px-6 py-4 border-t border-gray-100 dark:border-gray-800">
-                    <button @click="closeDeactivateModal"
-                        class="flex-1 py-2.5 rounded-lg text-sm font-medium text-gray-500 dark:text-gray-400 border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors">
-                        Cancel
-                    </button>
-                    <button
-                        @click="confirmDeactivate"
-                        :disabled="!deactivationReason.trim()"
-                        class="flex-1 py-2.5 rounded-lg text-sm font-semibold bg-red-600 hover:bg-red-700 text-white transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
-                        Confirm Deactivation
-                    </button>
-                </div>
-            </div>
-        </div>
-
-        <!-- ===== ACTIVATE MODAL ===== -->
-        <div v-if="isActivateModalOpen"
-            class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm"
-            @click.self="closeActivateModal">
-            <div class="bg-white dark:bg-gray-900 rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-gray-100 dark:border-gray-800">
-                <div class="px-6 py-5 border-b border-gray-100 dark:border-gray-800">
-                    <div class="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-900/30 flex items-center justify-center mb-3">
-                        <ShieldCheck class="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
-                    </div>
-                    <h2 class="text-base font-semibold text-gray-900 dark:text-white">Reactivate Account</h2>
-                    <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">Restore access for <span class="font-semibold text-gray-700 dark:text-gray-200">{{ selectedEmployee?.name }}</span></p>
-                </div>
-                <div class="p-6">
-                    <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1.5">Reason for reactivation</label>
-                    <textarea
-                        v-model="deactivationReason"
-                        rows="3"
-                        placeholder="e.g., Cleared for return, contract renewed…"
-                        class="w-full px-3.5 py-2.5 rounded-lg bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-sm text-gray-800 dark:text-gray-200 placeholder-gray-400 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-400/20 outline-none transition resize-none">
-                    </textarea>
-                </div>
-                <div class="flex gap-3 px-6 py-4 border-t border-gray-100 dark:border-gray-800">
-                    <button @click="closeActivateModal"
-                        class="flex-1 py-2.5 rounded-lg text-sm font-medium text-gray-500 dark:text-gray-400 border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors">
-                        Cancel
-                    </button>
-                    <button
-                        @click="confirmActivate"
-                        :disabled="!deactivationReason.trim()"
-                        class="flex-1 py-2.5 rounded-lg text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
-                        Confirm Reactivation
-                    </button>
-                </div>
-            </div>
-        </div>
-
-    </AuthenticatedLayout>
-</template>
-
 <style scoped>
-.no-scrollbar::-webkit-scrollbar { display: none; }
-.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-.toast-enter-active, .toast-leave-active { transition: all 0.25s ease; }
-.toast-enter-from, .toast-leave-to { opacity: 0; transform: translateY(-8px) scale(0.98); }
+/* Floating Animation Effects */
+@keyframes float {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+/* Background Grid Pattern */
+.bg-grid-slate-100 {
+  background-image: radial-gradient(circle, #cbd5e1 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+/* Gradient Text */
+.bg-clip-text {
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+/* Glass Morphism Effect */
+.backdrop-blur-sm {
+  backdrop-filter: blur(8px);
+}
 </style>

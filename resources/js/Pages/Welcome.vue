@@ -7,6 +7,20 @@ defineProps<{
     laravelVersion: string;
     phpVersion: string;
 }>();
+
+// Defensive utility to check if a named route exists in the Ziggy route collection
+const hasRoute = (routeName: string): boolean => {
+    try {
+        return typeof route === 'function' && route().has(routeName);
+    } catch (e) {
+        return false;
+    }
+};
+
+// Fallback logic to get safe URLs without breaking compilation
+const getSafeRoute = (routeName: string, fallbackPath: string): string => {
+    return hasRoute(routeName) ? route(routeName) : fallbackPath;
+};
 </script>
 
 <template>
@@ -38,22 +52,22 @@ defineProps<{
                 </div>
 
                 <nav v-if="canLogin" class="flex flex-wrap items-center gap-3 sm:gap-6">
-                    <Link v-if="$page.props.auth?.user" :href="route('dashboard')"
+                    <Link v-if="$page.props.auth?.user && hasRoute('dashboard')" :href="route('dashboard')"
                         class="text-xs sm:text-sm font-bold bg-blue-600 hover:bg-blue-500 text-white px-5 py-2.5 rounded-xl transition-all shadow-lg shadow-blue-600/30 active:scale-95">
                         Enterprise Dashboard
                     </Link>
-                    <!-- Cast to any to avoid TypeScript error about missing 'supplier' -->
-                    <Link v-else-if="($page.props.auth as any)?.supplier" :href="route('supplier.dashboard')"
+                    
+                    <Link v-else-if="($page.props.auth as any)?.supplier && hasRoute('supplier.dashboard')" :href="route('supplier.dashboard')"
                         class="text-xs sm:text-sm font-bold bg-emerald-600 hover:bg-emerald-500 text-white px-5 py-2.5 rounded-xl transition-all shadow-lg shadow-emerald-600/30 active:scale-95">
                         Supplier Hub
                     </Link>
 
                     <template v-else>
-                        <Link :href="route('client.login')"
+                        <Link :href="getSafeRoute('client.login', '/login')"
                             class="text-xs sm:text-sm font-bold text-slate-200 hover:text-white transition-colors drop-shadow">
                             Business Login
                         </Link>
-                        <Link v-if="canRegister" :href="route('client.register')"
+                        <Link v-if="canRegister" :href="getSafeRoute('client.register', '/register')"
                             class="text-xs sm:text-sm font-bold bg-white/15 backdrop-blur-md border border-white/30 text-white px-5 py-2.5 rounded-xl hover:bg-white/25 transition-all shadow-lg active:scale-95">
                             Be our Partner
                         </Link>
@@ -86,7 +100,6 @@ defineProps<{
                     </p>
                 </section>
 
-                <!-- Cast auth to any to avoid TS error on supplier property -->
                 <div v-if="canRegister && !$page.props.auth?.user && !($page.props.auth as any)?.supplier"
                     class="grid md:grid-cols-2 gap-6 sm:gap-8 max-w-5xl mx-auto w-full">
 
@@ -144,7 +157,7 @@ defineProps<{
                             </ul>
                         </div>
 
-                        <Link :href="route('apply')"
+                        <Link :href="getSafeRoute('apply', '/apply')"
                             class="relative z-10 mt-8 flex items-center justify-center w-full bg-blue-600 hover:bg-blue-500 text-white px-8 py-4 rounded-xl font-bold transition-all shadow-lg shadow-blue-500/30 active:scale-[0.98] group/btn">
                             <span class="tracking-widest uppercase text-xs">Send Application Now</span>
                             <svg class="w-4 h-4 ml-2 transform group-hover/btn:translate-x-1 transition-transform"
@@ -181,8 +194,7 @@ defineProps<{
                             </h4>
                             <p class="text-slate-300 mt-3 text-sm leading-relaxed">
                                 Supply us with high-quality raw materials. Access requests for quotation, manage
-                                purchase orders,
-                                and scale your business with our B2B network.
+                                purchase orders, and scale your business with our B2B network.
                             </p>
 
                             <ul class="mt-6 space-y-3">
@@ -209,7 +221,7 @@ defineProps<{
                             </ul>
                         </div>
 
-                        <Link :href="route('supplier.register')"
+                        <Link :href="getSafeRoute('supplier.register', '/supplier/register')"
                             class="relative z-10 mt-8 flex items-center justify-center w-full bg-emerald-600 hover:bg-emerald-500 text-white px-8 py-4 rounded-xl font-bold transition-all shadow-lg shadow-emerald-500/30 active:scale-[0.98] group/btn">
                             <span class="tracking-widest uppercase text-xs">Register Business</span>
                             <svg class="w-4 h-4 ml-2 transform group-hover/btn:translate-x-1 transition-transform"
@@ -229,13 +241,12 @@ defineProps<{
                 </div>
 
                 <div class="flex flex-wrap gap-6 justify-center">
-                    <!-- Cast auth to any to avoid TS error -->
                     <template v-if="!$page.props.auth?.user && !($page.props.auth as any)?.supplier">
-                        <Link :href="route('login')"
+                        <Link :href="getSafeRoute('login', '/login')"
                             class="text-[10px] font-bold text-slate-300 hover:text-white transition-colors uppercase tracking-widest">
                             Employee Portal
                         </Link>
-                        <Link :href="route('supplier.login')"
+                        <Link :href="getSafeRoute('supplier.login', '/supplier/login')"
                             class="text-[10px] font-bold text-slate-300 hover:text-white transition-colors uppercase tracking-widest">
                             Supplier Portal
                         </Link>

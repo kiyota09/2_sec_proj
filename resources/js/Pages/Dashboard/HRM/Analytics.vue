@@ -1,219 +1,282 @@
-<script setup>
-import { ref, onMounted, computed } from 'vue';
-import { Head, Link, useForm } from '@inertiajs/vue3';
-import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
-import {
-    Users,
-    UserCheck,
-    Clock,
-    Wallet,
-    TrendingUp,
-    FileText,
-    Calendar,
-    Download,
-    Lightbulb,
-    Bot,
-    MoreHorizontal,
-    Search
-} from 'lucide-vue-next';
-
-// Shadcn UI Imports
-import { Button } from '@/Components/ui/button';
-import { Badge } from '@/Components/ui/badge';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogHeader,
-    DialogTitle,
-} from '@/Components/ui/dialog';
-
-// Receive real data from AnalyticsController
-const props = defineProps({
-    stats: Object,
-    deptBreakdown: Array,
-    chartData: Array,
-    permissions: {
-        type: Object,
-        default: () => ({})
-    }
-});
-
-// Map real stats to the card UI
-const statCards = computed(() => [
-    { label: 'Active Headcount', value: props.stats.headcount, trend: 'Current', up: true, icon: Users, color: 'blue' },
-    { label: 'Turnover Rate', value: props.stats.turnoverRate, trend: 'Overall', up: false, icon: UserCheck, color: 'emerald' },
-    { label: 'Total Applicants', value: props.stats.totalApplicants, trend: 'All Time', up: true, icon: Clock, color: 'amber' },
-    { label: 'Successful Hires', value: props.stats.hiringSuccess, trend: 'Completed', up: true, icon: Wallet, color: 'indigo' },
-]);
-
-const reportForm = useForm({
-    name: '',
-    type: 'analytical',
-    range: 'Last 30 Days',
-});
-
-const animateBars = ref(false);
-onMounted(() => {
-    setTimeout(() => { animateBars.value = true; }, 300);
-});
-
-// Check if user has edit permission (not used for analytics, but kept for consistency)
-const canEdit = computed(() => props.permissions?.analytics === 'edit');
-</script>
-
 <template>
-
-    <Head title="HR Analytics & Reports" />
-
     <AuthenticatedLayout>
-        <div class="mb-8">
-            <h1 class="text-2xl font-bold text-gray-900 dark:text-white tracking-tight">HR Analytics & Reports</h1>
-            <p class="text-gray-500 dark:text-gray-400">Real-time workforce intelligence and data-driven insights.</p>
-            <!-- Optional: show a badge if user has edit access (though no edits on this page) -->
-            <div v-if="canEdit" class="mt-2 text-xs text-emerald-600 bg-emerald-50 inline-block px-2 py-1 rounded-full">
-                Full access (edit permissions granted)
-            </div>
-        </div>
+        <div
+            class="flex min-h-screen bg-gradient-to-br from-slate-100 via-slate-50 to-blue-50"
+        >
+            <Hrsidebar />
 
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-            <div v-for="stat in statCards" :key="stat.label"
-                class="bg-white dark:bg-gray-800 p-6 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-sm">
-                <div class="flex items-center justify-between mb-4">
-                    <div :class="`p-2 bg-${stat.color}-50 dark:bg-${stat.color}-900/20 rounded-lg`">
-                        <component :is="stat.icon"
-                            :class="`h-6 w-6 text-${stat.color}-600 dark:text-${stat.color}-400`" />
-                    </div>
-                    <span
-                        :class="[stat.up ? 'text-emerald-600 bg-emerald-50' : 'text-blue-600 bg-blue-50', 'text-xs font-bold px-2 py-1 rounded-full']">
-                        {{ stat.trend }}
-                    </span>
-                </div>
-                <p class="text-sm font-medium text-gray-500 dark:text-gray-400">{{ stat.label }}</p>
-                <p class="text-2xl font-bold text-gray-900 dark:text-white">{{ stat.value }}</p>
-            </div>
-        </div>
-
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-8">
-            <div class="lg:col-span-2 space-y-8">
+            <div class="flex-1 p-8 text-slate-900 font-sans min-w-0 relative">
+                <!-- Subtle Background Pattern -->
                 <div
-                    class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-sm overflow-hidden">
+                    class="absolute inset-0 bg-grid-slate-100 [mask-image:linear-gradient(0deg,transparent,black,transparent)] pointer-events-none"
+                ></div>
+
+                <!-- Professional Header -->
+                <header class="mb-8 relative">
                     <div
-                        class="p-6 border-b border-gray-50 dark:border-gray-700 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6"
+                    >
                         <div>
-                            <h2 class="text-lg font-bold text-gray-900 dark:text-white">Monthly Registration Trend</h2>
-                            <p class="text-sm text-gray-500">New users added per month</p>
+                            <nav
+                                class="flex items-center gap-2 text-xs font-medium text-slate-500 mb-3"
+                            >
+                                <span
+                                    class="hover:text-slate-700 cursor-pointer transition-colors"
+                                    >Dashboard</span
+                                >
+                                <svg
+                                    class="w-3 h-3"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    viewBox="0 0 24 24"
+                                >
+                                    <path
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                        stroke-width="2"
+                                        d="M9 5l7 7-7 7"
+                                    />
+                                </svg>
+                                <span class="text-slate-800 font-semibold"
+                                    >Reports & Insights</span
+                                >
+                            </nav>
+                            <h1
+                                class="text-4xl font-bold tracking-tight bg-gradient-to-r from-slate-900 to-slate-700 bg-clip-text text-transparent"
+                            >
+                                HR Analytics
+                            </h1>
+                            <p class="text-sm text-slate-500 mt-1.5">
+                                Monitor HR KPIs and support workforce planning
+                                with data-driven insights.
+                            </p>
                         </div>
-                        <Button variant="outline" size="icon" class="rounded-xl">
-                            <Download class="h-4 w-4" />
-                        </Button>
+
+                        <div class="flex flex-wrap items-center gap-3">
+                            <button
+                                class="flex items-center gap-2 px-4 py-2.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-xl text-sm font-medium transition-all duration-200 shadow-sm hover:shadow-md hover:-translate-y-0.5"
+                            >
+                                📤 Export Excel
+                            </button>
+                            <button
+                                class="flex items-center gap-2 px-4 py-2.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-xl text-sm font-medium transition-all duration-200 shadow-sm hover:shadow-md hover:-translate-y-0.5"
+                            >
+                                📄 Export PDF
+                            </button>
+                        </div>
                     </div>
-                    <div class="p-6">
+                </header>
+
+                <!-- KPI CARDS - Floating -->
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+                    <div
+                        v-for="k in kpis"
+                        :key="k.label"
+                        class="group bg-white rounded-2xl border border-slate-200/60 p-5 transition-all duration-300 hover:shadow-2xl hover:-translate-y-1 hover:border-blue-200/60 shadow-md backdrop-blur-sm"
+                    >
+                        <div class="flex items-center justify-between mb-3">
+                            <span
+                                class="text-xs font-semibold text-slate-500 uppercase tracking-wider"
+                                >{{ k.label }}</span
+                            >
+                            <div
+                                class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-50 to-blue-100 flex items-center justify-center group-hover:from-blue-100 group-hover:to-blue-200 transition-all duration-300 shadow-inner"
+                            >
+                                <span class="text-xl">{{ k.icon }}</span>
+                            </div>
+                        </div>
+                        <div class="text-2xl font-bold" :class="k.color">
+                            {{ k.value }}
+                        </div>
                         <div
-                            class="h-[250px] flex items-end justify-between px-4 relative border-b border-gray-100 dark:border-gray-700">
-                            <div v-for="bar in chartData" :key="bar.m"
-                                class="relative group flex flex-col items-center w-full mx-1">
-                                <div class="w-full bg-blue-600 dark:bg-blue-500 rounded-t-md transition-all duration-1000 ease-out opacity-80 group-hover:opacity-100"
-                                    :style="{ height: animateBars ? bar.h : '0%' }">
+                            class="text-xs mt-1 font-semibold"
+                            :class="
+                                k.trend > 0
+                                    ? 'text-emerald-600'
+                                    : 'text-rose-600'
+                            "
+                        >
+                            {{ k.trend > 0 ? "↑" : "↓" }}
+                            {{ Math.abs(k.trend) }}%
+                        </div>
+                    </div>
+                </div>
+
+                <!-- CHARTS GRID -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+                    <!-- Headcount by Department -->
+                    <div
+                        class="bg-white rounded-2xl border border-slate-200/60 shadow-lg p-6 backdrop-blur-sm"
+                    >
+                        <h3 class="text-lg font-bold text-slate-900 mb-5">
+                            📊 Headcount by Department
+                        </h3>
+                        <div class="space-y-4">
+                            <div
+                                v-for="d in deptData"
+                                :key="d.name"
+                                class="flex items-center gap-3"
+                            >
+                                <span
+                                    class="text-xs font-medium w-24 text-slate-600"
+                                    >{{ d.name }}</span
+                                >
+                                <div
+                                    class="flex-1 h-7 bg-slate-100 rounded-full overflow-hidden shadow-inner"
+                                >
                                     <div
-                                        class="absolute -top-8 left-1/2 -translate-x-1/2 bg-gray-900 text-white text-[10px] px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity">
-                                        {{ bar.m }}
+                                        class="h-full rounded-full shadow-lg transition-all duration-500"
+                                        :class="d.color"
+                                        :style="{
+                                            width:
+                                                (d.count / maxDept) * 100 + '%',
+                                        }"
+                                    ></div>
+                                </div>
+                                <span
+                                    class="text-xs font-bold w-10 text-right text-slate-800"
+                                    >{{ d.count }}</span
+                                >
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Hiring Funnel -->
+                    <div
+                        class="bg-white rounded-2xl border border-slate-200/60 shadow-lg p-6 backdrop-blur-sm"
+                    >
+                        <h3 class="text-lg font-bold text-slate-900 mb-5">
+                            📈 Hiring Funnel
+                        </h3>
+                        <div class="space-y-3">
+                            <div
+                                v-for="f in funnel"
+                                :key="f.stage"
+                                class="flex items-center gap-3"
+                            >
+                                <span
+                                    class="text-xs font-medium w-24 text-slate-600"
+                                    >{{ f.stage }}</span
+                                >
+                                <div
+                                    class="flex-1 h-8 rounded-full overflow-hidden shadow-inner"
+                                    :class="f.bg"
+                                >
+                                    <div
+                                        class="h-full flex items-center pl-3 text-xs font-bold rounded-full shadow-lg transition-all duration-500"
+                                        :class="f.color"
+                                        :style="{
+                                            width:
+                                                (f.count / funnel[0].count) *
+                                                    100 +
+                                                '%',
+                                        }"
+                                    >
+                                        {{ f.count }}
                                     </div>
                                 </div>
-                                <span class="mt-4 text-[10px] text-gray-400 font-bold uppercase tracking-tighter">{{
-                                    bar.m }}</span>
                             </div>
                         </div>
                     </div>
-                </div>
-
-                <div
-                    class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-sm overflow-hidden">
-                    <div class="p-6 border-b border-gray-50 dark:border-gray-700 flex items-center justify-between">
-                        <h2 class="text-lg font-bold text-gray-900 dark:text-white">Department Headcount & Turnover</h2>
-                    </div>
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-left border-collapse">
-                            <thead>
-                                <tr class="bg-gray-50/50 dark:bg-gray-900/50">
-                                    <th class="px-6 py-4 text-xs font-bold text-gray-400 uppercase tracking-widest">
-                                        Department</th>
-                                    <th class="px-6 py-4 text-xs font-bold text-gray-400 uppercase tracking-widest">
-                                        Total Staff</th>
-                                    <th class="px-6 py-4 text-xs font-bold text-gray-400 uppercase tracking-widest">
-                                        Turnover %</th>
-                                    <th
-                                        class="px-6 py-4 text-xs font-bold text-gray-400 uppercase tracking-widest text-right">
-                                        Health Status</th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-gray-50 dark:divide-gray-700">
-                                <tr v-for="dept in deptBreakdown" :key="dept.name"
-                                    class="group hover:bg-gray-50/50 transition-colors">
-                                    <td class="px-6 py-4">
-                                        <div
-                                            class="flex items-center font-bold text-sm text-gray-900 dark:text-white uppercase">
-                                            {{ dept.name }}
-                                        </div>
-                                    </td>
-                                    <td class="px-6 py-4 text-sm font-medium text-gray-600 dark:text-gray-400">{{
-                                        dept.headcount }}</td>
-                                    <td class="px-6 py-4 text-sm font-bold text-gray-900 dark:text-white">{{
-                                        dept.turnover }}</td>
-                                    <td class="px-6 py-4 text-right">
-                                        <span :class="[
-                                            dept.status === 'Optimal' ? 'bg-emerald-100 text-emerald-700' :
-                                                dept.status === 'Stable' ? 'bg-amber-100 text-amber-700' : 'bg-red-100 text-red-700',
-                                            'px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider'
-                                        ]">
-                                            {{ dept.status }}
-                                        </span>
-                                    </td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
-
-            <div class="space-y-8">
-                <div
-                    class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-sm overflow-hidden p-6">
-                    <div class="flex items-center justify-between mb-6">
-                        <h3 class="font-bold text-gray-900 dark:text-white uppercase tracking-widest text-xs">Live
-                            Predictions</h3>
-                        <Badge variant="outline"
-                            class="text-blue-600 border-blue-200 animate-pulse text-[10px] font-bold">LIVE</Badge>
-                    </div>
-                    <div class="space-y-4">
-                        <div
-                            class="p-4 rounded-xl bg-gray-50 dark:bg-gray-900/50 border border-gray-100 dark:border-gray-700 flex gap-4">
-                            <Lightbulb class="h-5 w-5 text-amber-500 shrink-0" />
-                            <div>
-                                <h4 class="text-sm font-bold text-gray-900 dark:text-white">Retention Insight</h4>
-                                <p class="text-xs text-gray-500 mt-1 leading-relaxed">
-                                    Current retention is at {{ 100 - parseFloat(props.stats.turnoverRate) }}%.
-                                </p>
-                            </div>
-                        </div>
-                        <div
-                            class="p-4 rounded-xl bg-gray-50 dark:bg-gray-900/50 border border-gray-100 dark:border-gray-700 flex gap-4">
-                            <Bot class="h-5 w-5 text-blue-500 shrink-0" />
-                            <div>
-                                <h4 class="text-sm font-bold text-gray-900 dark:text-white">Recruitment Status</h4>
-                                <p class="text-xs text-gray-500 mt-1 leading-relaxed">
-                                    {{ props.stats.hiringSuccess }} out of {{ props.stats.totalApplicants }} applicants
-                                    have successfully joined the team.
-                                </p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <!-- Additional footer note about permissions (optional) -->
-                <div class="text-xs text-gray-400 text-center">
-                    Page access: {{ permissions.analytics === 'edit' ? 'Edit mode' : 'View only' }}
                 </div>
             </div>
         </div>
     </AuthenticatedLayout>
 </template>
+
+<script setup>
+import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout.vue";
+
+const kpis = [
+    {
+        label: "Total Employees",
+        value: "1,245",
+        icon: "👥",
+        trend: 12,
+        color: "text-slate-900",
+    },
+    {
+        label: "Turnover Rate",
+        value: "3.2%",
+        icon: "🔄",
+        trend: -0.5,
+        color: "text-amber-600",
+    },
+    {
+        label: "Time to Hire",
+        value: "28 Days",
+        icon: "⏱️",
+        trend: -5,
+        color: "text-emerald-600",
+    },
+    {
+        label: "Attendance Rate",
+        value: "96.8%",
+        icon: "✅",
+        trend: 1.2,
+        color: "text-blue-600",
+    },
+];
+
+const deptData = [
+    {
+        name: "Engineering",
+        count: 145,
+        color: "bg-gradient-to-r from-blue-500 to-blue-400 shadow-blue-500/20",
+    },
+    {
+        name: "Sales",
+        count: 98,
+        color: "bg-gradient-to-r from-emerald-500 to-emerald-400 shadow-emerald-500/20",
+    },
+    {
+        name: "HR",
+        count: 15,
+        color: "bg-gradient-to-r from-purple-500 to-purple-400 shadow-purple-500/20",
+    },
+    {
+        name: "Finance",
+        count: 25,
+        color: "bg-gradient-to-r from-amber-500 to-amber-400 shadow-amber-500/20",
+    },
+];
+
+const maxDept = Math.max(...deptData.map((d) => d.count));
+
+const funnel = [
+    { stage: "Applied", count: 142, bg: "bg-blue-100", color: "text-blue-700" },
+    {
+        stage: "Screening",
+        count: 45,
+        bg: "bg-indigo-100",
+        color: "text-indigo-700",
+    },
+    {
+        stage: "Interview",
+        count: 18,
+        bg: "bg-purple-100",
+        color: "text-purple-700",
+    },
+    { stage: "Offer", count: 6, bg: "bg-amber-100", color: "text-amber-700" },
+    {
+        stage: "Hired",
+        count: 4,
+        bg: "bg-emerald-100",
+        color: "text-emerald-700",
+    },
+];
+</script>
+
+<style scoped>
+.bg-grid-slate-100 {
+    background-image: radial-gradient(circle, #cbd5e1 1px, transparent 1px);
+    background-size: 24px 24px;
+}
+.bg-clip-text {
+    -webkit-background-clip: text;
+    background-clip: text;
+}
+.backdrop-blur-sm {
+    backdrop-filter: blur(8px);
+}
+</style>
