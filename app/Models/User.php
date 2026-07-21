@@ -66,6 +66,37 @@ class User extends Authenticatable
     }
 
     /**
+     * Get appropriate dashboard path based on user's role.
+     */
+    public function getDashboardPathAttribute(): string
+    {
+        // Role to dashboard route mapping
+        $roleDashboards = [
+            'CEO' => 'ceo.dashboard',
+            'IT' => 'it.dashboard',
+            'HRM' => 'hrm.dashboard',
+            'SCM' => 'scm.dashboard',
+            'FIN' => 'fin.dashboard',
+            'MAN' => 'man.dashboard',
+            'INV' => 'inv.dashboard',
+            'ORD' => 'ord.dashboard',
+            'WAR' => 'war.dashboard',
+            'CRM' => 'crm.dashboard',
+            'ECO' => 'eco.dashboard',
+            'PRO' => 'pro.dashboard',
+            'PROJ' => 'proj.dashboard',
+        ];
+
+        // Check if user has a valid role
+        if (isset($this->role) && isset($roleDashboards[$this->role])) {
+            return route($roleDashboards[$this->role]);
+        }
+
+        // Default fallback to HRM dashboard
+        return route('hrm.dashboard');
+    }
+
+    /**
      * Scope for HRM department users
      */
     public function scopeHrm($query)
@@ -407,58 +438,58 @@ class User extends Authenticatable
     }
 
     public function manufacturingSupervisorRoles()
-{
-    return $this->hasMany(ManufacturingSupervisorRole::class);
-}
-
-/**
- * Get the list of manufacturing roles this supervisor can oversee (based on department).
- */
-public function getSupervisedRolesAttribute()
-{
-    if (!$this->is_manufacturing_supervisor || !$this->supervisor_department) {
-        return [];
+    {
+        return $this->hasMany(ManufacturingSupervisorRole::class);
     }
 
-    return match ($this->supervisor_department) {
-        'knitting' => ['knitting_yarn'],
-        'dyeing' => [
-            'dyeing_color',
-            'dyeing_fabric_softener',
-            'dyeing_squeezer',
-            'dyeing_ironing',
-            'dyeing_forming',
-            'dyeing_packaging',
-            'checker_quality',
-        ],
-        'maintenance' => ['maintenance_checker'],
-        default => [],
-    };
-}
+    /**
+     * Get the list of manufacturing roles this supervisor can oversee (based on department).
+     */
+    public function getSupervisedRolesAttribute()
+    {
+        if (!$this->is_manufacturing_supervisor || !$this->supervisor_department) {
+            return [];
+        }
 
-/**
- * Check if this supervisor can manage a given manufacturing role.
- */
-public function canSuperviseRole(string $role): bool
-{
-    return in_array($role, $this->supervised_roles);
-}
-
-/**
- * Get all staff members under this supervisor's department.
- */
-public function getDepartmentStaff()
-{
-    if (!$this->is_manufacturing_supervisor) {
-        return collect();
+        return match ($this->supervisor_department) {
+            'knitting' => ['knitting_yarn'],
+            'dyeing' => [
+                'dyeing_color',
+                'dyeing_fabric_softener',
+                'dyeing_squeezer',
+                'dyeing_ironing',
+                'dyeing_forming',
+                'dyeing_packaging',
+                'checker_quality',
+            ],
+            'maintenance' => ['maintenance_checker'],
+            default => [],
+        };
     }
 
-    $roles = $this->supervised_roles;
-    return User::where('role', 'MAN')
-        ->where('position', 'staff')
-        ->whereIn('manufacturing_role', $roles)
-        ->get();
-}
+    /**
+     * Check if this supervisor can manage a given manufacturing role.
+     */
+    public function canSuperviseRole(string $role): bool
+    {
+        return in_array($role, $this->supervised_roles);
+    }
+
+    /**
+     * Get all staff members under this supervisor's department.
+     */
+    public function getDepartmentStaff()
+    {
+        if (!$this->is_manufacturing_supervisor) {
+            return collect();
+        }
+
+        $roles = $this->supervised_roles;
+        return User::where('role', 'MAN')
+            ->where('position', 'staff')
+            ->whereIn('manufacturing_role', $roles)
+            ->get();
+    }
 
     /**
      * Helper method to check if user can access a specific module.
@@ -496,66 +527,5 @@ public function getDepartmentStaff()
     public function getGrantedModulesAttribute()
     {
         return $this->moduleAccess->pluck('module')->toArray();
-    }
-
-    /**
-     * Get appropriate dashboard path based on department and position.
-     * For secretaries and general managers, redirect to the manager dashboard
-     * of their original role (since they retain access via fallback).
-     */
-    public function getDashboardPathAttribute(): string
-    {
-        // If the position is trainee, redirect to a single unified trainee dashboard
-        if ($this->position === 'trainee') {
-            return route('trainee.dashboard');
-        }
-
-        // Secretaries and general managers: use the manager dashboard of their role
-        if (in_array($this->position, ['secretary', 'general_manager'])) {
-            return match ($this->role) {
-                'HRM' => route('hrm.manager.dashboard'),
-                'SCM' => route('scm.manager.dashboard'),
-                'FIN' => route('fin.manager.dashboard'),
-                'MAN' => route('man.manager.dashboard'),
-                'INV' => route('inv.manager.dashboard'),
-                'ORD' => route('ord.manager.dashboard'),
-                'WAR' => route('war.manager.dashboard'),
-                'CRM' => route('crm.manager.dashboard'),
-                'ECO' => route('eco.manager.dashboard'),
-                'PRO' => route('pro.manager.dashboard'),
-                'PROJ' => route('proj.manager.dashboard'),
-                'IT' => route('it.manager.dashboard'),
-                default => route('dashboard'),
-            };
-        }
-
-        // For normal managers and staff
-        return match ([$this->role, $this->position]) {
-            ['HRM', 'manager'] => route('hrm.manager.dashboard'),
-            ['HRM', 'staff'] => route('hrm.employee.dashboard'),
-            ['SCM', 'manager'] => route('scm.manager.dashboard'),
-            ['SCM', 'staff'] => route('scm.employee.dashboard'),
-            ['FIN', 'manager'] => route('fin.manager.dashboard'),
-            ['FIN', 'staff'] => route('fin.employee.dashboard'),
-            ['MAN', 'manager'] => route('man.manager.dashboard'),
-            ['MAN', 'staff'] => route('man.employee.dashboard'),
-            ['INV', 'manager'] => route('inv.manager.dashboard'),
-            ['INV', 'staff'] => route('inv.employee.dashboard'),
-            ['ORD', 'manager'] => route('ord.manager.dashboard'),
-            ['ORD', 'staff'] => route('ord.employee.dashboard'),
-            ['WAR', 'manager'] => route('war.manager.dashboard'),
-            ['WAR', 'staff'] => route('war.employee.dashboard'),
-            ['CRM', 'manager'] => route('crm.manager.dashboard'),
-            ['CRM', 'staff'] => route('crm.employee.dashboard'),
-            ['ECO', 'manager'] => route('eco.manager.dashboard'),
-            ['ECO', 'staff'] => route('eco.employee.dashboard'),
-            ['PRO', 'manager'] => route('pro.manager.dashboard'),
-            ['PRO', 'staff'] => route('pro.employee.dashboard'),
-            ['PROJ', 'manager'] => route('proj.manager.dashboard'),
-            ['PROJ', 'staff'] => route('proj.employee.dashboard'),
-            ['IT', 'manager'] => route('it.manager.dashboard'),
-            ['IT', 'staff'] => route('it.employee.dashboard'),
-            default => route('dashboard'),
-        };
     }
 }

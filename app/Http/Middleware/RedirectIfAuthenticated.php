@@ -11,8 +11,6 @@ class RedirectIfAuthenticated
 {
     /**
      * Handle an incoming request.
-     *
-     * @param  \Closure(\Illuminate\Http\Request): (\Symfony\Component\HttpFoundation\Response)  $next
      */
     public function handle(Request $request, Closure $next, string ...$guards): Response
     {
@@ -20,14 +18,14 @@ class RedirectIfAuthenticated
 
         foreach ($guards as $guard) {
             if (Auth::guard($guard)->check()) {
-                // ✅ Redirect B2B Clients to their portal
+                // Redirect B2B Clients to their portal
                 if ($guard === 'client') {
                     return redirect()->route('client.dashboard');
                 }
 
-                // ✅ Redirect Employees to the internal ERP dashboard
-                // Adjust this to your actual employee dashboard route name
-                return redirect()->route('dashboard');
+                // Get the user and use their dashboard path
+                $user = Auth::guard($guard)->user();
+                return redirect($user->dashboard_path);
             }
         }
 

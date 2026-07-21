@@ -2,15 +2,11 @@
 
 namespace App\Http\Middleware;
 
-use App\Models\PagePermission;
-use App\Models\WorkforcePermission;
-use App\Models\CrmPagePermission;
-use App\Models\UserModuleAccess;
-use App\Models\CrmClientAssignment; // added for assigned client IDs
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Inertia\Middleware;
-use Tighten\Ziggy\Ziggy;
+use Tighten\Ziggy\Ziggy;  // Note: It's Tighten\Ziggy\Ziggy, not Tightenco\Ziggy\Ziggy
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class HandleInertiaRequests extends Middleware
 {
@@ -24,7 +20,7 @@ class HandleInertiaRequests extends Middleware
     /**
      * Determine the current asset version.
      */
-    public function version(Request $request): ?string
+    public function version(Request $request): string|null
     {
         return parent::version($request);
     }
@@ -36,93 +32,44 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
-        // Get the authenticated user for the default guard (web)
         $user = $request->user();
+        $permissions = [];
 
-        // If a user is logged in, fetch their page permissions grouped by module
-        $userData = null;
-        $pagePermissionsList = []; // raw list for sidebar
-        $assignedClientIds = [];   // for CRM staff
+        // Only try to get permissions if user is logged in
         if ($user) {
-            // Fetch raw page permissions (used by sidebar and middleware)
-            $pagePermissionsList = PagePermission::where('user_id', $user->id)
-                ->get(['module', 'page', 'permission_level'])
-                ->toArray();
-
-            // Group by module for legacy usage
-            $permissionsGrouped = PagePermission::where('user_id', $user->id)
-                ->get()
-                ->groupBy('module')
-                ->map(fn ($perms) => $perms->pluck('page'));
-
-            // Fetch workforce permissions (for Workforce Management module)
-            $workforcePermissions = WorkforcePermission::where('user_id', $user->id)->get();
-
-            // Fetch CRM page permissions (for CRM module – available to CRM and CEO)
-            $crmPagePermissions = [];
-            if (in_array($user->role, ['CRM', 'CEO'])) {
-                $crmPagePermissions = CrmPagePermission::where('user_id', $user->id)->pluck('page')->toArray();
+            try {
+                if (Schema::hasTable('page_permissions')) {
+                    $permissions = DB::table('page_permissions')
+                        ->where('user_id', $user->id)
+                        ->select('module', 'page', 'permission_level')
+                        ->get()
+                        ->groupBy('module')
+                        ->map(function ($items) {
+                            return $items->pluck('permission_level', 'page');
+                        })
+                        ->toArray();
+                }
+            } catch (\Exception $e) {
+                // Table doesn't exist
             }
-
-            // Fetch granted modules for secretary / general manager (from user_module_access)
-            $grantedModules = UserModuleAccess::where('user_id', $user->id)->pluck('module')->toArray();
-
-            // Fetch assigned client IDs for CRM staff
-            if ($user->role === 'CRM' && $user->position === 'staff') {
-                $assignedClientIds = CrmClientAssignment::where('staff_id', $user->id)
-                    ->pluck('client_id')
-                    ->toArray();
-            }
-
-            // Merge the original user attributes with the permissions arrays
-            $userData = array_merge($user->toArray(), [
-                'permissions'            => $permissionsGrouped,
-                'workforce_permissions'  => $workforcePermissions,
-                'crmPagePermissions'     => $crmPagePermissions,
-                'granted_modules'        => $grantedModules,
-                'page_permissions'       => $pagePermissionsList, // critical for sidebar
-            ]);
         }
 
-        return [
-            ...parent::share($request),
+        return array_merge(parent::share($request), [
             'auth' => [
-                // Enhanced user object containing permissions
-                'user' => $userData,
-
-                // Top-level page permissions (fallback for sidebar)
-                'page_permissions' => $pagePermissionsList,
-
-                // Assigned client IDs for CRM staff
-                'assigned_client_ids' => $assignedClientIds,
-
-                // B2B Clients - Safely retrieved if guard exists
-                'client' => $this->getGuardUser('client'),
-
-                // Supplier Guard - Safely retrieved if guard exists
-                'supplier' => $this->getGuardUser('supplier'),
+                'user' => $user ? [
+                    'id' => $user->id,
+                    'name' => $user->name,
+                    'email' => $user->email,
+                ] : null,
             ],
-            'ziggy' => fn () => [
-                ...(new Ziggy)->toArray(),
-                'location' => $request->url(),
-            ],
-            // Flash messages for login/registration alerts
+            'permissions' => $permissions,
+            'ziggy' => function () use ($request) {
+                return (new Ziggy)->toArray();
+            },
             'flash' => [
-                'message' => fn () => $request->session()->get('message'),
+                'success' => $request->session()->get('success'),
+                'error' => $request->session()->get('error'),
             ],
-        ];
-    }
-
-    /**
-     * Safely get the user for a specific guard to prevent
-     * InvalidArgumentException if the guard is not yet defined.
-     */
-    protected function getGuardUser(string $guard)
-    {
-        try {
-            return Auth::guard($guard)->user();
-        } catch (\InvalidArgumentException $e) {
-            return null;
-        }
+        ]);
     }
 }

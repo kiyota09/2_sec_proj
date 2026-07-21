@@ -4,6 +4,8 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Support\Facades\Auth;
+use Inertia\Inertia;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -17,11 +19,10 @@ return Application::configure(basePath: dirname(__DIR__))
             \Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets::class,
         ]);
 
-        // Register custom middleware aliases
         $middleware->alias([
             'role' => \App\Http\Middleware\CheckRole::class,
             'position' => \App\Http\Middleware\CheckPosition::class,
-            'geofence' => \App\Http\Middleware\GeofenceAccessMiddleware::class, // ✅ ADDED THIS LINE
+            'geofence' => \App\Http\Middleware\GeofenceAccessMiddleware::class,
             'can.access.eco' => \App\Http\Middleware\CheckEcoAccess::class,
             'can.access.ord' => \App\Http\Middleware\CanAccessOrd::class,
             'can.access.warehouse' => \App\Http\Middleware\CanAccessWarehouse::class,
@@ -33,26 +34,21 @@ return Application::configure(basePath: dirname(__DIR__))
             'module.access' => \App\Http\Middleware\CheckModuleAccess::class,
             'can.access.man.manager' => \App\Http\Middleware\CheckManufacturingManagerAccess::class,
             'page.permission' => \App\Http\Middleware\CheckPagePermission::class,
-            'man.role' => \App\Http\Middleware\CheckManufacturingRoleAccess::class,
         ]);
 
-        /**
-         * ✅ Dynamic Redirection Logic
-         * This solves the redirect loop. It checks which user is logged in
-         * and sends them to the correct dashboard.
-         */
         $middleware->redirectUsersTo(function () {
             if (Auth::guard('client')->check()) {
                 return route('client.dashboard');
             }
-            return route('dashboard');
+            
+            $user = Auth::user();
+            if ($user && method_exists($user, 'dashboard_path')) {
+                return $user->dashboard_path;
+            }
+            
+            return route('hrm.dashboard');
         });
 
-        /**
-         * ✅ Guest Redirection Logic
-         * If a guest tries to access a protected page, redirect them to the
-         * correct login page based on the URL prefix.
-         */
         $middleware->redirectGuestsTo(function ($request) {
             if ($request->is('partner/*') || $request->is('client/*')) {
                 return route('client.login');
@@ -61,5 +57,33 @@ return Application::configure(basePath: dirname(__DIR__))
         });
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        // ✅ Handle 404 Not Found
+        $exceptions->renderable(function (NotFoundHttpException $e, $request) {
+            if ($request->inertia() || $request->wantsJson()) {
+                $user = Auth::user();
+                $dashboardUrl = $user ? ($user->dashboard_path ?? route('hrm.dashboard')) : route('login');
+                
+                return Inertia::render('Errors/Error', [
+                    'status' => 404,
+                    'title' => 'Page Not Found',
+                    'message' => 'The page you are looking for could not be found.',
+                    'dashboardUrl' => $dashboardUrl,
+                ])->toResponse($request)->setStatusCode(404);
+            }
+        });
+
+        // ✅ Handle 403 Forbidden (backup for any 403 not caught by middleware)
+        $exceptions->renderable(function (\Symfony\Component\HttpKernel\Exception\HttpException $e, $request) {
+            if ($e->getStatusCode() === 403 && ($request->inertia() || $request->wantsJson())) {
+                $user = Auth::user();
+                $dashboardUrl = $user ? ($user->dashboard_path ?? route('hrm.dashboard')) : route('login');
+                
+                return Inertia::render('Errors/Error', [
+                    'status' => 403,
+                    'title' => 'Access Denied',
+                    'message' => $e->getMessage() ?: 'You do not have permission to access this resource.',
+                    'dashboardUrl' => $dashboardUrl,
+                ])->toResponse($request)->setStatusCode(403);
+            }
+        });
     })->create();

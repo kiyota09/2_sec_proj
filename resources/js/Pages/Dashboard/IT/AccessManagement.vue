@@ -20,8 +20,8 @@
                 </svg>
                 <span class="text-slate-800 font-semibold">Identity & Access</span>
               </nav>
-              <h1 class="text-4xl font-bold tracking-tight bg-gradient-to-r from-slate-900 to-slate-700 bg-clip-text text-transparent">Permission Management</h1>
-              <p class="text-sm text-slate-500 mt-1.5">Define individual actions that users are allowed to perform. Provide fine-grained access control across all modules.</p>
+              <h1 class="text-4xl font-bold tracking-tight bg-gradient-to-r from-slate-900 to-slate-700 bg-clip-text text-transparent">Access Management</h1>
+              <p class="text-sm text-slate-500 mt-1.5">Control organizational data scope, module access, and data restrictions. Extend RBAC with fine-grained access limits.</p>
             </div>
 
             <div class="flex flex-wrap items-center gap-3">
@@ -32,28 +32,22 @@
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
                 </svg>
-                Create Permission
+                Create Access Rule
               </button>
-              <button @click="openModal('assign')" class="flex items-center gap-2 px-4 py-2.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-xl text-sm font-medium transition-all duration-200 shadow-sm hover:shadow-md hover:-translate-y-0.5">
-                🔑 Assign to Role
-              </button>
-              <button 
-                @click="showArchived = !showArchived"
-                class="flex items-center gap-2 px-4 py-2.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-xl text-sm font-medium transition-all duration-200 shadow-sm hover:shadow-md hover:-translate-y-0.5"
-              >
-                📦 {{ showArchived ? 'Show Active' : 'Archived (' + archivedCount + ')' }}
+              <button @click="exportRules" class="flex items-center gap-2 px-4 py-2.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-xl text-sm font-medium transition-all duration-200 shadow-sm hover:shadow-md hover:-translate-y-0.5">
+                📤 Export
               </button>
             </div>
           </div>
         </header>
 
-        <!-- KPI METRICS ROW - Floating Cards -->
+        <!-- KPI METRICS ROW -->
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
           <div v-for="metric in metrics" :key="metric.label" 
                class="group bg-white rounded-2xl border border-slate-200/60 p-5 transition-all duration-300 hover:shadow-2xl hover:-translate-y-1 hover:border-blue-200/60 shadow-md backdrop-blur-sm">
             <div class="flex items-center justify-between mb-3">
               <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">{{ metric.label }}</span>
-              <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-50 to-amber-100 flex items-center justify-center group-hover:from-amber-100 group-hover:to-amber-200 transition-all duration-300 shadow-inner">
+              <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-50 to-blue-100 flex items-center justify-center group-hover:from-blue-100 group-hover:to-blue-200 transition-all duration-300 shadow-inner">
                 <span class="text-xl">{{ metric.icon }}</span>
               </div>
             </div>
@@ -62,195 +56,22 @@
           </div>
         </div>
 
-        <!-- PERMISSION CATEGORY SUMMARY -->
-        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 mb-8">
-          <div v-for="cat in permissionCategories" :key="cat.name"
-               class="group bg-white rounded-2xl border border-slate-200/60 p-4 text-center transition-all duration-300 hover:shadow-2xl hover:-translate-y-1 hover:border-blue-200/60 shadow-md backdrop-blur-sm cursor-pointer">
-            <div :class="['w-10 h-10 rounded-xl flex items-center justify-center mx-auto mb-2 shadow-inner group-hover:scale-110 transition-all duration-300', cat.bg]">
-              <span class="text-lg">{{ cat.icon }}</span>
-            </div>
-            <span class="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">{{ cat.name }}</span>
-            <div class="text-lg font-bold" :class="cat.color">{{ cat.count }}</div>
-          </div>
-        </div>
-
-        <!-- MAIN CONTENT: TWO COLUMN LAYOUT -->
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
-          
-          <!-- LEFT COLUMN: PERMISSION TREE (2/3) -->
-          <div class="lg:col-span-2">
-            <div class="bg-white rounded-2xl border border-slate-200/60 shadow-lg hover:shadow-2xl transition-all duration-300 backdrop-blur-sm overflow-hidden">
-              <div class="p-5 border-b border-slate-100 bg-gradient-to-r from-slate-50/50 to-transparent flex items-center justify-between">
-                <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2">
-                  <span class="w-1.5 h-5 bg-amber-500 rounded-full"></span>
-                  Permission Tree
-                </h3>
-                <div class="flex items-center gap-2">
-                  <button @click="expandAll" class="px-3 py-1.5 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg text-[11px] font-semibold text-slate-600 transition-all shadow-sm">📂 Expand All</button>
-                  <button @click="collapseAll" class="px-3 py-1.5 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg text-[11px] font-semibold text-slate-600 transition-all shadow-sm">📁 Collapse All</button>
-                </div>
-              </div>
-              
-              <!-- Permission Tree -->
-              <div class="p-5 space-y-2 max-h-[600px] overflow-y-auto">
-                <div v-for="module in permissionTree" :key="module.name" class="space-y-1">
-                  <!-- Module Header -->
-                  <button @click="toggleModule(module.name)" 
-                          class="w-full flex items-center gap-3 p-3 hover:bg-gradient-to-r hover:from-blue-50 hover:to-transparent rounded-xl transition-all duration-200 group">
-                    <svg :class="['w-4 h-4 text-slate-400 transition-transform duration-200', expandedModules[module.name] ? 'rotate-90' : '']" 
-                         fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-                    </svg>
-                    <div :class="['w-8 h-8 rounded-lg flex items-center justify-center shadow-inner', module.bg]">
-                      <span class="text-sm">{{ module.icon }}</span>
-                    </div>
-                    <div class="flex-1 text-left">
-                      <span class="text-xs font-bold text-slate-800">{{ module.name }}</span>
-                    </div>
-                    <span class="text-[10px] text-slate-400 bg-slate-100 px-2 py-0.5 rounded-full">{{ module.children.length }} permissions</span>
-                  </button>
-
-                  <!-- Module Children (Categories) -->
-                  <div v-show="expandedModules[module.name]" class="ml-6 pl-4 border-l-2 border-slate-100 space-y-1">
-                    <div v-for="category in module.children" :key="category.name">
-                      <button @click="toggleCategory(module.name + '-' + category.name)"
-                              class="w-full flex items-center gap-2 p-2 hover:bg-gradient-to-r hover:from-amber-50 hover:to-transparent rounded-lg transition-all duration-200 text-left">
-                        <svg :class="['w-3 h-3 text-slate-400 transition-transform duration-200', expandedCategories[module.name + '-' + category.name] ? 'rotate-90' : '']"
-                             fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-                        </svg>
-                        <span :class="['px-2 py-0.5 rounded-lg text-[10px] font-semibold', category.bg, category.color]">{{ category.name }}</span>
-                        <span class="text-[10px] text-slate-400 ml-auto">{{ category.permissions.length }} items</span>
-                      </button>
-
-                      <!-- Individual Permissions -->
-                      <div v-show="expandedCategories[module.name + '-' + category.name]" class="ml-4 space-y-0.5">
-                        <div v-for="perm in category.permissions" :key="perm.name"
-                             class="flex items-center justify-between p-2 hover:bg-gradient-to-r hover:from-slate-50 hover:to-transparent rounded-lg transition-all duration-200 group text-xs">
-                          <div class="flex items-center gap-2">
-                            <span :class="['w-1.5 h-1.5 rounded-full', perm.archived ? 'bg-amber-400' : 'bg-emerald-400']"></span>
-                            <span :class="perm.archived ? 'text-slate-400' : 'text-slate-700'">{{ perm.name }}</span>
-                            <span class="text-[9px] text-slate-400 font-mono">{{ perm.code }}</span>
-                          </div>
-                          <div class="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                            <button @click="openModal('edit', perm)" class="p-1 hover:bg-blue-50 rounded text-slate-400 hover:text-blue-600 transition-colors">✏️</button>
-                            <button v-if="!perm.archived" @click="archivePermission(perm)" class="p-1 hover:bg-amber-50 rounded text-slate-400 hover:text-amber-600 transition-colors">📦</button>
-                            <button v-else @click="restorePermission(perm)" class="p-1 hover:bg-emerald-50 rounded text-slate-400 hover:text-emerald-600 transition-colors">↩️</button>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- RIGHT COLUMN: PERMISSION DETAILS & ASSIGNMENT (1/3) -->
-          <div class="space-y-6">
-            
-            <!-- Quick Info Card -->
-            <div class="bg-white rounded-2xl border border-slate-200/60 shadow-lg p-5 backdrop-blur-sm">
-              <h3 class="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
-                <span class="w-1.5 h-5 bg-blue-500 rounded-full"></span>
-                Permission Details
-              </h3>
-              <div v-if="selectedPermission" class="space-y-3">
-                <div class="p-3 bg-gradient-to-br from-slate-50 to-slate-100/50 border border-slate-100 rounded-xl">
-                  <span class="text-[10px] text-slate-400 uppercase block">Permission Name</span>
-                  <span class="text-sm font-bold text-slate-900">{{ selectedPermission.name }}</span>
-                </div>
-                <div class="p-3 bg-gradient-to-br from-slate-50 to-slate-100/50 border border-slate-100 rounded-xl">
-                  <span class="text-[10px] text-slate-400 uppercase block">Code</span>
-                  <span class="text-xs font-mono font-bold text-blue-600">{{ selectedPermission.code }}</span>
-                </div>
-                <div class="p-3 bg-gradient-to-br from-slate-50 to-slate-100/50 border border-slate-100 rounded-xl">
-                  <span class="text-[10px] text-slate-400 uppercase block">Category</span>
-                  <span class="text-xs font-semibold text-slate-800">{{ selectedPermission.category }}</span>
-                </div>
-                <div class="p-3 bg-gradient-to-br from-slate-50 to-slate-100/50 border border-slate-100 rounded-xl">
-                  <span class="text-[10px] text-slate-400 uppercase block">Description</span>
-                  <p class="text-xs text-slate-600 mt-1">{{ selectedPermission.description }}</p>
-                </div>
-                <div class="p-3 bg-gradient-to-br from-slate-50 to-slate-100/50 border border-slate-100 rounded-xl">
-                  <span class="text-[10px] text-slate-400 uppercase block">Assigned Roles</span>
-                  <div class="flex flex-wrap gap-1 mt-1">
-                    <span v-for="role in selectedPermission.roles" :key="role" class="px-2 py-0.5 bg-purple-50 text-purple-700 border border-purple-100 rounded-lg text-[9px] font-medium">{{ role }}</span>
-                  </div>
-                </div>
-              </div>
-              <div v-else class="text-center py-8">
-                <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-slate-100 to-slate-200 flex items-center justify-center mx-auto mb-3 shadow-inner">
-                  <span class="text-xl">🔑</span>
-                </div>
-                <p class="text-xs text-slate-500">Select a permission from the tree to view details</p>
-              </div>
-            </div>
-
-            <!-- Assign Permission to Role -->
-            <div class="bg-white rounded-2xl border border-slate-200/60 shadow-lg p-5 backdrop-blur-sm">
-              <h3 class="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
-                <span class="w-1.5 h-5 bg-purple-500 rounded-full"></span>
-                Assign to Role
-              </h3>
-              <div class="space-y-3">
-                <div>
-                  <label class="block text-xs font-semibold text-slate-600 mb-1.5">Select Permission</label>
-                  <select class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs text-slate-600 focus:ring-2 focus:ring-blue-500 shadow-sm transition-all duration-200 cursor-pointer">
-                    <option value="">Choose permission...</option>
-                    <option v-for="cat in permissionCategories" :key="cat.name" disabled class="font-bold text-slate-400">— {{ cat.name }} —</option>
-                    <option>View Employees</option>
-                    <option>Create Employees</option>
-                    <option>Edit Employees</option>
-                    <option>Delete Employees</option>
-                  </select>
-                </div>
-                <div>
-                  <label class="block text-xs font-semibold text-slate-600 mb-1.5">Select Role</label>
-                  <select class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs text-slate-600 focus:ring-2 focus:ring-blue-500 shadow-sm transition-all duration-200 cursor-pointer">
-                    <option value="">Choose role...</option>
-                    <option>Super Admin</option>
-                    <option>HR Manager</option>
-                    <option>Department Head</option>
-                    <option>Employee</option>
-                    <option>Viewer</option>
-                  </select>
-                </div>
-                <button class="w-full px-4 py-2.5 bg-gradient-to-r from-purple-600 to-purple-700 hover:from-purple-500 hover:to-purple-600 text-white rounded-xl text-xs font-bold transition-all duration-200 shadow-lg hover:shadow-xl hover:shadow-purple-500/25">
-                  🔗 Assign Permission
-                </button>
-              </div>
-            </div>
-
-          </div>
-        </div>
-
-        <!-- PERMISSION TABLE VIEW -->
-        <div class="bg-white rounded-2xl border border-slate-200/60 shadow-lg hover:shadow-2xl transition-all duration-300 backdrop-blur-sm overflow-hidden">
-          
-          <div class="p-4 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <!-- ACCESS RULES TABLE -->
+        <div class="bg-white rounded-2xl border border-slate-200/60 shadow-lg hover:shadow-2xl transition-all duration-300 backdrop-blur-sm overflow-hidden mb-8">
+          <div class="p-5 border-b border-slate-100 bg-gradient-to-r from-slate-50/50 to-transparent flex items-center justify-between">
+            <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+              <span class="w-1.5 h-5 bg-blue-500 rounded-full"></span>
+              Access Rules
+            </h3>
             <div class="flex items-center gap-3">
               <div class="relative">
                 <span class="absolute inset-y-0 left-0 flex items-center pl-3">🔍</span>
-                <input v-model="searchQuery" type="text" placeholder="Search permissions..." class="w-64 pl-9 pr-4 py-2 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200" />
+                <input v-model="searchQuery" type="text" placeholder="Search by user or role..." class="w-56 pl-9 pr-4 py-2 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 shadow-sm" />
               </div>
-            </div>
-            <div class="flex items-center gap-2">
-              <select v-model="filterModule" class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-600 focus:ring-2 focus:ring-blue-500 shadow-sm transition-all duration-200 cursor-pointer">
-                <option value="">All Modules</option>
-                <option>Workforce</option>
-                <option>Recruitment</option>
-                <option>Payroll</option>
-                <option>System</option>
-              </select>
-              <select v-model="filterCategory" class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-600 focus:ring-2 focus:ring-blue-500 shadow-sm transition-all duration-200 cursor-pointer">
-                <option value="">All Categories</option>
-                <option>View</option>
-                <option>Create</option>
-                <option>Update</option>
-                <option>Delete</option>
-                <option>Approve</option>
-                <option>Export</option>
+              <select v-model="filterType" class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-600 focus:ring-2 focus:ring-blue-500 shadow-sm cursor-pointer">
+                <option value="">All Types</option>
+                <option value="user">User</option>
+                <option value="role">Role</option>
               </select>
             </div>
           </div>
@@ -259,121 +80,241 @@
             <table class="w-full text-left border-collapse">
               <thead>
                 <tr class="bg-gradient-to-r from-slate-50 to-transparent border-b border-slate-200 text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                  <th class="py-3 px-5">Permission</th>
-                  <th class="py-3 px-5">Code</th>
-                  <th class="py-3 px-5">Module</th>
-                  <th class="py-3 px-5">Category</th>
-                  <th class="py-3 px-5">Assigned Roles</th>
+                  <th class="py-3 px-5">Subject</th>
+                  <th class="py-3 px-5">Type</th>
+                  <th class="py-3 px-5">Scope</th>
+                  <th class="py-3 px-5">Data Access</th>
+                  <th class="py-3 px-5">Modules</th>
+                  <th class="py-3 px-5">Access Level</th>
+                  <th class="py-3 px-5">Expiration</th>
                   <th class="py-3 px-5 text-center">Status</th>
                   <th class="py-3 px-5 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-100">
-                <tr v-for="perm in allPermissions" :key="perm.code" class="hover:bg-gradient-to-r hover:from-blue-50/50 hover:to-transparent transition-all duration-200 text-xs">
+                <tr v-for="rule in filteredRules" :key="rule.id" class="hover:bg-gradient-to-r hover:from-blue-50/50 hover:to-transparent transition-all duration-200 text-xs">
                   <td class="py-3 px-5">
                     <div class="flex items-center gap-2">
-                      <span :class="['w-1.5 h-1.5 rounded-full', perm.archived ? 'bg-amber-400' : 'bg-emerald-400']"></span>
-                      <span class="font-semibold text-slate-800">{{ perm.name }}</span>
+                      <div :class="['w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-bold text-white shadow-md', rule.type === 'role' ? 'bg-gradient-to-br from-purple-500 to-purple-600' : 'bg-gradient-to-br from-blue-500 to-blue-600']">
+                        {{ rule.type === 'role' ? '🎭' : '👤' }}
+                      </div>
+                      <span class="font-semibold text-slate-800">{{ rule.subjectName }}</span>
                     </div>
                   </td>
-                  <td class="py-3 px-5 font-mono text-[10px] text-blue-600 font-semibold">{{ perm.code }}</td>
-                  <td class="py-3 px-5 text-slate-600">{{ perm.module }}</td>
-                  <td class="py-3 px-5">
-                    <span :class="['px-2 py-0.5 rounded-lg text-[10px] font-semibold', getCategoryBadge(perm.category)]">{{ perm.category }}</span>
-                  </td>
-                  <td class="py-3 px-5">
-                    <div class="flex flex-wrap gap-1">
-                      <span v-for="role in perm.roles.slice(0,2)" :key="role" class="px-2 py-0.5 bg-purple-50 text-purple-700 rounded-lg text-[9px] font-medium">{{ role }}</span>
-                      <span v-if="perm.roles.length > 2" class="text-[9px] text-slate-400">+{{ perm.roles.length - 2 }}</span>
-                    </div>
-                  </td>
-                  <td class="py-3 px-5 text-center">
-                    <span :class="['inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold shadow-sm',
-                      perm.archived ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200']">
-                      {{ perm.archived ? 'Archived' : 'Active' }}
+                  <td class="py-3 px-4">
+                    <span :class="['px-2 py-0.5 rounded-lg text-[10px] font-semibold', rule.type === 'role' ? 'bg-purple-50 text-purple-700' : 'bg-blue-50 text-blue-700']">
+                      {{ rule.type === 'role' ? 'Role' : 'User' }}
                     </span>
                   </td>
-                  <td class="py-3 px-5">
+                  <td class="py-3 px-4 text-slate-600">
+                    {{ rule.scopeSummary }}
+                  </td>
+                  <td class="py-3 px-4">
+                    <span :class="['px-2 py-0.5 rounded-lg text-[10px] font-semibold', 
+                      rule.dataScope === 'own' ? 'bg-slate-100 text-slate-600' :
+                      rule.dataScope === 'team' ? 'bg-blue-50 text-blue-700' :
+                      rule.dataScope === 'department' ? 'bg-indigo-50 text-indigo-700' :
+                      rule.dataScope === 'branch' ? 'bg-purple-50 text-purple-700' :
+                      'bg-emerald-50 text-emerald-700']">
+                      {{ dataScopeLabels[rule.dataScope] }}
+                    </span>
+                  </td>
+                  <td class="py-3 px-4">
+                    <div class="flex flex-wrap gap-1">
+                      <span v-for="mod in rule.modules.slice(0,2)" :key="mod" class="px-1.5 py-0.5 bg-slate-100 text-slate-600 rounded text-[9px] font-medium">{{ mod }}</span>
+                      <span v-if="rule.modules.length > 2" class="text-[9px] text-slate-400">+{{ rule.modules.length - 2 }}</span>
+                    </div>
+                  </td>
+                  <td class="py-3 px-4">
+                    <span :class="['px-2 py-0.5 rounded-lg text-[10px] font-semibold',
+                      rule.accessLevel === 'full' ? 'bg-emerald-50 text-emerald-700' :
+                      rule.accessLevel === 'readwrite' ? 'bg-amber-50 text-amber-700' :
+                      'bg-slate-100 text-slate-600']">
+                      {{ rule.accessLevel === 'full' ? 'Full Control' : rule.accessLevel === 'readwrite' ? 'Read & Write' : 'Read Only' }}
+                    </span>
+                  </td>
+                  <td class="py-3 px-4 text-slate-500">
+                    {{ rule.expirationDate ? rule.expirationDate : 'Permanent' }}
+                  </td>
+                  <td class="py-3 px-4 text-center">
+                    <span :class="['inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold shadow-sm',
+                      rule.isActive ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-50 text-slate-500 border-slate-200']">
+                      <span :class="['w-1.5 h-1.5 rounded-full', rule.isActive ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400']"></span>
+                      {{ rule.isActive ? 'Active' : 'Inactive' }}
+                    </span>
+                  </td>
+                  <td class="py-3 px-4">
                     <div class="flex justify-end gap-1">
-                      <button @click="openModal('edit', perm)" class="p-1.5 hover:bg-blue-50 rounded-lg text-slate-400 hover:text-blue-600 transition-all">✏️</button>
-                      <button v-if="!perm.archived" @click="archivePermission(perm)" class="p-1.5 hover:bg-amber-50 rounded-lg text-slate-400 hover:text-amber-600 transition-all">📦</button>
-                      <button v-else @click="restorePermission(perm)" class="p-1.5 hover:bg-emerald-50 rounded-lg text-slate-400 hover:text-emerald-600 transition-all">↩️</button>
+                      <button @click="openModal('edit', rule)" class="p-1.5 hover:bg-blue-50 rounded-lg text-slate-400 hover:text-blue-600 transition-all" title="Edit">✏️</button>
+                      <button @click="revokeRule(rule.id)" class="p-1.5 hover:bg-rose-50 rounded-lg text-slate-400 hover:text-rose-600 transition-all" title="Revoke">🗑️</button>
                     </div>
                   </td>
                 </tr>
               </tbody>
             </table>
           </div>
-
-          <!-- Pagination -->
-          <div class="p-4 border-t border-slate-100 flex items-center justify-between">
-            <span class="text-xs text-slate-500">Showing {{ allPermissions.length }} permissions</span>
-            <div class="flex items-center gap-1">
-              <button class="px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs text-slate-600 hover:bg-slate-50 transition-colors">← Previous</button>
-              <button class="px-3 py-1.5 bg-blue-600 text-white rounded-lg text-xs font-semibold">1</button>
-              <button class="px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs text-slate-600 hover:bg-slate-50 transition-colors">Next →</button>
-            </div>
-          </div>
         </div>
 
-        <!-- MODAL -->
+        <!-- MODAL FOR CREATE/EDIT -->
         <div v-if="activeModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-          <div class="bg-white rounded-2xl border border-slate-200/60 w-full max-w-2xl overflow-hidden shadow-2xl">
+          <div class="bg-white rounded-2xl border border-slate-200/60 w-full max-w-4xl overflow-hidden shadow-2xl max-h-[90vh] flex flex-col">
             
+            <!-- Modal Header -->
             <div class="p-6 border-b border-slate-100 flex items-center justify-between bg-gradient-to-r from-slate-50 to-transparent">
               <div>
-                <h3 class="text-sm font-bold text-slate-900">
-                  {{ activeModal === 'create' ? 'Create Permission' : activeModal === 'assign' ? 'Assign Permission to Role' : 'Edit Permission' }}
-                </h3>
-                <p class="text-xs text-slate-500 mt-0.5">Define permission details and access control settings.</p>
+                <h3 class="text-sm font-bold text-slate-900">{{ activeModal === 'create' ? 'Create Access Rule' : 'Edit Access Rule' }}</h3>
+                <p class="text-xs text-slate-500 mt-0.5">Define organizational scope, data access, and module restrictions.</p>
               </div>
               <button @click="closeModal" class="p-2 hover:bg-slate-100 rounded-xl text-slate-400 hover:text-slate-600 transition-all duration-200 hover:rotate-90 transform">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
               </button>
             </div>
 
-            <!-- Create/Edit Form -->
-            <div v-if="activeModal === 'create' || activeModal === 'edit'" class="p-6 space-y-4">
-              <div class="grid grid-cols-2 gap-4">
-                <div><label class="block text-xs font-semibold text-slate-600 mb-1.5">Permission Name</label><input v-model="form.name" type="text" placeholder="e.g., View Employees" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200" /></div>
-                <div><label class="block text-xs font-semibold text-slate-600 mb-1.5">Permission Code</label><input v-model="form.code" type="text" placeholder="e.g., employees.view" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-mono focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200" /></div>
-                <div><label class="block text-xs font-semibold text-slate-600 mb-1.5">Module</label><select v-model="form.module" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs text-slate-600 focus:ring-2 focus:ring-blue-500 shadow-sm transition-all duration-200 cursor-pointer"><option>Workforce</option><option>Recruitment</option><option>Payroll</option><option>System</option></select></div>
-                <div><label class="block text-xs font-semibold text-slate-600 mb-1.5">Category</label><select v-model="form.category" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs text-slate-600 focus:ring-2 focus:ring-blue-500 shadow-sm transition-all duration-200 cursor-pointer"><option>View</option><option>Create</option><option>Update</option><option>Delete</option><option>Approve</option><option>Reject</option><option>Import</option><option>Export</option><option>Print</option><option>Restore</option><option>Archive</option></select></div>
+            <!-- Modal Body with Tabs -->
+            <div class="flex-1 overflow-y-auto p-6">
+              <!-- Assignment Type Selection -->
+              <div class="mb-6">
+                <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">Assign To</label>
+                <div class="flex gap-4">
+                  <label class="flex items-center gap-2 cursor-pointer">
+                    <input type="radio" v-model="form.type" value="user" class="text-blue-600 focus:ring-blue-500" />
+                    <span class="text-sm text-slate-700">User</span>
+                  </label>
+                  <label class="flex items-center gap-2 cursor-pointer">
+                    <input type="radio" v-model="form.type" value="role" class="text-blue-600 focus:ring-blue-500" />
+                    <span class="text-sm text-slate-700">Role</span>
+                  </label>
+                </div>
+                <div class="mt-3">
+                  <select v-if="form.type === 'user'" v-model="form.subjectId" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs text-slate-600 focus:ring-2 focus:ring-blue-500 shadow-sm">
+                    <option value="">Select User</option>
+                    <option v-for="user in users" :key="user.id" :value="user.id">{{ user.name }}</option>
+                  </select>
+                  <select v-else v-model="form.subjectId" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs text-slate-600 focus:ring-2 focus:ring-blue-500 shadow-sm">
+                    <option value="">Select Role</option>
+                    <option v-for="role in roles" :key="role.id" :value="role.id">{{ role.name }}</option>
+                  </select>
+                </div>
               </div>
-              <div><label class="block text-xs font-semibold text-slate-600 mb-1.5">Description</label><textarea v-model="form.description" rows="2" placeholder="Describe what this permission allows..." class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200 resize-none"></textarea></div>
-            </div>
 
-            <!-- Assign Form -->
-            <div v-if="activeModal === 'assign'" class="p-6 space-y-4">
-              <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1.5">Select Permissions</label>
-                <div class="max-h-[300px] overflow-y-auto space-y-1 border border-slate-200 rounded-xl p-3">
-                  <label v-for="perm in allPermissions.filter(p => !p.archived)" :key="perm.code" class="flex items-center gap-3 p-2 hover:bg-gradient-to-r hover:from-blue-50 hover:to-transparent rounded-lg cursor-pointer transition-all duration-200">
-                    <input type="checkbox" class="w-4 h-4 rounded-lg border-2 border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer" />
+              <!-- Tabs: Scope, Data, Modules, Settings -->
+              <div class="flex border-b border-slate-200 mb-6">
+                <button v-for="tab in modalTabs" :key="tab.key" @click="activeModalTab = tab.key"
+                        :class="['px-4 py-2 text-xs font-semibold transition-colors border-b-2', activeModalTab === tab.key ? 'text-blue-600 border-blue-600' : 'text-slate-500 border-transparent hover:text-slate-700']">
+                  {{ tab.label }}
+                </button>
+              </div>
+
+              <!-- Access Scope Tab -->
+              <div v-show="activeModalTab === 'scope'" class="space-y-4">
+                <h4 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Organizational Access Scope</h4>
+                <div class="grid grid-cols-2 gap-4">
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">Company</label>
+                    <select v-model="form.scope.company" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs text-slate-600 focus:ring-2 focus:ring-blue-500 shadow-sm">
+                      <option value="all">All Companies</option>
+                      <option value="nexus">Nexus Corp</option>
+                      <option value="logistics">Nexus Logistics</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">Branch</label>
+                    <select v-model="form.scope.branch" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs text-slate-600 focus:ring-2 focus:ring-blue-500 shadow-sm">
+                      <option value="all">All Branches</option>
+                      <option value="hq">Headquarters</option>
+                      <option value="asia">Asia-Pacific</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">Business Unit</label>
+                    <select v-model="form.scope.businessUnit" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs text-slate-600 focus:ring-2 focus:ring-blue-500 shadow-sm">
+                      <option value="all">All Units</option>
+                      <option value="core">Core Systems</option>
+                      <option value="commercial">Commercial</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">Department</label>
+                    <select v-model="form.scope.department" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs text-slate-600 focus:ring-2 focus:ring-blue-500 shadow-sm">
+                      <option value="all">All Departments</option>
+                      <option value="engineering">Engineering</option>
+                      <option value="sales">Sales & Marketing</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">Warehouse</label>
+                    <select v-model="form.scope.warehouse" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs text-slate-600 focus:ring-2 focus:ring-blue-500 shadow-sm">
+                      <option value="all">All Warehouses</option>
+                      <option value="wh1">Warehouse 1</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">Project</label>
+                    <select v-model="form.scope.project" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs text-slate-600 focus:ring-2 focus:ring-blue-500 shadow-sm">
+                      <option value="all">All Projects</option>
+                      <option value="proj1">Project Alpha</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Data Scope Tab -->
+              <div v-show="activeModalTab === 'data'" class="space-y-4">
+                <h4 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Data Scope</h4>
+                <div class="space-y-2">
+                  <label v-for="option in dataScopeOptions" :key="option.value" class="flex items-center gap-3 p-3 bg-gradient-to-r from-slate-50 to-slate-100/50 border border-slate-100 rounded-xl cursor-pointer hover:bg-blue-50 hover:border-blue-100 transition-all">
+                    <input type="radio" v-model="form.dataScope" :value="option.value" class="text-blue-600 focus:ring-blue-500" />
                     <div>
-                      <span class="text-xs text-slate-700 font-medium">{{ perm.name }}</span>
-                      <span class="text-[9px] text-slate-400 ml-2 font-mono">{{ perm.code }}</span>
+                      <span class="text-xs font-semibold text-slate-800">{{ option.label }}</span>
+                      <p class="text-[10px] text-slate-400">{{ option.description }}</p>
                     </div>
                   </label>
                 </div>
               </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1.5">Select Role</label>
-                <select class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs text-slate-600 focus:ring-2 focus:ring-blue-500 shadow-sm transition-all duration-200 cursor-pointer">
-                  <option value="">Choose role...</option>
-                  <option>Super Admin</option>
-                  <option>HR Manager</option>
-                  <option>Department Head</option>
-                  <option>Employee</option>
-                  <option>Viewer</option>
-                </select>
+
+              <!-- Module Access Tab -->
+              <div v-show="activeModalTab === 'modules'" class="space-y-4">
+                <h4 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Module Access</h4>
+                <div class="grid grid-cols-2 gap-2">
+                  <label v-for="mod in availableModules" :key="mod.value" class="flex items-center gap-3 p-3 bg-gradient-to-r from-slate-50 to-slate-100/50 border border-slate-100 rounded-xl cursor-pointer hover:bg-blue-50 hover:border-blue-100 transition-all">
+                    <input type="checkbox" :value="mod.value" v-model="form.modules" class="w-4 h-4 rounded-lg border-2 border-slate-300 text-blue-600 focus:ring-blue-500" />
+                    <span class="text-xs text-slate-700">{{ mod.label }}</span>
+                  </label>
+                </div>
               </div>
+
+              <!-- Access Rules & Settings Tab -->
+              <div v-show="activeModalTab === 'settings'" class="space-y-4">
+                <h4 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Access Level</h4>
+                <div class="space-y-2">
+                  <label v-for="level in accessLevels" :key="level.value" class="flex items-center gap-3 p-3 bg-gradient-to-r from-slate-50 to-slate-100/50 border border-slate-100 rounded-xl cursor-pointer hover:bg-blue-50 hover:border-blue-100 transition-all">
+                    <input type="radio" v-model="form.accessLevel" :value="level.value" class="text-blue-600 focus:ring-blue-500" />
+                    <div>
+                      <span class="text-xs font-semibold text-slate-800">{{ level.label }}</span>
+                      <p class="text-[10px] text-slate-400">{{ level.description }}</p>
+                    </div>
+                  </label>
+                </div>
+
+                <div class="border-t border-slate-100 pt-4">
+                  <label class="flex items-center gap-3">
+                    <input type="checkbox" v-model="form.temporary" class="w-4 h-4 rounded-lg border-2 border-slate-300 text-blue-600 focus:ring-blue-500" />
+                    <span class="text-xs font-semibold text-slate-700">Temporary Access</span>
+                  </label>
+                  <div v-if="form.temporary" class="mt-3">
+                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">Expiration Date</label>
+                    <input type="date" v-model="form.expirationDate" class="w-64 px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 shadow-sm" />
+                  </div>
+                </div>
+              </div>
+
             </div>
 
+            <!-- Modal Footer -->
             <div class="p-4 border-t border-slate-100 bg-gradient-to-r from-slate-50 to-transparent flex items-center justify-end gap-3">
-              <button @click="closeModal" class="px-5 py-2.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-xl text-sm font-semibold transition-all duration-200 shadow-sm hover:shadow-md">Cancel</button>
+              <button @click="closeModal" class="px-5 py-2.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-xl text-sm font-semibold transition-all duration-200 shadow-sm">Cancel</button>
               <button @click="submitForm" class="px-5 py-2.5 bg-gradient-to-r from-slate-800 to-slate-900 hover:from-slate-700 hover:to-slate-800 text-white rounded-xl text-sm font-bold transition-all duration-200 shadow-lg hover:shadow-xl hover:shadow-slate-500/25 hover:-translate-y-0.5">
-                {{ activeModal === 'create' ? 'Create Permission' : activeModal === 'assign' ? 'Assign Permissions' : 'Update Permission' }}
+                {{ activeModal === 'create' ? 'Create Rule' : 'Update Rule' }}
               </button>
             </div>
           </div>
@@ -385,131 +326,211 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue';
+import { ref, computed, reactive } from 'vue';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 
 // State
-const showArchived = ref(false);
-const activeModal = ref(null);
 const searchQuery = ref('');
-const filterModule = ref('');
-const filterCategory = ref('');
-const selectedPermission = ref(null);
-const expandedModules = ref({});
-const expandedCategories = ref({});
+const filterType = ref('');
+const activeModal = ref(null);
+const activeModalTab = ref('scope');
+const editingRuleId = ref(null);
 
-const form = ref({ name: '', code: '', module: 'Workforce', category: 'View', description: '' });
+// Dummy data for users/roles
+const users = [
+  { id: 1, name: 'John Smith' },
+  { id: 2, name: 'Maria Garcia' },
+  { id: 3, name: 'Alex Chen' }
+];
+const roles = [
+  { id: 1, name: 'HR Manager' },
+  { id: 2, name: 'Department Head' },
+  { id: 3, name: 'Employee' }
+];
 
-// Permission Tree Data
-const permissionTree = ref([
+// Access rules list
+const rules = ref([
   {
-    name: 'Workforce', icon: '👥', bg: 'bg-blue-50 text-blue-600',
-    children: [
-      { name: 'View', bg: 'bg-emerald-50', color: 'text-emerald-700', permissions: [
-        { name: 'View Employees', code: 'employees.view', category: 'View', module: 'Workforce', description: 'View employee records and profiles', roles: ['Super Admin', 'HR Manager', 'Department Head'], archived: false },
-        { name: 'View Departments', code: 'departments.view', category: 'View', module: 'Workforce', description: 'View department structure', roles: ['Super Admin', 'HR Manager'], archived: false }
-      ]},
-      { name: 'Create', bg: 'bg-blue-50', color: 'text-blue-700', permissions: [
-        { name: 'Create Employees', code: 'employees.create', category: 'Create', module: 'Workforce', description: 'Create new employee records', roles: ['Super Admin', 'HR Manager'], archived: false }
-      ]},
-      { name: 'Update', bg: 'bg-amber-50', color: 'text-amber-700', permissions: [
-        { name: 'Edit Employees', code: 'employees.edit', category: 'Update', module: 'Workforce', description: 'Edit employee information', roles: ['Super Admin', 'HR Manager'], archived: false }
-      ]},
-      { name: 'Delete', bg: 'bg-rose-50', color: 'text-rose-700', permissions: [
-        { name: 'Delete Employees', code: 'employees.delete', category: 'Delete', module: 'Workforce', description: 'Delete employee records', roles: ['Super Admin'], archived: false }
-      ]}
-    ]
+    id: 1,
+    type: 'user',
+    subjectId: 1,
+    subjectName: 'John Smith',
+    scope: { company: 'nexus', branch: 'hq', businessUnit: 'core', department: 'engineering', warehouse: 'all', project: 'all' },
+    scopeSummary: 'HQ / Engineering',
+    dataScope: 'department',
+    modules: ['Workforce', 'Attendance', 'Leave'],
+    accessLevel: 'readwrite',
+    expirationDate: null,
+    isActive: true
   },
   {
-    name: 'Recruitment', icon: '📋', bg: 'bg-indigo-50 text-indigo-600',
-    children: [
-      { name: 'View', bg: 'bg-emerald-50', color: 'text-emerald-700', permissions: [
-        { name: 'View Requisitions', code: 'requisitions.view', category: 'View', module: 'Recruitment', description: 'View job requisitions', roles: ['Super Admin', 'HR Manager'], archived: false }
-      ]},
-      { name: 'Approve', bg: 'bg-purple-50', color: 'text-purple-700', permissions: [
-        { name: 'Approve Requisitions', code: 'requisitions.approve', category: 'Approve', module: 'Recruitment', description: 'Approve hiring requests', roles: ['Super Admin', 'HR Manager', 'Department Head'], archived: false }
-      ]}
-    ]
-  },
-  {
-    name: 'Payroll', icon: '💰', bg: 'bg-emerald-50 text-emerald-600',
-    children: [
-      { name: 'View', bg: 'bg-emerald-50', color: 'text-emerald-700', permissions: [
-        { name: 'View Payroll', code: 'payroll.view', category: 'View', module: 'Payroll', description: 'View payroll data', roles: ['Super Admin', 'HR Manager'], archived: false }
-      ]},
-      { name: 'Export', bg: 'bg-teal-50', color: 'text-teal-700', permissions: [
-        { name: 'Export Payslips', code: 'payslips.export', category: 'Export', module: 'Payroll', description: 'Export payslip data', roles: ['Super Admin', 'HR Manager'], archived: false }
-      ]}
-    ]
-  },
-  {
-    name: 'System', icon: '⚙️', bg: 'bg-slate-100 text-slate-600',
-    children: [
-      { name: 'View', bg: 'bg-emerald-50', color: 'text-emerald-700', permissions: [
-        { name: 'View Logs', code: 'logs.view', category: 'View', module: 'System', description: 'View system logs', roles: ['Super Admin'], archived: false }
-      ]},
-      { name: 'Archive', bg: 'bg-amber-50', color: 'text-amber-700', permissions: [
-        { name: 'Archive Records', code: 'records.archive', category: 'Archive', module: 'System', description: 'Archive system records', roles: ['Super Admin'], archived: true }
-      ]}
-    ]
+    id: 2,
+    type: 'role',
+    subjectId: 1,
+    subjectName: 'HR Manager',
+    scope: { company: 'all', branch: 'all', businessUnit: 'all', department: 'all', warehouse: 'all', project: 'all' },
+    scopeSummary: 'All',
+    dataScope: 'branch',
+    modules: ['All Modules'],
+    accessLevel: 'full',
+    expirationDate: '2026-12-31',
+    isActive: true
   }
 ]);
 
-// Flatten all permissions for table view
-const allPermissions = computed(() => {
-  const perms = [];
-  permissionTree.value.forEach(module => {
-    module.children.forEach(category => {
-      category.permissions.forEach(perm => {
-        perms.push(perm);
-      });
-    });
-  });
-  return perms;
+// Form data
+const form = reactive({
+  type: 'user',
+  subjectId: '',
+  scope: {
+    company: 'all',
+    branch: 'all',
+    businessUnit: 'all',
+    department: 'all',
+    warehouse: 'all',
+    project: 'all'
+  },
+  dataScope: 'own',
+  modules: [],
+  accessLevel: 'readonly',
+  temporary: false,
+  expirationDate: ''
 });
 
-// Computed
-const archivedCount = computed(() => allPermissions.value.filter(p => p.archived).length);
+// Options
+const dataScopeOptions = [
+  { value: 'own', label: 'Own Records Only', description: 'User can only see their own data' },
+  { value: 'team', label: 'Team Records', description: 'Can view records of their immediate team' },
+  { value: 'department', label: 'Department Records', description: 'Can view all records within their department' },
+  { value: 'branch', label: 'Branch Records', description: 'Can view all records in their branch' },
+  { value: 'company', label: 'Company-wide Records', description: 'Full company-wide visibility' }
+];
+const dataScopeLabels = {
+  own: 'Own Records',
+  team: 'Team',
+  department: 'Department',
+  branch: 'Branch',
+  company: 'Company-wide'
+};
+const accessLevels = [
+  { value: 'readonly', label: 'Read Only', description: 'View access only, no modifications' },
+  { value: 'readwrite', label: 'Read & Write', description: 'View and edit records' },
+  { value: 'full', label: 'Full Control', description: 'View, edit, delete, and manage records' }
+];
+const availableModules = [
+  { value: 'Workforce', label: 'Workforce' },
+  { value: 'Recruitment', label: 'Recruitment' },
+  { value: 'Onboarding', label: 'Onboarding' },
+  { value: 'Attendance', label: 'Attendance' },
+  { value: 'Leave', label: 'Leave Management' },
+  { value: 'Payroll', label: 'Payroll' },
+  { value: 'Performance', label: 'Performance' },
+  { value: 'Training', label: 'Training' },
+  { value: 'Analytics', label: 'Analytics' }
+];
+const modalTabs = [
+  { key: 'scope', label: 'Access Scope' },
+  { key: 'data', label: 'Data Scope' },
+  { key: 'modules', label: 'Module Access' },
+  { key: 'settings', label: 'Settings' }
+];
 
-const permissionCategories = computed(() => [
-  { name: 'View', icon: '👁️', count: allPermissions.value.filter(p => p.category === 'View' && !p.archived).length, bg: 'bg-emerald-50', color: 'text-emerald-600' },
-  { name: 'Create', icon: '➕', count: allPermissions.value.filter(p => p.category === 'Create' && !p.archived).length, bg: 'bg-blue-50', color: 'text-blue-600' },
-  { name: 'Update', icon: '✏️', count: allPermissions.value.filter(p => p.category === 'Update' && !p.archived).length, bg: 'bg-amber-50', color: 'text-amber-600' },
-  { name: 'Delete', icon: '🗑️', count: allPermissions.value.filter(p => p.category === 'Delete' && !p.archived).length, bg: 'bg-rose-50', color: 'text-rose-600' },
-  { name: 'Approve', icon: '✅', count: allPermissions.value.filter(p => p.category === 'Approve' && !p.archived).length, bg: 'bg-purple-50', color: 'text-purple-600' },
-  { name: 'Export', icon: '📤', count: allPermissions.value.filter(p => p.category === 'Export' && !p.archived).length, bg: 'bg-teal-50', color: 'text-teal-600' }
+// Computed
+const metrics = computed(() => [
+  { label: 'Active Rules', value: rules.value.filter(r => r.isActive).length, icon: '✅', color: 'text-emerald-600', subtext: 'Currently enforced' },
+  { label: 'User Rules', value: rules.value.filter(r => r.type === 'user').length, icon: '👤', color: 'text-blue-600', subtext: 'Individual assignments' },
+  { label: 'Role Rules', value: rules.value.filter(r => r.type === 'role').length, icon: '🎭', color: 'text-purple-600', subtext: 'Role-based' },
+  { label: 'Temporary', value: rules.value.filter(r => r.expirationDate).length, icon: '⏳', color: 'text-amber-600', subtext: 'With expiration' }
 ]);
 
-const metrics = computed(() => {
-  const active = allPermissions.value.filter(p => !p.archived);
-  return [
-    { label: 'Total Permissions', value: active.length, icon: '🔑', color: 'text-amber-600', subtext: 'Active permissions' },
-    { label: 'Categories', value: permissionCategories.value.length, icon: '📂', color: 'text-slate-900', subtext: 'Permission types' },
-    { label: 'Modules Covered', value: permissionTree.value.length, icon: '📦', color: 'text-blue-600', subtext: 'System modules' },
-    { label: 'Archived', value: archivedCount.value, icon: '📦', color: 'text-amber-600', subtext: 'Inactive permissions' }
-  ];
+const filteredRules = computed(() => {
+  return rules.value.filter(r => {
+    const matchesSearch = !searchQuery.value || r.subjectName.toLowerCase().includes(searchQuery.value.toLowerCase());
+    const matchesType = !filterType.value || r.type === filterType.value;
+    return matchesSearch && matchesType;
+  });
 });
 
 // Functions
-const toggleModule = (name) => { expandedModules.value[name] = !expandedModules.value[name]; };
-const toggleCategory = (key) => { expandedCategories.value[key] = !expandedCategories.value[key]; };
-const expandAll = () => { permissionTree.value.forEach(m => { expandedModules.value[m.name] = true; m.children.forEach(c => { expandedCategories.value[m.name + '-' + c.name] = true; }); }); };
-const collapseAll = () => { expandedModules.value = {}; expandedCategories.value = {}; };
-
-const getCategoryBadge = (cat) => {
-  const badges = { 'View': 'bg-emerald-50 text-emerald-700', 'Create': 'bg-blue-50 text-blue-700', 'Update': 'bg-amber-50 text-amber-700', 'Delete': 'bg-rose-50 text-rose-700', 'Approve': 'bg-purple-50 text-purple-700', 'Export': 'bg-teal-50 text-teal-700', 'Archive': 'bg-amber-50 text-amber-700' };
-  return badges[cat] || 'bg-slate-50 text-slate-600';
+const openModal = (mode, rule = null) => {
+  activeModal.value = mode;
+  activeModalTab.value = 'scope';
+  if (mode === 'edit' && rule) {
+    editingRuleId.value = rule.id;
+    form.type = rule.type;
+    form.subjectId = rule.subjectId;
+    form.scope = { ...rule.scope };
+    form.dataScope = rule.dataScope;
+    form.modules = [...rule.modules];
+    form.accessLevel = rule.accessLevel;
+    form.temporary = !!rule.expirationDate;
+    form.expirationDate = rule.expirationDate || '';
+  } else {
+    editingRuleId.value = null;
+    form.type = 'user';
+    form.subjectId = '';
+    form.scope = { company: 'all', branch: 'all', businessUnit: 'all', department: 'all', warehouse: 'all', project: 'all' };
+    form.dataScope = 'own';
+    form.modules = [];
+    form.accessLevel = 'readonly';
+    form.temporary = false;
+    form.expirationDate = '';
+  }
 };
 
-const openModal = (type, data = null) => { 
-  activeModal.value = type; 
-  if (data) { selectedPermission.value = data; form.value = { ...data }; }
-  else { form.value = { name: '', code: '', module: 'Workforce', category: 'View', description: '' }; }
+const closeModal = () => {
+  activeModal.value = null;
 };
-const closeModal = () => { activeModal.value = null; };
-const submitForm = () => { closeModal(); };
-const archivePermission = (perm) => { perm.archived = true; };
-const restorePermission = (perm) => { perm.archived = false; };
+
+const submitForm = () => {
+  const subjectName = form.type === 'user' 
+    ? users.find(u => u.id == form.subjectId)?.name || 'Unknown'
+    : roles.find(r => r.id == form.subjectId)?.name || 'Unknown';
+  
+  const scopeSummary = form.scope.company === 'all' ? 'All' : `${form.scope.branch === 'all' ? 'All Branches' : form.scope.branch} / ${form.scope.department === 'all' ? 'All Depts' : form.scope.department}`;
+
+  if (activeModal.value === 'create') {
+    const newId = Math.max(...rules.value.map(r => r.id), 0) + 1;
+    rules.value.push({
+      id: newId,
+      type: form.type,
+      subjectId: form.subjectId,
+      subjectName,
+      scope: { ...form.scope },
+      scopeSummary,
+      dataScope: form.dataScope,
+      modules: [...form.modules],
+      accessLevel: form.accessLevel,
+      expirationDate: form.temporary ? form.expirationDate : null,
+      isActive: true
+    });
+  } else {
+    const rule = rules.value.find(r => r.id === editingRuleId.value);
+    if (rule) {
+      rule.type = form.type;
+      rule.subjectId = form.subjectId;
+      rule.subjectName = subjectName;
+      rule.scope = { ...form.scope };
+      rule.scopeSummary = scopeSummary;
+      rule.dataScope = form.dataScope;
+      rule.modules = [...form.modules];
+      rule.accessLevel = form.accessLevel;
+      rule.expirationDate = form.temporary ? form.expirationDate : null;
+    }
+  }
+  closeModal();
+};
+
+const revokeRule = (id) => {
+  if (confirm('Revoke this access rule?')) {
+    const idx = rules.value.findIndex(r => r.id === id);
+    if (idx !== -1) rules.value[idx].isActive = false;
+  }
+};
+
+const exportRules = () => {
+  alert('Exporting access rules...');
+};
 </script>
 
 <style scoped>

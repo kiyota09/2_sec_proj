@@ -5,7 +5,7 @@
       <Hrsidebar />
 
       <div class="flex-1 p-8 text-slate-900 font-sans min-w-0 relative">
-        
+         
         <!-- Subtle Background Pattern -->
         <div class="absolute inset-0 bg-grid-slate-100 [mask-image:linear-gradient(0deg,transparent,black,transparent)] pointer-events-none"></div>
         

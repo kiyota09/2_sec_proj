@@ -7,10 +7,10 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
-class SessionManagementController extends Controller
+class AuditsController extends Controller
 {
     public function index(): Response
     {
-        return Inertia::render('Dashboard/IT/SessionManagement');
+        return Inertia::render('Dashboard/IT/Audits');
     }
 }

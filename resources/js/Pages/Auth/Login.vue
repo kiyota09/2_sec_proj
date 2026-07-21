@@ -117,17 +117,16 @@ const submit = () => {
         }
     }
 
-    const routeName = isEmail ? 'login' : 'employee.login.store';
-
     const data = {
         password: form.password,
         remember: form.remember,
         [isEmail ? 'email' : 'employee_id']: form.identity
     };
 
-    form.transform(() => data).post(route(routeName), {
+    form.transform(() => data).post(route('login'), {
         onSuccess: () => {
             toast.success('Access Granted! Initializing session...');
+            // The redirect is handled by the server
         },
         onError: (errors) => {
             const errorMsg = Object.values(errors)[0] || 'Authorization failed. Invalid credentials.';
@@ -189,7 +188,7 @@ const identityPlaceholder = computed(() => "user@monticorp.com or EMP-XXXX-X");
                             <div>
                                 <InputLabel for="identity" value="Identification" class="text-white/90" />
                                 <TextInput id="identity" type="text"
-                                    class="mt-1 block w-full py-3 px-4 bg-white/15 border border-white/30 text-black placeholder:text-slate-300 rounded-xl focus:border-blue-400 focus:ring-blue-400/40 font-mono"
+                                    class="mt-1 block w-full py-3 px-4 bg-white/15 border border-white/30 text-white placeholder:text-slate-300 rounded-xl focus:border-blue-400 focus:ring-blue-400/40 font-mono"
                                     v-model="form.identity" required autofocus autocomplete="username"
                                     :placeholder="identityPlaceholder" @keypress="blockInvalidChars" />
                                 <p v-if="inputWarnings.identity"
@@ -209,7 +208,7 @@ const identityPlaceholder = computed(() => "user@monticorp.com or EMP-XXXX-X");
 
                                 <div class="relative">
                                     <TextInput id="password" :type="showPassword ? 'text' : 'password'"
-                                        class="mt-1 pr-12 block w-full py-3 px-4 bg-white/15 border border-white/30 text-black placeholder:text-slate-300 rounded-xl focus:border-blue-400 focus:ring-blue-400/40 font-mono"
+                                        class="mt-1 pr-12 block w-full py-3 px-4 bg-white/15 border border-white/30 text-white placeholder:text-slate-300 rounded-xl focus:border-blue-400 focus:ring-blue-400/40 font-mono"
                                         v-model="form.password" required autocomplete="current-password"
                                         placeholder="••••••••" />
 
