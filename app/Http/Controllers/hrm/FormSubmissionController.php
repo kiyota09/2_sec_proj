@@ -3,8 +3,8 @@
 namespace App\Http\Controllers\hrm;
 
 use App\Http\Controllers\Controller;
-use App\Models\FormTemplate;
-use App\Models\FormSubmission;
+use App\Models\hrm\FormTemplate;
+use App\Models\hrm\FormSubmission;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;

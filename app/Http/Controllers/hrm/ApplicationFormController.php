@@ -3,9 +3,9 @@
 namespace App\Http\Controllers\hrm;
 
 use App\Http\Controllers\Controller;
-use App\Models\FormTemplate;
-use App\Models\FormSection;
-use App\Models\FormField;
+use App\Models\hrm\FormTemplate;
+use App\Models\hrm\FormSection;
+use App\Models\hrm\FormField;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -45,7 +45,7 @@ class ApplicationFormController extends Controller
 
     public function create(): Response
     {
-        return Inertia::render('Dashboard/HRM/ApplicationForm', [
+        return Inertia::render('Dashboard/HRM/ApplicationForms', [
             'template' => null,
             'templates' => FormTemplate::published()->get(['id', 'name', 'category']),
         ]);
@@ -53,7 +53,7 @@ class ApplicationFormController extends Controller
 
     public function builder(Request $request): Response
     {
-        return Inertia::render('Dashboard/HRM/ApplicationForm', [
+        return Inertia::render('Dashboard/HRM/ApplicationForms', [
             'template' => null,
             'templates' => FormTemplate::published()->get(['id', 'name', 'category']),
         ]);

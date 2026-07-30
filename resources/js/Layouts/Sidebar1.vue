@@ -1,4 +1,4 @@
-<!-- @/Layouts/Sidebar.vue -->
+<!-- @/Components/Sidebar1.vue -->
 <template>
     <aside
         class="w-64 h-screen bg-[#090F1E] border-r border-[#1E294B] flex flex-col justify-between text-[#E2E8F0] font-sans antialiased shrink-0 select-none sticky top-0"
@@ -6,17 +6,7 @@
         <!-- BRAND / SYSTEM HEADER -->
         <div class="p-5 border-b border-[#1E294B] flex items-center gap-3">
             <Link
-                :href="
-                    activeModule === 'it'
-                        ? getSafeHref({
-                              route: 'it.dashboard',
-                              path: '/it/dashboards',
-                          })
-                        : getSafeHref({
-                              route: 'hrm.dashboard',
-                              path: '/hrm/dashboards',
-                          })
-                "
+                :href="route('hrm.dashboard')"
                 class="flex items-center gap-3 hover:opacity-80 transition-opacity"
             >
                 <div
@@ -35,7 +25,7 @@
                     <p
                         class="text-[10px] text-indigo-400 font-bold uppercase tracking-widest"
                     >
-                        {{ currentModuleDisplay }}
+                        HRM Module
                     </p>
                 </div>
             </Link>
@@ -43,11 +33,11 @@
 
         <!-- MAIN NAVIGATION LINKS -->
         <nav class="flex-1 overflow-y-auto px-3 py-4 space-y-1 scrollbar-thin">
-            <div v-for="item in currentMenuStructure" :key="item.name">
+            <div v-for="item in hrmMenuStructure" :key="item.name">
                 <!-- Standard Single Link -->
                 <Link
                     v-if="!item.children"
-                    :href="getSafeHref(item)"
+                    :href="getRoute(item)"
                     :class="[
                         'w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-semibold tracking-wide transition-all duration-200 group text-left no-underline',
                         isRouteActive(item)
@@ -123,7 +113,7 @@
                         <Link
                             v-for="child in item.children"
                             :key="child.name"
-                            :href="getSafeHref(child)"
+                            :href="getRoute(child)"
                             :class="[
                                 'w-full flex items-center py-2 px-3 rounded-md text-[11px] font-semibold transition-all duration-200 text-left no-underline',
                                 isChildActive(child)
@@ -195,8 +185,9 @@
         </div>
     </aside>
 </template>
+
 <script setup>
-import { ref, computed, markRaw, watch } from "vue";
+import { ref, computed, markRaw } from "vue";
 import { Link, router, usePage } from "@inertiajs/vue3";
 import {
     LayoutDashboard,
@@ -210,32 +201,8 @@ import {
     ShieldAlert,
     Archive,
     BadgeDollarSign,
-    Shield,
-    Lock,
-    Settings,
-    Server,
-    Upload,
-    HelpCircle,
-    BarChart3,
-    GitBranch,
-    Laptop,
-    GitPullRequest,
-    Layers,
-    Ruler,
-    UserPlus,
-    Clock4,
-    History,
-    FileText,
-    Sliders,
-    User,
-    UserCog,
-    KeyRound,
-    LockKeyhole,
-    Fingerprint,
 } from "lucide-vue-next";
 
-// Module tracking state
-const activeModule = ref("hrm");
 const page = usePage();
 
 // User info
@@ -254,11 +221,6 @@ const userEmail = computed(
     () => page.props.auth?.user?.email || "admin@monti.com",
 );
 
-// Text indicator updates automatically under the logo
-const currentModuleDisplay = computed(() =>
-    activeModule.value === "hrm" ? "HRM Module" : "IT Admin",
-);
-
 // Submenu state
 const openSubmenus = ref({});
 
@@ -268,7 +230,7 @@ const handleLogout = () => {
 };
 
 // ============================================
-// HRM MODULE MENU STRUCTURE
+// HRM MENU STRUCTURE - WITH CORRECT PATHS
 // ============================================
 const hrmMenuStructure = [
     {
@@ -283,23 +245,23 @@ const hrmMenuStructure = [
         children: [
             {
                 name: "Employees",
-                route: "hrm.employees.index",
-                path: "/hrm/employees",
+                route: "hrm.workforce.employees.index",
+                path: "/hrm/workforce/employees",
             },
             {
                 name: "Departments",
-                route: "hrm.departments.index",
-                path: "/hrm/departments",
+                route: "hrm.workforce.departments.index",
+                path: "/hrm/workforce/departments",
             },
             {
                 name: "Positions",
-                route: "hrm.positions.index",
-                path: "/hrm/positions",
+                route: "hrm.workforce.positions.index",
+                path: "/hrm/workforce/positions",
             },
             {
                 name: "Employment Types",
-                route: "hrm.employment-types.index",
-                path: "/hrm/employment-types",
+                route: "hrm.workforce.employment-types.index",
+                path: "/hrm/workforce/employment-types",
             },
         ],
     },
@@ -308,29 +270,34 @@ const hrmMenuStructure = [
         icon: markRaw(FileLineChart),
         children: [
             {
+                name: "Job Postings",
+                route: "hrm.recruitment.job-postings.index",
+                path: "/hrm/recruitment/job-postings",
+            },
+            {
                 name: "Job Requisitions",
                 route: "hrm.recruitment.requisitions.index",
-                path: "/hrm/job-requisitions",
+                path: "/hrm/recruitment/job-requisitions",
             },
             {
                 name: "Applications",
                 route: "hrm.recruitment.applications.index",
-                path: "/hrm/applications",
+                path: "/hrm/recruitment/applications",
             },
             {
                 name: "Application Forms",
-                route: "hrm.recruitment.application-forms.index",
+                route: "hrm.application-forms.index",
                 path: "/hrm/application-forms",
             },
             {
                 name: "Interviews",
                 route: "hrm.recruitment.interviews.index",
-                path: "/hrm/interviews",
+                path: "/hrm/recruitment/interviews",
             },
             {
                 name: "Job Offers",
                 route: "hrm.recruitment.offers.index",
-                path: "/hrm/job-offers",
+                path: "/hrm/recruitment/job-offers",
             },
         ],
     },
@@ -395,67 +362,19 @@ const hrmMenuStructure = [
 ];
 
 // ============================================
-// IT ADMINISTRATION MENU STRUCTURE
-// ============================================
-const itMenuStructure = [
-    {
-        name: "Dashboard",
-        icon: markRaw(LayoutDashboard),
-        route: "it.dashboard",
-        path: "/it/dashboards",
-    },
-
-    {
-        name: "Users",
-        icon: markRaw(User),
-        route: "it.users.index",
-        path: "/it/users",
-    },
-    {
-        name: "Roles",
-        icon: markRaw(UserCog),
-        route: "it.roles.index",
-        path: "/it/roles",
-    },
-    {
-        name: "Permissions",
-        icon: markRaw(KeyRound),
-        route: "it.permissions.index",
-        path: "/it/permissions",
-    },
-    {
-        name: "Access Management",
-        icon: markRaw(LockKeyhole),
-        route: "it.access.index",
-        path: "/it/access",
-    },
-    {
-        name: "Authentication",
-        icon: markRaw(Fingerprint),
-        route: "it.authentication.index",
-        path: "/it/authentication",
-    },
-
-    // Security
-    {
-        name: "Audit Logs",
-        icon: markRaw(Lock),
-        route: "it.audits.index",
-        path: "/it/audits",
-    },
-];
-
-// ============================================
-// COMPUTED PROPERTIES
-// ============================================
-
-const currentMenuStructure = computed(() => {
-    return activeModule.value === "hrm" ? hrmMenuStructure : itMenuStructure;
-});
-
-// ============================================
 // MENU FUNCTIONS
 // ============================================
+
+const getRoute = (item) => {
+    try {
+        if (item.route) {
+            return route(item.route);
+        }
+    } catch (e) {
+        console.warn("Route not found:", item.route);
+    }
+    return item.path || "#";
+};
 
 const toggleSubmenu = (menuName) => {
     openSubmenus.value[menuName] = !openSubmenus.value[menuName];
@@ -463,21 +382,14 @@ const toggleSubmenu = (menuName) => {
 
 const isSubmenuOpen = (menuName) => !!openSubmenus.value[menuName];
 
-const getSafeHref = (item) => {
-    try {
-        if (item.route && typeof route === "function") {
-            return route(item.route);
-        }
-    } catch (e) {}
-    return item.path || "#";
-};
-
 const isRouteActive = (item) => {
     try {
         if (item.route && typeof route === "function") {
             return route().current(item.route);
         }
-    } catch (e) {}
+    } catch (e) {
+        console.warn("Route check error:", e);
+    }
     return window.location.pathname === item.path;
 };
 
@@ -486,7 +398,9 @@ const isChildActive = (child) => {
         if (child.route && typeof route === "function") {
             return route().current(child.route);
         }
-    } catch (e) {}
+    } catch (e) {
+        console.warn("Child route check error:", e);
+    }
     return window.location.pathname === child.path;
 };
 
@@ -495,42 +409,12 @@ const isAnyChildActive = (item) => {
     return item.children.some((child) => isChildActive(child));
 };
 
-// ============================================
-// AUTO SWITCHING REACTIVE LOOP WATCHER
-// ============================================
-watch(
-    () => page.url,
-    (newUrl) => {
-        try {
-            if (typeof route === "function") {
-                const currentRoute = route().current();
-                if (currentRoute && currentRoute.startsWith("it.")) {
-                    activeModule.value = "it";
-                } else if (currentRoute && currentRoute.startsWith("hrm.")) {
-                    activeModule.value = "hrm";
-                } else {
-                    activeModule.value = newUrl.startsWith("/it")
-                        ? "it"
-                        : "hrm";
-                }
-            } else {
-                activeModule.value = newUrl.startsWith("/it") ? "it" : "hrm";
-            }
-        } catch (e) {
-            activeModule.value = window.location.pathname.startsWith("/it")
-                ? "it"
-                : "hrm";
-        }
-
-        // Auto-expand parent container if a child is active
-        currentMenuStructure.value.forEach((item) => {
-            if (item.children && isAnyChildActive(item)) {
-                openSubmenus.value[item.name] = true;
-            }
-        });
-    },
-    { immediate: true },
-);
+// Auto-expand submenus on load
+hrmMenuStructure.forEach((item) => {
+    if (item.children && isAnyChildActive(item)) {
+        openSubmenus.value[item.name] = true;
+    }
+});
 </script>
 
 <style scoped>

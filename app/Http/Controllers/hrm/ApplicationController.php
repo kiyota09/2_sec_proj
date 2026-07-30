@@ -14,4 +14,3 @@ class ApplicationController extends Controller
         return Inertia::render('Dashboard/HRM/Applications');
     }
 }
- 

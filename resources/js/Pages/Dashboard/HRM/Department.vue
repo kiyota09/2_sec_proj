@@ -1,8 +1,6 @@
 <template>
   <AuthenticatedLayout>
     <div class="flex min-h-screen bg-gradient-to-br from-slate-100 via-slate-50 to-blue-50">
-      
-      <Hrsidebar />
 
       <div class="flex-1 p-8 text-slate-900 font-sans min-w-0 relative">
         
@@ -42,7 +40,7 @@
                 ✂️ Split Unit
               </button>
               <button 
-                @click="showArchived = !showArchived"
+                @click="showArchived = !showArchived; loadDepartments()"
                 class="flex items-center gap-2 px-4 py-2.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-xl text-sm font-medium transition-all duration-200 shadow-sm hover:shadow-md hover:-translate-y-0.5"
               >
                 📦 {{ showArchived ? 'Active Units' : 'Archived (' + archivedCount + ')' }}
@@ -51,7 +49,7 @@
           </div>
         </header>
 
-        <!-- KPI METRICS ROW - Floating Cards -->
+        <!-- KPI METRICS ROW -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
           <div v-for="metric in generalMetrics" :key="metric.label" 
                class="group bg-white rounded-2xl border border-slate-200/60 p-5 transition-all duration-300 hover:shadow-2xl hover:-translate-y-1 hover:border-blue-200/60 shadow-md backdrop-blur-sm">
@@ -69,8 +67,7 @@
         <!-- MAIN CONTENT: DEPARTMENT CARDS GRID -->
         <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 mb-8">
           
-          <!-- Department Cards - Floating -->
-          <div v-for="dept in filteredDepartments" :key="dept.id" 
+          <div v-for="dept in departments" :key="dept.id" 
                :class="[
                  'bg-white rounded-2xl border shadow-lg hover:shadow-2xl transition-all duration-300 hover:-translate-y-1 backdrop-blur-sm overflow-hidden group',
                  dept.archived_at ? 'border-amber-200/60 opacity-75 hover:opacity-90' : 'border-slate-200/60'
@@ -108,7 +105,7 @@
                   {{ dept.archived_at ? 'Archived' : 'Active' }}
                 </span>
               </div>
-              <p class="text-xs text-slate-500 leading-relaxed line-clamp-2">{{ dept.description }}</p>
+              <p class="text-xs text-slate-500 leading-relaxed line-clamp-2">{{ dept.description || 'No description' }}</p>
             </div>
 
             <!-- Card Stats -->
@@ -117,11 +114,11 @@
               <div class="grid grid-cols-2 gap-3">
                 <div class="p-3 bg-gradient-to-br from-slate-50 to-slate-100/50 border border-slate-100 rounded-xl shadow-sm hover:shadow-md transition-all duration-200">
                   <span class="text-[10px] text-slate-400 font-semibold uppercase block">Employees</span>
-                  <span class="text-lg font-bold text-slate-900">{{ dept.employee_count }}</span>
+                  <span class="text-lg font-bold text-slate-900">{{ dept.employee_count || 0 }}</span>
                 </div>
                 <div class="p-3 bg-gradient-to-br from-emerald-50 to-emerald-100/50 border border-emerald-100 rounded-xl shadow-sm hover:shadow-md transition-all duration-200">
                   <span class="text-[10px] text-emerald-500 font-semibold uppercase block">Open Positions</span>
-                  <span class="text-lg font-bold text-emerald-600">{{ dept.open_positions }}</span>
+                  <span class="text-lg font-bold text-emerald-600">{{ dept.open_positions || 0 }}</span>
                 </div>
                 <div class="p-3 bg-gradient-to-br from-slate-50 to-slate-100/50 border border-slate-100 rounded-xl shadow-sm hover:shadow-md transition-all duration-200">
                   <span class="text-[10px] text-slate-400 font-semibold uppercase block">Budget</span>
@@ -129,7 +126,7 @@
                 </div>
                 <div class="p-3 bg-gradient-to-br from-purple-50 to-purple-100/50 border border-purple-100 rounded-xl shadow-sm hover:shadow-md transition-all duration-200">
                   <span class="text-[10px] text-purple-500 font-semibold uppercase block">Projects</span>
-                  <span class="text-lg font-bold text-purple-600">{{ dept.active_projects }}</span>
+                  <span class="text-lg font-bold text-purple-600">{{ dept.active_projects || 0 }}</span>
                 </div>
               </div>
 
@@ -145,21 +142,21 @@
                 </div>
                 <div class="flex items-center justify-between text-xs">
                   <span class="text-slate-500">Cost Center</span>
-                  <span class="font-mono font-semibold text-amber-600">{{ dept.cost_center }}</span>
+                  <span class="font-mono font-semibold text-amber-600">{{ dept.cost_center || 'N/A' }}</span>
                 </div>
               </div>
 
               <!-- Organization Tags -->
               <div class="flex flex-wrap gap-1.5">
-                <span class="px-2 py-1 bg-slate-100 text-slate-600 rounded-lg text-[10px] font-medium">{{ dept.company }}</span>
-                <span class="px-2 py-1 bg-slate-100 text-slate-600 rounded-lg text-[10px] font-medium">{{ dept.branch }}</span>
-                <span class="px-2 py-1 bg-slate-100 text-slate-600 rounded-lg text-[10px] font-medium">{{ dept.business_unit }}</span>
+                <span class="px-2 py-1 bg-slate-100 text-slate-600 rounded-lg text-[10px] font-medium">{{ dept.company || 'N/A' }}</span>
+                <span class="px-2 py-1 bg-slate-100 text-slate-600 rounded-lg text-[10px] font-medium">{{ dept.branch || 'HQ' }}</span>
+                <span class="px-2 py-1 bg-slate-100 text-slate-600 rounded-lg text-[10px] font-medium">{{ dept.business_unit || 'N/A' }}</span>
               </div>
 
               <!-- Parent Department Reference -->
               <div v-if="dept.parent_id" class="flex items-center gap-2 text-xs text-slate-500">
                 <span>↳</span>
-                <span>Reports to <strong class="text-slate-700">{{ getDepartmentName(dept.parent_id) }}</strong></span>
+                <span>Reports to <strong class="text-slate-700">{{ dept.parent_name || getDepartmentName(dept.parent_id) }}</strong></span>
               </div>
             </div>
 
@@ -197,7 +194,7 @@
           </div>
 
           <!-- Empty State -->
-          <div v-if="filteredDepartments.length === 0" class="col-span-full">
+          <div v-if="departments.length === 0" class="col-span-full">
             <div class="text-center py-16 bg-white rounded-2xl border border-slate-200/60 shadow-lg backdrop-blur-sm">
               <div class="w-20 h-20 rounded-2xl bg-gradient-to-br from-slate-100 to-slate-200 flex items-center justify-center mx-auto mb-4 shadow-inner">
                 <span class="text-4xl">🏢</span>
@@ -232,22 +229,20 @@
                   v-model="filters.search"
                   type="text" 
                   placeholder="Search departments..." 
+                  @input="debouncedSearch"
                   class="w-64 pl-9 pr-4 py-2 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200"
                 />
               </div>
             </div>
             
             <div class="flex items-center gap-2">
-              <select v-model="filters.branch" class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-600 focus:ring-2 focus:ring-blue-500 shadow-sm transition-all duration-200 cursor-pointer">
+              <select v-model="filters.branch" @change="loadDepartments" class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-600 focus:ring-2 focus:ring-blue-500 shadow-sm transition-all duration-200 cursor-pointer">
                 <option value="">All Branches</option>
-                <option value="HQ">Headquarters</option>
-                <option value="Asia">Asia-Pacific</option>
-                <option value="EU">Europe Operations</option>
+                <option v-for="branch in filterOptions.branches" :key="branch" :value="branch">{{ branch }}</option>
               </select>
-              <select v-model="filters.businessUnit" class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-600 focus:ring-2 focus:ring-blue-500 shadow-sm transition-all duration-200 cursor-pointer">
+              <select v-model="filters.businessUnit" @change="loadDepartments" class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-600 focus:ring-2 focus:ring-blue-500 shadow-sm transition-all duration-200 cursor-pointer">
                 <option value="">All Business Units</option>
-                <option value="Core Systems">Core Systems</option>
-                <option value="Logistics Division">Logistics Division</option>
+                <option v-for="unit in filterOptions.businessUnits" :key="unit" :value="unit">{{ unit }}</option>
               </select>
             </div>
           </div>
@@ -268,7 +263,7 @@
               </thead>
               <tbody class="divide-y divide-slate-100">
                 <tr 
-                  v-for="dept in filteredDepartments" 
+                  v-for="dept in departments" 
                   :key="dept.id" 
                   class="hover:bg-gradient-to-r hover:from-blue-50/50 hover:to-transparent transition-all duration-200 group"
                 >
@@ -284,16 +279,16 @@
                     </div>
                   </td>
                   <td class="py-3 px-5">
-                    <div class="text-xs text-slate-700">{{ dept.branch }} · {{ dept.business_unit }}</div>
-                    <div class="text-[10px] text-amber-600 font-mono font-semibold">{{ dept.cost_center }}</div>
+                    <div class="text-xs text-slate-700">{{ dept.branch || 'HQ' }} · {{ dept.business_unit || 'N/A' }}</div>
+                    <div class="text-[10px] text-amber-600 font-mono font-semibold">{{ dept.cost_center || 'N/A' }}</div>
                   </td>
                   <td class="py-3 px-5">
                     <div class="text-xs font-semibold text-slate-800">{{ dept.head_name || '—' }}</div>
                     <div class="text-[10px] text-slate-400">{{ dept.assistant_head_name || '' }}</div>
                   </td>
                   <td class="py-3 px-5 text-center">
-                    <div class="text-xs font-bold text-slate-800">{{ dept.employee_count }} emp.</div>
-                    <div class="text-[10px] text-emerald-600 font-semibold">{{ dept.open_positions }} open</div>
+                    <div class="text-xs font-bold text-slate-800">{{ dept.employee_count || 0 }} emp.</div>
+                    <div class="text-[10px] text-emerald-600 font-semibold">{{ dept.open_positions || 0 }} open</div>
                   </td>
                   <td class="py-3 px-5 text-right">
                     <span class="text-xs font-mono font-bold text-slate-800">${{ formatMoney(dept.budget) }}</span>
@@ -310,18 +305,10 @@
                   </td>
                   <td class="py-3 px-5">
                     <div class="flex items-center justify-end gap-1">
-                      <button @click="openModal('edit', dept)" class="p-1.5 hover:bg-blue-50 rounded-lg text-slate-400 hover:text-blue-600 transition-all" title="Edit">
-                        ✏️
-                      </button>
-                      <button @click="openReport(dept)" class="p-1.5 hover:bg-emerald-50 rounded-lg text-slate-400 hover:text-emerald-600 transition-all" title="Reports">
-                        📊
-                      </button>
-                      <button v-if="!dept.archived_at" @click="archiveDepartment(dept.id)" class="p-1.5 hover:bg-amber-50 rounded-lg text-slate-400 hover:text-amber-600 transition-all" title="Archive">
-                        📦
-                      </button>
-                      <button v-else @click="restoreDepartment(dept.id)" class="p-1.5 hover:bg-emerald-50 rounded-lg text-slate-400 hover:text-emerald-600 transition-all" title="Restore">
-                        ↩️
-                      </button>
+                      <button @click="openModal('edit', dept)" class="p-1.5 hover:bg-blue-50 rounded-lg text-slate-400 hover:text-blue-600 transition-all" title="Edit">✏️</button>
+                      <button @click="openReport(dept)" class="p-1.5 hover:bg-emerald-50 rounded-lg text-slate-400 hover:text-emerald-600 transition-all" title="Reports">📊</button>
+                      <button v-if="!dept.archived_at" @click="archiveDepartment(dept.id)" class="p-1.5 hover:bg-amber-50 rounded-lg text-slate-400 hover:text-amber-600 transition-all" title="Archive">📦</button>
+                      <button v-else @click="restoreDepartment(dept.id)" class="p-1.5 hover:bg-emerald-50 rounded-lg text-slate-400 hover:text-emerald-600 transition-all" title="Restore">↩️</button>
                     </div>
                   </td>
                 </tr>
@@ -330,12 +317,11 @@
           </div>
         </div>
 
-        <!-- MODALS (Create, Edit, Merge, Split) -->
+        <!-- MODAL -->
         <div v-if="activeModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-          <div class="bg-white rounded-2xl border border-slate-200/60 w-full max-w-2xl overflow-hidden shadow-2xl">
+          <div class="bg-white rounded-2xl border border-slate-200/60 w-full max-w-2xl overflow-hidden shadow-2xl max-h-[90vh] flex flex-col">
             
-            <!-- Modal Header -->
-            <div class="p-6 border-b border-slate-100 flex items-center justify-between bg-gradient-to-r from-slate-50 to-transparent">
+            <div class="p-6 border-b border-slate-100 flex items-center justify-between bg-gradient-to-r from-slate-50 to-transparent shrink-0">
               <div>
                 <h3 class="text-sm font-bold text-slate-900">{{ modalDetails.title }}</h3>
                 <p class="text-xs text-slate-500 mt-0.5">{{ modalDetails.subtitle }}</p>
@@ -347,19 +333,18 @@
               </button>
             </div>
 
-            <!-- Modal Body -->
-            <div class="p-6 max-h-[70vh] overflow-y-auto space-y-5">
+            <div class="flex-1 overflow-y-auto p-6 space-y-5">
               
               <!-- FORM: Create / Edit Department -->
               <div v-if="activeModal === 'create' || activeModal === 'edit'" class="space-y-5">
                 
                 <div class="grid grid-cols-2 gap-4">
                   <div>
-                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">Department Code</label>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">Department Code <span class="text-rose-500">*</span></label>
                     <input v-model="form.code" type="text" placeholder="e.g., ENG-CORE" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200" />
                   </div>
                   <div>
-                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">Department Name</label>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">Department Name <span class="text-rose-500">*</span></label>
                     <input v-model="form.name" type="text" placeholder="e.g., Platform Engineering" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200" />
                   </div>
                 </div>
@@ -372,22 +357,22 @@
                 <div class="grid grid-cols-2 gap-4">
                   <div>
                     <label class="block text-xs font-semibold text-slate-600 mb-1.5">Company</label>
-                    <input v-model="form.company" type="text" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200" />
+                    <input v-model="form.company" type="text" placeholder="e.g., Nexus Corp" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200" />
                   </div>
                   <div>
                     <label class="block text-xs font-semibold text-slate-600 mb-1.5">Branch Location</label>
-                    <input v-model="form.branch" type="text" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200" />
+                    <input v-model="form.branch" type="text" placeholder="e.g., HQ" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200" />
                   </div>
                 </div>
 
                 <div class="grid grid-cols-2 gap-4">
                   <div>
                     <label class="block text-xs font-semibold text-slate-600 mb-1.5">Business Unit</label>
-                    <input v-model="form.business_unit" type="text" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200" />
+                    <input v-model="form.business_unit" type="text" placeholder="e.g., Core Systems" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200" />
                   </div>
                   <div>
                     <label class="block text-xs font-semibold text-slate-600 mb-1.5">Cost Center</label>
-                    <input v-model="form.cost_center" type="text" placeholder="CC-XXX" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200" />
+                    <input v-model="form.cost_center" type="text" placeholder="e.g., CC-401" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200" />
                   </div>
                 </div>
 
@@ -401,7 +386,7 @@
                   </div>
                   <div>
                     <label class="block text-xs font-semibold text-slate-600 mb-1.5">Annual Budget ($)</label>
-                    <input v-model="form.budget" type="number" placeholder="0" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200" />
+                    <input v-model.number="form.budget" type="number" min="0" placeholder="0" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200" />
                   </div>
                 </div>
 
@@ -429,13 +414,15 @@
                   <div>
                     <label class="block text-xs font-semibold text-slate-600 mb-1.5">Source Department (to be archived)</label>
                     <select v-model="mergeForm.source_id" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs text-slate-600 focus:ring-2 focus:ring-blue-500 shadow-sm transition-all duration-200 cursor-pointer">
-                      <option v-for="d in activeDepartmentsOnly" :key="d.id" :value="d.id">{{ d.name }}</option>
+                      <option value="">Select Source</option>
+                      <option v-for="d in activeDepartmentsOnly" :key="d.id" :value="d.id">{{ d.name }} ({{ d.code }})</option>
                     </select>
                   </div>
                   <div>
                     <label class="block text-xs font-semibold text-slate-600 mb-1.5">Target Department (receives assets)</label>
                     <select v-model="mergeForm.target_id" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs text-slate-600 focus:ring-2 focus:ring-blue-500 shadow-sm transition-all duration-200 cursor-pointer">
-                      <option v-for="d in activeDepartmentsOnly" :key="d.id" :value="d.id">{{ d.name }}</option>
+                      <option value="">Select Target</option>
+                      <option v-for="d in activeDepartmentsOnly" :key="d.id" :value="d.id">{{ d.name }} ({{ d.code }})</option>
                     </select>
                   </div>
                 </div>
@@ -451,17 +438,18 @@
                 <div>
                   <label class="block text-xs font-semibold text-slate-600 mb-1.5">Parent Source Unit</label>
                   <select v-model="splitForm.source_id" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs text-slate-600 focus:ring-2 focus:ring-blue-500 shadow-sm transition-all duration-200 cursor-pointer">
-                    <option v-for="d in activeDepartmentsOnly" :key="d.id" :value="d.id">{{ d.name }}</option>
+                    <option value="">Select Parent</option>
+                    <option v-for="d in activeDepartmentsOnly" :key="d.id" :value="d.id">{{ d.name }} ({{ d.code }})</option>
                   </select>
                 </div>
                 <div class="border-t border-slate-100 pt-4">
                   <div class="grid grid-cols-2 gap-4">
                     <div>
-                      <label class="block text-xs font-semibold text-slate-600 mb-1.5">New Spinoff Code</label>
+                      <label class="block text-xs font-semibold text-slate-600 mb-1.5">New Spinoff Code <span class="text-rose-500">*</span></label>
                       <input v-model="splitForm.new_code" type="text" placeholder="e.g., ENG-SPINOFF" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200" />
                     </div>
                     <div>
-                      <label class="block text-xs font-semibold text-slate-600 mb-1.5">New Spinoff Name</label>
+                      <label class="block text-xs font-semibold text-slate-600 mb-1.5">New Spinoff Name <span class="text-rose-500">*</span></label>
                       <input v-model="splitForm.new_name" type="text" placeholder="e.g., Engineering Spinoff Division" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200" />
                     </div>
                   </div>
@@ -471,16 +459,24 @@
             </div>
 
             <!-- Modal Footer -->
-            <div class="p-4 border-t border-slate-100 bg-gradient-to-r from-slate-50 to-transparent flex items-center justify-end gap-3">
-              <button @click="closeModal" class="px-5 py-2.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-xl text-sm font-semibold transition-all duration-200 shadow-sm hover:shadow-md">
-                Cancel
-              </button>
-              <button 
-                @click="submitForm"
-                class="px-5 py-2.5 bg-gradient-to-r from-slate-800 to-slate-900 hover:from-slate-700 hover:to-slate-800 text-white rounded-xl text-sm font-bold transition-all duration-200 shadow-lg hover:shadow-xl hover:shadow-slate-500/25 hover:-translate-y-0.5"
-              >
-                {{ activeModal === 'edit' ? 'Update Department' : 'Save Department' }}
-              </button>
+            <div class="p-4 border-t border-slate-100 bg-gradient-to-r from-slate-50 to-transparent flex items-center justify-between shrink-0">
+              <div v-if="activeModal === 'edit'" class="flex items-center gap-2">
+                <button @click="deleteDepartment" class="px-4 py-2.5 bg-white border border-rose-200 hover:bg-rose-50 text-rose-600 rounded-xl text-sm font-semibold transition-all duration-200 shadow-sm hover:shadow-md">
+                  🗑️ Delete Department
+                </button>
+              </div>
+              <div class="flex items-center gap-3 ml-auto">
+                <button @click="closeModal" class="px-5 py-2.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-xl text-sm font-semibold transition-all duration-200 shadow-sm hover:shadow-md">
+                  Cancel
+                </button>
+                <button 
+                  @click="submitForm"
+                  :disabled="saving"
+                  class="px-5 py-2.5 bg-gradient-to-r from-slate-800 to-slate-900 hover:from-slate-700 hover:to-slate-800 text-white rounded-xl text-sm font-bold transition-all duration-200 shadow-lg hover:shadow-xl hover:shadow-slate-500/25 hover:-translate-y-0.5 disabled:opacity-50 disabled:hover:translate-y-0"
+                >
+                  {{ saving ? 'Saving...' : getButtonText }}
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -491,278 +487,255 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue';
+import { ref, computed, reactive, watch, onMounted } from 'vue';
+import { router } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import Sidebar1 from '@/Layouts/Sidebar1.vue';
+
+const props = defineProps({
+    departmentsData: { type: Object, default: () => ({ data: [] }) },
+    filters: { type: Object, default: () => ({}) },
+    filterOptions: { type: Object, default: () => ({ branches: [], businessUnits: [] }) },
+    metrics: { type: Object, default: () => ({ active: 0, totalEmployees: 0, totalOpenPositions: 0, totalBudget: 0, totalProjects: 0, archived: 0 }) },
+});
 
 // State
 const showArchived = ref(false);
-
-const filters = ref({
-  search: '',
-  branch: '',
-  businessUnit: ''
-});
-
-// Sample Data
-const departments = ref([
-  {
-    id: 1,
-    code: 'ENG-PLAT',
-    name: 'Platform Engineering',
-    description: 'Responsible for global enterprise development frameworks and operational infrastructure pipelines.',
-    parent_id: null,
-    company: 'Nexus Corp',
-    branch: 'HQ',
-    business_unit: 'Core Systems',
-    cost_center: 'CC-401',
-    head_name: 'Sarah Connor',
-    assistant_head_name: 'John Miller',
-    employee_count: 32,
-    open_positions: 4,
-    budget: 2450000,
-    active_projects: 8,
-    archived_at: null
-  },
-  {
-    id: 2,
-    code: 'ENG-AI',
-    name: 'Applied Analytics & ML',
-    description: 'Specialized deep learning model implementations and business intelligence integrations.',
-    parent_id: 1,
-    company: 'Nexus Corp',
-    branch: 'HQ',
-    business_unit: 'Core Systems',
-    cost_center: 'CC-402',
-    head_name: 'Alan Turing',
-    assistant_head_name: 'Grace Hopper',
-    employee_count: 14,
-    open_positions: 2,
-    budget: 1890000,
-    active_projects: 3,
-    archived_at: null
-  },
-  {
-    id: 3,
-    code: 'OPS-LOG',
-    name: 'Logistics Division',
-    description: 'Direct fleet management, shipping coordination, and global routing networks.',
-    parent_id: null,
-    company: 'Nexus Logistics LLC',
-    branch: 'Asia',
-    business_unit: 'Logistics Division',
-    cost_center: 'CC-910',
-    head_name: 'Vikram Patel',
-    assistant_head_name: null,
-    employee_count: 85,
-    open_positions: 12,
-    budget: 4200000,
-    active_projects: 11,
-    archived_at: null
-  },
-  {
-    id: 4,
-    code: 'LEGACY-OPS',
-    name: 'Legacy Operations',
-    description: 'Maintenance and support for end-of-life product lines and legacy system operations.',
-    parent_id: null,
-    company: 'Nexus Corp',
-    branch: 'HQ',
-    business_unit: 'Core Systems',
-    cost_center: 'CC-105',
-    head_name: 'Robert Kim',
-    assistant_head_name: null,
-    employee_count: 8,
-    open_positions: 0,
-    budget: 450000,
-    active_projects: 0,
-    archived_at: '2025-06-15T00:00:00.000Z'
-  }
-]);
-
-// Modal State
 const activeModal = ref(null);
+const saving = ref(false);
 
-const form = ref({
-  id: null,
-  code: '',
-  name: '',
-  description: '',
-  parent_id: null,
-  company: 'Nexus Corp',
-  branch: 'HQ',
-  business_unit: '',
-  cost_center: '',
-  head_name: '',
-  assistant_head_name: '',
-  budget: 0
+// Departments from server
+const departments = ref([]);
+
+// Filters
+const filters = reactive({
+    search: props.filters?.search || '',
+    branch: props.filters?.branch || '',
+    businessUnit: props.filters?.businessUnit || '',
 });
 
-const mergeForm = ref({
-  source_id: null,
-  target_id: null
+// Form
+const form = reactive({
+    id: null,
+    code: '',
+    name: '',
+    description: '',
+    parent_id: null,
+    company: 'Nexus Corp',
+    branch: 'HQ',
+    business_unit: '',
+    cost_center: '',
+    head_name: '',
+    assistant_head_name: '',
+    budget: 0,
 });
 
-const splitForm = ref({
-  source_id: null,
-  new_code: '',
-  new_name: ''
+const mergeForm = reactive({
+    source_id: null,
+    target_id: null,
+});
+
+const splitForm = reactive({
+    source_id: null,
+    new_code: '',
+    new_name: '',
 });
 
 // Computed
-const archivedCount = computed(() => departments.value.filter(d => d.archived_at).length);
+const archivedCount = computed(() => props.metrics?.archived || 0);
 
 const generalMetrics = computed(() => {
-  const active = departments.value.filter(d => !d.archived_at);
-  const totalBudget = active.reduce((acc, curr) => acc + curr.budget, 0);
-  const totalEmployees = active.reduce((acc, curr) => acc + curr.employee_count, 0);
-  const totalOpen = active.reduce((acc, curr) => acc + curr.open_positions, 0);
-  const totalProjects = active.reduce((acc, curr) => acc + curr.active_projects, 0);
-
-  return [
-    { label: 'Active Departments', value: active.length, icon: '🏢', subtext: 'Operational units' },
-    { label: 'Total Workforce', value: totalEmployees, icon: '👥', subtext: 'Active employees' },
-    { label: 'Open Positions', value: totalOpen, icon: '🎯', subtext: 'Active recruitment' },
-    { label: 'Total Budget', value: `$${(totalBudget / 1000000).toFixed(1)}M`, icon: '💰', subtext: `${totalProjects} active projects` }
-  ];
+    const totalBudget = props.metrics?.totalBudget || 0;
+    const totalEmployees = props.metrics?.totalEmployees || 0;
+    const totalOpenPositions = props.metrics?.totalOpenPositions || 0;
+    const totalProjects = props.metrics?.totalProjects || 0;
+    const active = props.metrics?.active || 0;
+    
+    return [
+        { label: 'Active Departments', value: active, icon: '🏢', subtext: 'Operational units' },
+        { label: 'Total Workforce', value: totalEmployees, icon: '👥', subtext: 'Active employees' },
+        { label: 'Open Positions', value: totalOpenPositions, icon: '🎯', subtext: 'Active recruitment' },
+        { label: 'Total Budget', value: `$${(totalBudget / 1000000).toFixed(1)}M`, icon: '💰', subtext: `${totalProjects} active projects` }
+    ];
 });
 
 const activeDepartmentsOnly = computed(() => {
-  return departments.value.filter(d => !d.archived_at);
-});
-
-const filteredDepartments = computed(() => {
-  return departments.value.filter(d => {
-    const matchesArchived = showArchived.value ? !!d.archived_at : !d.archived_at;
-    const matchesSearch = !filters.value.search || 
-      d.name.toLowerCase().includes(filters.value.search.toLowerCase()) || 
-      d.code.toLowerCase().includes(filters.value.search.toLowerCase());
-    const matchesBranch = !filters.value.branch || d.branch === filters.value.branch;
-    const matchesBU = !filters.value.businessUnit || d.business_unit === filters.value.businessUnit;
-    return matchesArchived && matchesSearch && matchesBranch && matchesBU;
-  });
+    return departments.value.filter(d => !d.archived_at);
 });
 
 const modalDetails = computed(() => {
-  switch (activeModal.value) {
-    case 'create': return { title: 'Create New Department', subtitle: 'Define a new organizational unit' };
-    case 'edit': return { title: 'Edit Department', subtitle: 'Modify department properties and assignments' };
-    case 'merge': return { title: 'Merge Departments', subtitle: 'Consolidate two departments into one' };
-    case 'split': return { title: 'Split Department', subtitle: 'Create a spinoff division' };
-    default: return { title: '', subtitle: '' };
-  }
+    switch (activeModal.value) {
+        case 'create': return { title: 'Create New Department', subtitle: 'Define a new organizational unit' };
+        case 'edit': return { title: 'Edit Department', subtitle: 'Modify department properties and assignments' };
+        case 'merge': return { title: 'Merge Departments', subtitle: 'Consolidate two departments into one' };
+        case 'split': return { title: 'Split Department', subtitle: 'Create a spinoff division' };
+        default: return { title: '', subtitle: '' };
+    }
 });
 
-// Functions
-const getDepartmentName = (id) => {
-  const dept = departments.value.find(d => d.id === id);
-  return dept ? dept.name : '';
-};
+const getButtonText = computed(() => {
+    switch (activeModal.value) {
+        case 'create': return 'Create Department';
+        case 'edit': return 'Update Department';
+        case 'merge': return 'Merge Departments';
+        case 'split': return 'Split Department';
+        default: return 'Save';
+    }
+});
 
+// Initialize departments from props
+onMounted(() => {
+    if (props.departmentsData?.data) {
+        departments.value = props.departmentsData.data;
+    }
+});
+
+// Watch for prop changes
+watch(() => props.departmentsData, (newVal) => {
+    if (newVal?.data) departments.value = newVal.data;
+}, { deep: true });
+
+// Format money
 const formatMoney = (val) => {
-  return new Intl.NumberFormat('en-US').format(val);
+    if (val === null || val === undefined) return '0';
+    return new Intl.NumberFormat('en-US').format(val);
 };
 
+// Debounced search
+let searchTimeout;
+const debouncedSearch = () => {
+    clearTimeout(searchTimeout);
+    searchTimeout = setTimeout(() => loadDepartments(), 300);
+};
+
+// Load departments
+const loadDepartments = () => {
+    router.get(route('hrm.workforce.departments.index'), {
+        search: filters.search,
+        branch: filters.branch,
+        businessUnit: filters.businessUnit,
+        status: showArchived.value ? 'archived' : 'active',
+    }, { preserveState: true, replace: true });
+};
+
+// Watch filters
+watch([() => filters.branch, () => filters.businessUnit], () => loadDepartments());
+
+// CRUD Functions
 const openModal = (type, data = null) => {
-  activeModal.value = type;
-  if (type === 'edit' && data) {
-    form.value = { ...data };
-  } else if (type === 'create') {
-    form.value = {
-      id: null, code: '', name: '', description: '', parent_id: null,
-      company: 'Nexus Corp', branch: 'HQ', business_unit: '', cost_center: '',
-      head_name: '', assistant_head_name: '', budget: 0
-    };
-  }
+    activeModal.value = type;
+    if (type === 'edit' && data) {
+        Object.assign(form, {
+            id: data.id,
+            code: data.code,
+            name: data.name,
+            description: data.description || '',
+            parent_id: data.parent_id || null,
+            company: data.company || 'Nexus Corp',
+            branch: data.branch || 'HQ',
+            business_unit: data.business_unit || '',
+            cost_center: data.cost_center || '',
+            head_name: data.head_name || '',
+            assistant_head_name: data.assistant_head_name || '',
+            budget: data.budget || 0,
+        });
+    } else if (type === 'create') {
+        Object.assign(form, {
+            id: null,
+            code: '',
+            name: '',
+            description: '',
+            parent_id: null,
+            company: 'Nexus Corp',
+            branch: 'HQ',
+            business_unit: '',
+            cost_center: '',
+            head_name: '',
+            assistant_head_name: '',
+            budget: 0,
+        });
+    } else if (type === 'merge') {
+        mergeForm.source_id = null;
+        mergeForm.target_id = null;
+    } else if (type === 'split') {
+        splitForm.source_id = null;
+        splitForm.new_code = '';
+        splitForm.new_name = '';
+    }
 };
 
 const closeModal = () => {
-  activeModal.value = null;
+    activeModal.value = null;
 };
 
-const submitForm = () => {
-  if (activeModal.value === 'create') {
-    const newId = departments.value.length + 1;
-    departments.value.push({
-      ...form.value,
-      id: newId,
-      employee_count: 0,
-      open_positions: 0,
-      active_projects: 0,
-      archived_at: null
-    });
-  } else if (activeModal.value === 'edit') {
-    const idx = departments.value.findIndex(d => d.id === form.value.id);
-    if (idx !== -1) departments.value[idx] = { ...form.value };
-  } else if (activeModal.value === 'merge') {
-    const sourceIdx = departments.value.findIndex(d => d.id === mergeForm.value.source_id);
-    const targetIdx = departments.value.findIndex(d => d.id === mergeForm.value.target_id);
-    if (sourceIdx !== -1 && targetIdx !== -1) {
-      departments.value[targetIdx].employee_count += departments.value[sourceIdx].employee_count;
-      departments.value[targetIdx].budget += departments.value[sourceIdx].budget;
-      departments.value[sourceIdx].archived_at = new Date().toISOString();
+const submitForm = async () => {
+    saving.value = true;
+    try {
+        if (activeModal.value === 'edit') {
+            await router.put(route('hrm.workforce.departments.update', { department: form.id }), form, {
+                onSuccess: () => closeModal(),
+                onFinish: () => { saving.value = false; }
+            });
+        } else if (activeModal.value === 'create') {
+            await router.post(route('hrm.workforce.departments.store'), form, {
+                onSuccess: () => closeModal(),
+                onFinish: () => { saving.value = false; }
+            });
+        } else if (activeModal.value === 'merge') {
+            await router.post(route('hrm.workforce.departments.merge'), mergeForm, {
+                onSuccess: () => closeModal(),
+                onFinish: () => { saving.value = false; }
+            });
+        } else if (activeModal.value === 'split') {
+            await router.post(route('hrm.workforce.departments.split'), splitForm, {
+                onSuccess: () => closeModal(),
+                onFinish: () => { saving.value = false; }
+            });
+        }
+    } catch (e) {
+        saving.value = false;
+        console.error('Error submitting form:', e);
     }
-  } else if (activeModal.value === 'split') {
-    const parentIdx = departments.value.findIndex(d => d.id === splitForm.value.source_id);
-    if (parentIdx !== -1) {
-      const parent = departments.value[parentIdx];
-      const newId = departments.value.length + 1;
-      departments.value.push({
-        id: newId,
-        code: splitForm.value.new_code,
-        name: splitForm.value.new_name,
-        description: `Spinoff from ${parent.name}`,
-        parent_id: parent.id,
-        company: parent.company,
-        branch: parent.branch,
-        business_unit: parent.business_unit,
-        cost_center: parent.cost_center,
-        head_name: null,
-        assistant_head_name: null,
-        employee_count: 0,
-        open_positions: 0,
-        budget: Math.floor(parent.budget / 2),
-        active_projects: 0,
-        archived_at: null
-      });
-      parent.budget = Math.floor(parent.budget / 2);
+};
+
+const deleteDepartment = async () => {
+    if (confirm('Are you sure you want to delete this department?')) {
+        await router.delete(route('hrm.workforce.departments.destroy', { department: form.id }), {
+            onSuccess: () => closeModal()
+        });
     }
-  }
-  closeModal();
 };
 
-const archiveDepartment = (id) => {
-  const idx = departments.value.findIndex(d => d.id === id);
-  if (idx !== -1) departments.value[idx].archived_at = new Date().toISOString();
+const archiveDepartment = async (id) => {
+    await router.post(route('hrm.workforce.departments.archive', { department: id }));
 };
 
-const restoreDepartment = (id) => {
-  const idx = departments.value.findIndex(d => d.id === id);
-  if (idx !== -1) departments.value[idx].archived_at = null;
+const restoreDepartment = async (id) => {
+    await router.post(route('hrm.workforce.departments.reactivate', { department: id }));
 };
 
 const openReport = (dept) => {
-  alert(`Generating reports for ${dept.name} (Headcount, Budget, Turnover, Attendance)`);
+    alert(`Generating reports for ${dept.name}\nHeadcount: ${dept.employee_count}\nBudget: $${formatMoney(dept.budget)}\nOpen Positions: ${dept.open_positions}`);
+};
+
+const getDepartmentName = (id) => {
+    const dept = departments.value.find(d => d.id === id);
+    return dept ? dept.name : '';
 };
 </script>
 
 <style scoped>
-/* Background Grid Pattern */
 .bg-grid-slate-100 {
   background-image: radial-gradient(circle, #cbd5e1 1px, transparent 1px);
   background-size: 24px 24px;
 }
-
-/* Gradient Text */
 .bg-clip-text {
   -webkit-background-clip: text;
   background-clip: text;
 }
-
-/* Glass Morphism Effect */
 .backdrop-blur-sm {
   backdrop-filter: blur(8px);
 }
-
 .line-clamp-2 {
   display: -webkit-box;
   -webkit-line-clamp: 2;

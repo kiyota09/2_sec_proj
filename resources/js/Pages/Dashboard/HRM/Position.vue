@@ -1,8 +1,6 @@
 <template>
   <AuthenticatedLayout>
     <div class="flex min-h-screen bg-gradient-to-br from-slate-100 via-slate-50 to-blue-50">
-      
-      <Hrsidebar />
 
       <div class="flex-1 p-8 text-slate-900 font-sans min-w-0 relative">
         
@@ -34,11 +32,11 @@
                 </svg>
                 Create Position
               </button>
-              <button @click="openModal('duplicate')" class="flex items-center gap-2 px-4 py-2.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-xl text-sm font-medium transition-all duration-200 shadow-sm hover:shadow-md hover:-translate-y-0.5">
+              <button @click="duplicatePosition(null)" class="flex items-center gap-2 px-4 py-2.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-xl text-sm font-medium transition-all duration-200 shadow-sm hover:shadow-md hover:-translate-y-0.5">
                 📋 Duplicate
               </button>
               <button 
-                @click="showArchived = !showArchived"
+                @click="showArchived = !showArchived; loadPositions()"
                 class="flex items-center gap-2 px-4 py-2.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-xl text-sm font-medium transition-all duration-200 shadow-sm hover:shadow-md hover:-translate-y-0.5"
               >
                 📦 {{ showArchived ? 'Show Active' : 'Archived (' + archivedCount + ')' }}
@@ -65,7 +63,7 @@
         <!-- MAIN CONTENT: POSITION CARDS GRID -->
         <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 mb-8">
           
-          <div v-for="position in filteredPositions" :key="position.id" 
+          <div v-for="position in positions" :key="position.id" 
                :class="[
                  'bg-white rounded-2xl border shadow-lg hover:shadow-2xl transition-all duration-300 hover:-translate-y-1 backdrop-blur-sm overflow-hidden group',
                  position.archived_at ? 'border-amber-200/60 opacity-75 hover:opacity-90' : 'border-slate-200/60'
@@ -103,10 +101,10 @@
                     'w-1.5 h-1.5 rounded-full',
                     position.archived_at ? 'bg-amber-500' : 'bg-emerald-500 animate-pulse shadow-lg shadow-emerald-500/30'
                   ]"></span>
-                  {{ position.archived_at ? 'Archived' : 'Active' }}
+                  {{ position.archived_at ? 'Archived' : position.status === 'active' ? 'Active' : position.status }}
                 </span>
               </div>
-              <p class="text-xs text-slate-500 leading-relaxed line-clamp-2">{{ position.description }}</p>
+              <p class="text-xs text-slate-500 leading-relaxed line-clamp-2">{{ position.description || 'No description' }}</p>
             </div>
 
             <!-- Card Details -->
@@ -143,15 +141,21 @@
                 </div>
               </div>
 
-              <!-- Compensation -->
-              <div class="flex items-center justify-between p-3 bg-gradient-to-r from-slate-50 to-slate-100/50 border border-slate-100 rounded-xl shadow-sm">
-                <div class="text-xs">
+              <!-- Compensation - UPDATED with Salary Range -->
+              <div class="p-3 bg-gradient-to-r from-slate-50 to-slate-100/50 border border-slate-100 rounded-xl shadow-sm space-y-2">
+                <div class="flex items-center justify-between text-xs">
                   <span class="text-slate-500">Salary Grade</span>
-                  <span class="font-bold text-slate-800 ml-2">{{ position.salary_grade }}</span>
+                  <span class="font-bold text-slate-800">{{ position.salary_grade || '—' }}</span>
                 </div>
-                <div class="text-xs">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="text-slate-500">Salary Range</span>
+                  <span class="font-bold text-emerald-700">
+                    {{ formatCurrency(position.salary_min) }} – {{ formatCurrency(position.salary_max) }}
+                  </span>
+                </div>
+                <div class="flex items-center justify-between text-xs">
                   <span class="text-slate-500">OT Eligible</span>
-                  <span :class="position.overtime_eligible ? 'text-emerald-600' : 'text-slate-400'" class="font-bold ml-2">
+                  <span :class="position.overtime_eligible ? 'text-emerald-600' : 'text-slate-400'" class="font-bold">
                     {{ position.overtime_eligible ? 'Yes' : 'No' }}
                   </span>
                 </div>
@@ -160,7 +164,7 @@
               <!-- Organization Tags -->
               <div class="flex flex-wrap gap-1.5">
                 <span class="px-2 py-1 bg-slate-100 text-slate-600 rounded-lg text-[10px] font-medium">{{ position.branch }}</span>
-                <span class="px-2 py-1 bg-slate-100 text-slate-600 rounded-lg text-[10px] font-medium">{{ position.business_unit }}</span>
+                <span class="px-2 py-1 bg-slate-100 text-slate-600 rounded-lg text-[10px] font-medium">{{ position.business_unit || 'N/A' }}</span>
                 <span class="px-2 py-1 bg-slate-100 text-slate-600 rounded-lg text-[10px] font-medium">Level {{ position.organization_level }}</span>
               </div>
 
@@ -213,7 +217,7 @@
           </div>
 
           <!-- Empty State -->
-          <div v-if="filteredPositions.length === 0" class="col-span-full">
+          <div v-if="positions.length === 0" class="col-span-full">
             <div class="text-center py-16 bg-white rounded-2xl border border-slate-200/60 shadow-lg backdrop-blur-sm">
               <div class="w-20 h-20 rounded-2xl bg-gradient-to-br from-slate-100 to-slate-200 flex items-center justify-center mx-auto mb-4 shadow-inner">
                 <span class="text-4xl">💼</span>
@@ -247,24 +251,19 @@
                   v-model="filters.search"
                   type="text" 
                   placeholder="Search positions..." 
+                  @input="debouncedSearch"
                   class="w-64 pl-9 pr-4 py-2 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200"
                 />
               </div>
             </div>
             <div class="flex items-center gap-2">
-              <select v-model="filters.department" class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-600 focus:ring-2 focus:ring-blue-500 shadow-sm transition-all duration-200 cursor-pointer">
+              <select v-model="filters.department" @change="loadPositions" class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-600 focus:ring-2 focus:ring-blue-500 shadow-sm transition-all duration-200 cursor-pointer">
                 <option value="">All Departments</option>
-                <option value="Engineering">Engineering</option>
-                <option value="Sales">Sales & Marketing</option>
-                <option value="HR">Human Resources</option>
+                <option v-for="dept in filterOptions.departments" :key="dept" :value="dept">{{ dept }}</option>
               </select>
-              <select v-model="filters.managementLevel" class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-600 focus:ring-2 focus:ring-blue-500 shadow-sm transition-all duration-200 cursor-pointer">
+              <select v-model="filters.managementLevel" @change="loadPositions" class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-600 focus:ring-2 focus:ring-blue-500 shadow-sm transition-all duration-200 cursor-pointer">
                 <option value="">All Levels</option>
-                <option value="Executive">Executive</option>
-                <option value="Senior Management">Senior Management</option>
-                <option value="Middle Management">Middle Management</option>
-                <option value="Supervisory">Supervisory</option>
-                <option value="Individual Contributor">Individual Contributor</option>
+                <option v-for="level in filterOptions.managementLevels" :key="level" :value="level">{{ level }}</option>
               </select>
             </div>
           </div>
@@ -284,7 +283,7 @@
               </thead>
               <tbody class="divide-y divide-slate-100">
                 <tr 
-                  v-for="position in filteredPositions" 
+                  v-for="position in positions" 
                   :key="position.id" 
                   class="hover:bg-gradient-to-r hover:from-blue-50/50 hover:to-transparent transition-all duration-200 group"
                 >
@@ -301,7 +300,7 @@
                   </td>
                   <td class="py-3 px-5">
                     <div class="text-xs text-slate-700">{{ position.department_name }}</div>
-                    <div class="text-[10px] text-slate-400">{{ position.branch }} · {{ position.business_unit }}</div>
+                    <div class="text-[10px] text-slate-400">{{ position.branch }} · {{ position.business_unit || 'N/A' }}</div>
                   </td>
                   <td class="py-3 px-5">
                     <div class="text-xs text-slate-700">Reports to: <span class="font-semibold">{{ position.reports_to_name || '—' }}</span></div>
@@ -322,16 +321,16 @@
                   </td>
                   <td class="py-3 px-5">
                     <div class="text-xs font-bold text-slate-800">{{ position.salary_grade }}</div>
-                    <div class="text-[10px]" :class="position.overtime_eligible ? 'text-emerald-600' : 'text-slate-400'">
-                      {{ position.overtime_eligible ? 'OT Eligible' : 'No OT' }}
+                    <div class="text-[10px] text-emerald-700 font-semibold">
+                      {{ formatCurrency(position.salary_min) }} – {{ formatCurrency(position.salary_max) }}
                     </div>
                   </td>
                   <td class="py-3 px-5 text-center">
                     <span :class="[
                       'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold shadow-sm',
                       position.archived_at 
-                        ? 'bg-amber-50 text-amber-700 border border-amber-200' 
-                        : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                        ? 'bg-amber-50 text-amber-700 border-amber-200' 
+                        : 'bg-emerald-50 text-emerald-700 border-emerald-200'
                     ]">
                       {{ position.archived_at ? 'Archived' : 'Active' }}
                     </span>
@@ -340,7 +339,7 @@
                     <div class="flex items-center justify-end gap-1">
                       <button @click="openModal('edit', position)" class="p-1.5 hover:bg-blue-50 rounded-lg text-slate-400 hover:text-blue-600 transition-all">✏️</button>
                       <button @click="viewEmployees(position)" class="p-1.5 hover:bg-emerald-50 rounded-lg text-slate-400 hover:text-emerald-600 transition-all">👥</button>
-                      <button @click="openModal('duplicate', position)" class="p-1.5 hover:bg-purple-50 rounded-lg text-slate-400 hover:text-purple-600 transition-all">📋</button>
+                      <button @click="duplicatePosition(position)" class="p-1.5 hover:bg-purple-50 rounded-lg text-slate-400 hover:text-purple-600 transition-all">📋</button>
                       <button v-if="!position.archived_at" @click="archivePosition(position.id)" class="p-1.5 hover:bg-amber-50 rounded-lg text-slate-400 hover:text-amber-600 transition-all">📦</button>
                       <button v-else @click="reactivatePosition(position.id)" class="p-1.5 hover:bg-emerald-50 rounded-lg text-slate-400 hover:text-emerald-600 transition-all">↩️</button>
                     </div>
@@ -393,186 +392,225 @@
           </button>
         </div>
 
-        <!-- MODAL -->
+        <!-- ============================================ -->
+        <!-- CREATE/EDIT POSITION MODAL -->
+        <!-- ============================================ -->
         <div v-if="activeModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-          <div class="bg-white rounded-2xl border border-slate-200/60 w-full max-w-3xl overflow-hidden shadow-2xl">
+          <div class="bg-white rounded-2xl border border-slate-200/60 w-full max-w-2xl overflow-hidden shadow-2xl max-h-[90vh] flex flex-col">
             
-            <div class="p-6 border-b border-slate-100 flex items-center justify-between bg-gradient-to-r from-slate-50 to-transparent">
+            <!-- Modal Header -->
+            <div class="p-6 border-b border-slate-100 flex items-center justify-between bg-gradient-to-r from-slate-50 to-transparent shrink-0">
               <div>
                 <h3 class="text-sm font-bold text-slate-900">{{ modalDetails.title }}</h3>
                 <p class="text-xs text-slate-500 mt-0.5">{{ modalDetails.subtitle }}</p>
               </div>
               <button @click="closeModal" class="p-2 hover:bg-slate-100 rounded-xl text-slate-400 hover:text-slate-600 transition-all duration-200 hover:rotate-90 transform">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-                </svg>
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
               </button>
             </div>
 
-            <div class="p-6 max-h-[70vh] overflow-y-auto space-y-5">
-              <div v-if="activeModal === 'create' || activeModal === 'edit' || activeModal === 'duplicate'" class="space-y-5">
-                
-                <!-- Section: Position Information -->
-                <div>
-                  <h4 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3 flex items-center gap-2">
-                    <span class="w-1 h-4 bg-blue-500 rounded-full"></span>
-                    Position Information
-                  </h4>
-                  <div class="grid grid-cols-2 gap-4">
-                    <div>
-                      <label class="block text-xs font-semibold text-slate-600 mb-1.5">Position Code</label>
-                      <input v-model="form.code" type="text" placeholder="e.g., POS-SE-001" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200" />
-                    </div>
-                    <div>
-                      <label class="block text-xs font-semibold text-slate-600 mb-1.5">Position Name</label>
-                      <input v-model="form.name" type="text" placeholder="e.g., Senior Software Engineer" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200" />
-                    </div>
-                    <div>
-                      <label class="block text-xs font-semibold text-slate-600 mb-1.5">Department</label>
-                      <select v-model="form.department_id" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs text-slate-600 focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200 cursor-pointer">
-                        <option value="">Select Department</option>
-                        <option value="1">Engineering</option>
-                        <option value="2">Sales & Marketing</option>
-                        <option value="3">Human Resources</option>
-                      </select>
-                    </div>
-                    <div>
-                      <label class="block text-xs font-semibold text-slate-600 mb-1.5">Branch</label>
-                      <input v-model="form.branch" type="text" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200" />
-                    </div>
-                    <div>
-                      <label class="block text-xs font-semibold text-slate-600 mb-1.5">Business Unit</label>
-                      <input v-model="form.business_unit" type="text" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200" />
-                    </div>
+            <!-- Modal Body -->
+            <div class="flex-1 overflow-y-auto p-6 space-y-5">
+              
+              <!-- SECTION 1: Position Information -->
+              <div class="bg-slate-50/50 border border-slate-200 rounded-xl p-5">
+                <div class="flex items-center gap-2 mb-4">
+                  <div class="w-8 h-8 rounded-lg bg-blue-500/10 flex items-center justify-center">
+                    <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                  </div>
+                  <h4 class="text-sm font-bold text-slate-800">Position Information</h4>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">Position Code <span class="text-rose-500">*</span></label>
+                    <input v-model="form.code" type="text" placeholder="e.g., POS-SE-001" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">Position Name <span class="text-rose-500">*</span></label>
+                    <input v-model="form.name" type="text" placeholder="e.g., Senior Software Engineer" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">Department <span class="text-rose-500">*</span></label>
+                    <select v-model="form.department_id" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs text-slate-600 focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200 cursor-pointer">
+                      <option value="">Select Department</option>
+                      <option v-for="dept in departments" :key="dept.id" :value="dept.id">{{ dept.name }}</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">Status</label>
+                    <select v-model="form.status" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs text-slate-600 focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200 cursor-pointer">
+                      <option value="active">Active</option>
+                      <option value="inactive">Inactive</option>
+                      <option value="draft">Draft</option>
+                    </select>
                   </div>
                 </div>
-
-                <!-- Section: Hierarchy -->
-                <div class="border-t border-slate-100 pt-5">
-                  <h4 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3 flex items-center gap-2">
-                    <span class="w-1 h-4 bg-blue-500 rounded-full"></span>
-                    Reporting Hierarchy
-                  </h4>
-                  <div class="grid grid-cols-2 gap-4">
-                    <div>
-                      <label class="block text-xs font-semibold text-slate-600 mb-1.5">Reports To</label>
-                      <select v-model="form.reports_to_id" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs text-slate-600 focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200 cursor-pointer">
-                        <option :value="null">None (Top Level)</option>
-                        <option value="1">Director of Engineering</option>
-                        <option value="2">VP of Sales</option>
-                      </select>
-                    </div>
-                    <div>
-                      <label class="block text-xs font-semibold text-slate-600 mb-1.5">Management Level</label>
-                      <select v-model="form.management_level" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs text-slate-600 focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200 cursor-pointer">
-                        <option>Executive</option>
-                        <option>Senior Management</option>
-                        <option>Middle Management</option>
-                        <option>Supervisory</option>
-                        <option>Individual Contributor</option>
-                      </select>
-                    </div>
-                    <div>
-                      <label class="block text-xs font-semibold text-slate-600 mb-1.5">Organization Level</label>
-                      <input v-model="form.organization_level" type="number" placeholder="e.g., 3" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200" />
-                    </div>
-                  </div>
-                </div>
-
-                <!-- Section: Job Description -->
-                <div class="border-t border-slate-100 pt-5">
-                  <h4 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3 flex items-center gap-2">
-                    <span class="w-1 h-4 bg-blue-500 rounded-full"></span>
-                    Job Information
-                  </h4>
-                  <div class="space-y-4">
-                    <div>
-                      <label class="block text-xs font-semibold text-slate-600 mb-1.5">Job Description</label>
-                      <textarea v-model="form.description" rows="3" placeholder="Detailed job description and purpose..." class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200 resize-none"></textarea>
-                    </div>
-                    <div>
-                      <label class="block text-xs font-semibold text-slate-600 mb-1.5">Key Responsibilities</label>
-                      <textarea v-model="form.responsibilities" rows="3" placeholder="List key responsibilities and duties..." class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200 resize-none"></textarea>
-                    </div>
-                    <div>
-                      <label class="block text-xs font-semibold text-slate-600 mb-1.5">Qualifications</label>
-                      <textarea v-model="form.qualifications" rows="2" placeholder="Required education, experience, and certifications..." class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200 resize-none"></textarea>
-                    </div>
-                    <div>
-                      <label class="block text-xs font-semibold text-slate-600 mb-1.5">Required Skills (comma separated)</label>
-                      <input v-model="form.required_skills" type="text" placeholder="e.g., Python, AWS, Leadership, Agile" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200" />
-                    </div>
-                  </div>
-                </div>
-
-                <!-- Section: Compensation -->
-                <div class="border-t border-slate-100 pt-5">
-                  <h4 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3 flex items-center gap-2">
-                    <span class="w-1 h-4 bg-blue-500 rounded-full"></span>
-                    Compensation
-                  </h4>
-                  <div class="grid grid-cols-3 gap-4">
-                    <div>
-                      <label class="block text-xs font-semibold text-slate-600 mb-1.5">Salary Grade</label>
-                      <input v-model="form.salary_grade" type="text" placeholder="e.g., SG-05" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200" />
-                    </div>
-                    <div>
-                      <label class="block text-xs font-semibold text-slate-600 mb-1.5">Pay Scale Range</label>
-                      <input v-model="form.pay_scale" type="text" placeholder="e.g., $60k - $85k" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200" />
-                    </div>
-                    <div>
-                      <label class="block text-xs font-semibold text-slate-600 mb-1.5">Overtime Eligibility</label>
-                      <select v-model="form.overtime_eligible" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs text-slate-600 focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200 cursor-pointer">
-                        <option :value="true">Yes</option>
-                        <option :value="false">No</option>
-                      </select>
-                    </div>
-                  </div>
-                </div>
-
-                <!-- Section: Workforce Planning -->
-                <div class="border-t border-slate-100 pt-5">
-                  <h4 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3 flex items-center gap-2">
-                    <span class="w-1 h-4 bg-blue-500 rounded-full"></span>
-                    Workforce Planning
-                  </h4>
-                  <div class="grid grid-cols-2 gap-4">
-                    <div>
-                      <label class="block text-xs font-semibold text-slate-600 mb-1.5">Approved Headcount</label>
-                      <input v-model="form.approved_headcount" type="number" placeholder="0" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200" />
-                    </div>
-                  </div>
-                </div>
-
-                <!-- Section: Requirements -->
-                <div class="border-t border-slate-100 pt-5">
-                  <h4 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3 flex items-center gap-2">
-                    <span class="w-1 h-4 bg-blue-500 rounded-full"></span>
-                    Position Requirements
-                  </h4>
-                  <div class="grid grid-cols-2 gap-4">
-                    <div>
-                      <label class="block text-xs font-semibold text-slate-600 mb-1.5">Required Training</label>
-                      <input v-model="form.required_training" type="text" placeholder="e.g., Safety, Compliance" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200" />
-                    </div>
-                    <div>
-                      <label class="block text-xs font-semibold text-slate-600 mb-1.5">Required Certifications</label>
-                      <input v-model="form.required_certifications" type="text" placeholder="e.g., PMP, AWS, Six Sigma" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200" />
-                    </div>
-                    <div>
-                      <label class="block text-xs font-semibold text-slate-600 mb-1.5">Required Equipment</label>
-                      <input v-model="form.required_equipment" type="text" placeholder="e.g., Laptop, Phone, Vehicle" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200" />
-                    </div>
-                  </div>
-                </div>
-
               </div>
+
+              <!-- SECTION 2: Reporting Hierarchy -->
+              <div class="bg-slate-50/50 border border-slate-200 rounded-xl p-5">
+                <div class="flex items-center gap-2 mb-4">
+                  <div class="w-8 h-8 rounded-lg bg-purple-500/10 flex items-center justify-center">
+                    <svg class="w-4 h-4 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/></svg>
+                  </div>
+                  <h4 class="text-sm font-bold text-slate-800">Reporting Hierarchy</h4>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">Reports To</label>
+                    <select v-model="form.reports_to_id" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs text-slate-600 focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200 cursor-pointer">
+                      <option :value="null">None (Top Level)</option>
+                      <option v-for="pos in allPositions" :key="pos.id" :value="pos.id">{{ pos.name }} ({{ pos.code }})</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">Management Level</label>
+                    <select v-model="form.management_level" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs text-slate-600 focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200 cursor-pointer">
+                      <option>Executive</option>
+                      <option>Senior Management</option>
+                      <option>Middle Management</option>
+                      <option>Supervisory</option>
+                      <option>Individual Contributor</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <!-- SECTION 3: Job Information -->
+              <div class="bg-slate-50/50 border border-slate-200 rounded-xl p-5">
+                <div class="flex items-center gap-2 mb-4">
+                  <div class="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center">
+                    <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                  </div>
+                  <h4 class="text-sm font-bold text-slate-800">Job Information</h4>
+                </div>
+                <div class="space-y-4">
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">Job Description</label>
+                    <textarea v-model="form.description" rows="2" placeholder="Brief overview of the position and its purpose..." class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200 resize-none"></textarea>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">Key Responsibilities</label>
+                    <textarea v-model="form.responsibilities" rows="3" placeholder="• List primary duties and tasks&#10;• Include day-to-day activities&#10;• Specify expected outcomes..." class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200 resize-none"></textarea>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">Qualifications</label>
+                    <textarea v-model="form.qualifications" rows="2" placeholder="• Education requirements&#10;• Years of experience&#10;• Specific certifications..." class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200 resize-none"></textarea>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">Required Skills</label>
+                    <input v-model="form.required_skills" type="text" placeholder="e.g., Python, AWS, Leadership, Agile, Docker" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200" />
+                    <p class="text-[10px] text-slate-400 mt-1">Separate skills with commas</p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- SECTION 4: Compensation -->
+              <div class="bg-slate-50/50 border border-slate-200 rounded-xl p-5">
+                <div class="flex items-center gap-2 mb-4">
+                  <div class="w-8 h-8 rounded-lg bg-amber-500/10 flex items-center justify-center">
+                    <svg class="w-4 h-4 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                  </div>
+                  <h4 class="text-sm font-bold text-slate-800">Compensation</h4>
+                </div>
+                <div class="space-y-4">
+                  <!-- Salary Grade -->
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">Salary Grade</label>
+                    <select v-model="form.salary_grade" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs text-slate-600 focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200 cursor-pointer">
+                      <option value="">Select Grade</option>
+                      <option value="SG-01">SG-01 (Entry Level)</option>
+                      <option value="SG-02">SG-02</option>
+                      <option value="SG-03">SG-03</option>
+                      <option value="SG-04">SG-04</option>
+                      <option value="SG-05">SG-05 (Mid Level)</option>
+                      <option value="SG-06">SG-06</option>
+                      <option value="SG-07">SG-07</option>
+                      <option value="SG-08">SG-08 (Senior)</option>
+                      <option value="SG-09">SG-09 (Executive)</option>
+                    </select>
+                  </div>
+                  <!-- Salary Range - Editable Amounts -->
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">Salary Range</label>
+                    <div class="grid grid-cols-2 gap-4">
+                      <div>
+                        <label class="block text-[10px] text-slate-500 mb-1">Minimum Salary</label>
+                        <div class="relative">
+                          <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400 text-xs">₱</span>
+                          <input v-model.number="form.salary_min" type="number" min="0" step="1000" placeholder="e.g., 50000" class="w-full pl-8 pr-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200" />
+                        </div>
+                      </div>
+                      <div>
+                        <label class="block text-[10px] text-slate-500 mb-1">Maximum Salary</label>
+                        <div class="relative">
+                          <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400 text-xs">₱</span>
+                          <input v-model.number="form.salary_max" type="number" min="0" step="1000" placeholder="e.g., 120000" class="w-full pl-8 pr-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200" />
+                        </div>
+                      </div>
+                    </div>
+                    <p class="text-[10px] text-slate-400 mt-1">Set the salary range for this position</p>
+                  </div>
+                  <!-- Overtime Eligibility -->
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">Overtime Eligibility</label>
+                    <div class="flex items-center gap-4 mt-2">
+                      <label class="flex items-center gap-2 cursor-pointer">
+                        <input type="radio" v-model="form.overtime_eligible" :value="true" class="w-4 h-4 text-blue-600 focus:ring-blue-500" />
+                        <span class="text-xs text-slate-700">Eligible</span>
+                      </label>
+                      <label class="flex items-center gap-2 cursor-pointer">
+                        <input type="radio" v-model="form.overtime_eligible" :value="false" class="w-4 h-4 text-blue-600 focus:ring-blue-500" />
+                        <span class="text-xs text-slate-700">Not Eligible</span>
+                      </label>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- SECTION 5: Workforce Planning -->
+              <div class="bg-slate-50/50 border border-slate-200 rounded-xl p-5">
+                <div class="flex items-center gap-2 mb-4">
+                  <div class="w-8 h-8 rounded-lg bg-indigo-500/10 flex items-center justify-center">
+                    <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+                  </div>
+                  <h4 class="text-sm font-bold text-slate-800">Workforce Planning</h4>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1.5">Approved Headcount</label>
+                  <input v-model="form.approved_headcount" type="number" min="0" placeholder="Number of approved positions" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200" />
+                  <p class="text-[10px] text-slate-400 mt-1">Total number of employees allowed for this position</p>
+                </div>
+              </div>
+
+              <!-- SECTION 6: Position Requirements -->
+              <div class="bg-slate-50/50 border border-slate-200 rounded-xl p-5">
+                <div class="flex items-center gap-2 mb-4">
+                  <div class="w-8 h-8 rounded-lg bg-rose-500/10 flex items-center justify-center">
+                    <svg class="w-4 h-4 text-rose-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+                  </div>
+                  <h4 class="text-sm font-bold text-slate-800">Position Requirements</h4>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">Required Training</label>
+                    <input v-model="form.required_training" type="text" placeholder="e.g., Safety, Compliance, Leadership" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200" />
+                    <p class="text-[10px] text-slate-400 mt-1">Separate with commas</p>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">Required Certifications</label>
+                    <input v-model="form.required_certifications" type="text" placeholder="e.g., PMP, AWS, Six Sigma, CPA" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200" />
+                    <p class="text-[10px] text-slate-400 mt-1">Separate with commas</p>
+                  </div>
+                </div>
+              </div>
+
             </div>
 
             <!-- Modal Footer -->
-            <div class="p-4 border-t border-slate-100 bg-gradient-to-r from-slate-50 to-transparent flex items-center justify-between">
+            <div class="p-4 border-t border-slate-100 bg-gradient-to-r from-slate-50 to-transparent flex items-center justify-between shrink-0">
               <div v-if="activeModal === 'edit'" class="flex items-center gap-2">
-                <button @click="deletePosition" class="px-3 py-2 bg-white border border-rose-200 hover:bg-rose-50 text-rose-600 rounded-xl text-xs font-semibold transition-all duration-200 shadow-sm hover:shadow-md">
+                <button @click="deletePosition" class="px-4 py-2.5 bg-white border border-rose-200 hover:bg-rose-50 text-rose-600 rounded-xl text-sm font-semibold transition-all duration-200 shadow-sm hover:shadow-md">
                   🗑️ Delete Position
                 </button>
               </div>
@@ -581,10 +619,19 @@
                   Cancel
                 </button>
                 <button 
-                  @click="submitForm"
-                  class="px-5 py-2.5 bg-gradient-to-r from-slate-800 to-slate-900 hover:from-slate-700 hover:to-slate-800 text-white rounded-xl text-sm font-bold transition-all duration-200 shadow-lg hover:shadow-xl hover:shadow-slate-500/25 hover:-translate-y-0.5"
+                  @click="submitForm(false)"
+                  :disabled="saving"
+                  class="px-5 py-2.5 bg-gradient-to-r from-slate-800 to-slate-900 hover:from-slate-700 hover:to-slate-800 text-white rounded-xl text-sm font-bold transition-all duration-200 shadow-lg hover:shadow-xl hover:shadow-slate-500/25 hover:-translate-y-0.5 disabled:opacity-50 disabled:hover:translate-y-0"
                 >
-                  {{ activeModal === 'edit' ? 'Update Position' : activeModal === 'duplicate' ? 'Duplicate Position' : 'Create Position' }}
+                  {{ saving ? 'Saving...' : (activeModal === 'edit' ? 'Update Position' : 'Save') }}
+                </button>
+                <button 
+                  v-if="activeModal === 'create'"
+                  @click="submitForm(true)"
+                  :disabled="saving"
+                  class="px-5 py-2.5 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-500 hover:to-blue-600 text-white rounded-xl text-sm font-bold transition-all duration-200 shadow-lg hover:shadow-xl hover:shadow-blue-500/25 hover:-translate-y-0.5 disabled:opacity-50 disabled:hover:translate-y-0"
+                >
+                  {{ saving ? 'Saving...' : 'Save & Create Another' }}
                 </button>
               </div>
             </div>
@@ -597,310 +644,205 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue';
+import { ref, computed, reactive, watch, onMounted } from 'vue';
+import { router, usePage } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+
+const props = defineProps({
+    positionsData: { type: Object, default: () => ({ data: [] }) },
+    filters: { type: Object, default: () => ({}) },
+    filterOptions: { type: Object, default: () => ({ departments: [], managementLevels: [] }) },
+    metrics: { type: Object, default: () => ({ active: 0, totalApproved: 0, totalFilled: 0, totalVacant: 0, archived: 0 }) },
+    departments: { type: Array, default: () => [] },
+    allPositions: { type: Array, default: () => [] },
+});
 
 // State
 const showArchived = ref(false);
 const activeModal = ref(null);
-const selectedPosition = ref(null);
+const saving = ref(false);
 
-const filters = ref({
-  search: '',
-  department: '',
-  managementLevel: ''
+// Positions from server
+const positions = ref([]);
+
+// Filters
+const filters = reactive({
+    search: props.filters?.search || '',
+    department: props.filters?.department || '',
+    managementLevel: props.filters?.managementLevel || '',
 });
 
-// Sample Data
-const positions = ref([
-  {
-    id: 1,
-    code: 'POS-SE-001',
-    name: 'Senior Software Engineer',
-    description: 'Design, develop, and maintain complex software systems and applications.',
-    department_id: 1,
-    department_name: 'Engineering',
-    branch: 'HQ',
-    business_unit: 'Core Systems',
-    reports_to_id: 4,
-    reports_to_name: 'Director of Engineering',
-    supervises_count: 3,
-    management_level: 'Individual Contributor',
-    organization_level: 3,
-    responsibilities: 'Lead technical design, mentor junior developers, code review, system architecture.',
-    qualifications: 'BS/MS in Computer Science, 5+ years experience in software development.',
-    required_skills: 'Python, JavaScript, AWS, System Design, Agile, Docker, Kubernetes',
-    salary_grade: 'SG-06',
-    pay_scale: '$85,000 - $120,000',
-    overtime_eligible: false,
-    approved_headcount: 5,
-    filled_positions: 4,
-    vacant_positions: 1,
-    required_training: 'Security Awareness, Agile Methodology',
-    required_certifications: 'AWS Solutions Architect',
-    required_equipment: 'MacBook Pro, Monitor, Headset',
-    archived_at: null
-  },
-  {
-    id: 2,
-    code: 'POS-PM-002',
-    name: 'Product Manager',
-    description: 'Drive product vision, strategy, and execution across cross-functional teams.',
-    department_id: 1,
-    department_name: 'Engineering',
-    branch: 'HQ',
-    business_unit: 'Core Systems',
-    reports_to_id: 4,
-    reports_to_name: 'Director of Engineering',
-    supervises_count: 2,
-    management_level: 'Middle Management',
-    organization_level: 4,
-    responsibilities: 'Product roadmap, stakeholder management, user research, sprint planning.',
-    qualifications: 'MBA preferred, 3+ years product management experience.',
-    required_skills: 'Product Strategy, Data Analysis, UX Research, JIRA, SQL',
-    salary_grade: 'SG-07',
-    pay_scale: '$95,000 - $135,000',
-    overtime_eligible: false,
-    approved_headcount: 3,
-    filled_positions: 2,
-    vacant_positions: 1,
-    required_training: 'Product Leadership, Design Thinking',
-    required_certifications: 'PMP, Scrum Master',
-    required_equipment: 'MacBook Pro, iPad',
-    archived_at: null
-  },
-  {
-    id: 3,
-    code: 'POS-MGR-003',
-    name: 'Sales Manager',
-    description: 'Lead and develop the sales team to achieve revenue targets.',
-    department_id: 2,
-    department_name: 'Sales & Marketing',
-    branch: 'Asia',
-    business_unit: 'Commercial',
-    reports_to_id: 5,
-    reports_to_name: 'VP of Sales',
-    supervises_count: 8,
-    management_level: 'Middle Management',
-    organization_level: 4,
-    responsibilities: 'Sales strategy, team management, pipeline oversight, client relationships.',
-    qualifications: 'Bachelors degree, 5+ years B2B sales experience.',
-    required_skills: 'Salesforce, Negotiation, CRM, Team Leadership, Pipeline Management',
-    salary_grade: 'SG-07',
-    pay_scale: '$90,000 - $130,000',
-    overtime_eligible: true,
-    approved_headcount: 1,
-    filled_positions: 1,
-    vacant_positions: 0,
-    required_training: 'Sales Leadership, Compliance',
-    required_certifications: 'Certified Sales Professional',
-    required_equipment: 'Laptop, Phone, Company Car',
-    archived_at: null
-  },
-  {
-    id: 4,
-    code: 'POS-DIR-004',
-    name: 'Director of Engineering',
-    description: 'Provide technical leadership and strategic direction for engineering organization.',
-    department_id: 1,
-    department_name: 'Engineering',
-    branch: 'HQ',
-    business_unit: 'Core Systems',
-    reports_to_id: null,
-    reports_to_name: null,
-    supervises_count: 15,
-    management_level: 'Senior Management',
-    organization_level: 2,
-    responsibilities: 'Engineering strategy, budget management, hiring, technical vision.',
-    qualifications: 'MS/PhD in CS, 10+ years engineering leadership.',
-    required_skills: 'Technical Leadership, Strategic Planning, Budgeting, Architecture',
-    salary_grade: 'SG-09',
-    pay_scale: '$150,000 - $200,000',
-    overtime_eligible: false,
-    approved_headcount: 1,
-    filled_positions: 1,
-    vacant_positions: 0,
-    required_training: 'Executive Leadership',
-    required_certifications: 'CTO Program Certificate',
-    required_equipment: 'MacBook Pro, Executive Office Setup',
-    archived_at: null
-  },
-  {
-    id: 5,
-    code: 'POS-LEG-005',
-    name: 'Legacy System Specialist',
-    description: 'Maintain and support legacy enterprise systems.',
-    department_id: 1,
-    department_name: 'Engineering',
-    branch: 'HQ',
-    business_unit: 'Core Systems',
-    reports_to_id: 1,
-    reports_to_name: 'Senior Software Engineer',
-    supervises_count: 0,
-    management_level: 'Individual Contributor',
-    organization_level: 5,
-    responsibilities: 'Legacy system maintenance, bug fixes, documentation.',
-    qualifications: 'BS in CS, 2+ years COBOL/Mainframe experience.',
-    required_skills: 'COBOL, JCL, DB2, Mainframe',
-    salary_grade: 'SG-04',
-    pay_scale: '$55,000 - $75,000',
-    overtime_eligible: true,
-    approved_headcount: 2,
-    filled_positions: 0,
-    vacant_positions: 2,
-    required_training: 'Mainframe Security',
-    required_certifications: 'IBM Mainframe Certification',
-    required_equipment: 'Desktop, Terminal Emulator',
-    archived_at: '2025-12-01T00:00:00.000Z'
-  }
-]);
-
-// Form State
-const form = ref({
-  id: null,
-  code: '',
-  name: '',
-  description: '',
-  department_id: '',
-  branch: 'HQ',
-  business_unit: '',
-  reports_to_id: null,
-  management_level: 'Individual Contributor',
-  organization_level: 3,
-  responsibilities: '',
-  qualifications: '',
-  required_skills: '',
-  salary_grade: '',
-  pay_scale: '',
-  overtime_eligible: false,
-  approved_headcount: 1,
-  required_training: '',
-  required_certifications: '',
-  required_equipment: ''
+// Form
+const form = reactive({
+    id: null, code: '', name: '', description: '', department_id: '',
+    branch: 'HQ', business_unit: '', reports_to_id: null,
+    management_level: 'Individual Contributor', organization_level: 3,
+    responsibilities: '', qualifications: '', required_skills: '',
+    salary_grade: '', salary_min: null, salary_max: null, overtime_eligible: false,
+    approved_headcount: 1, required_training: '', required_certifications: '',
+    required_equipment: '', status: 'active'
 });
 
 // Computed
-const archivedCount = computed(() => positions.value.filter(p => p.archived_at).length);
+const archivedCount = computed(() => props.metrics?.archived || 0);
 
-const generalMetrics = computed(() => {
-  const active = positions.value.filter(p => !p.archived_at);
-  const totalApproved = active.reduce((acc, curr) => acc + curr.approved_headcount, 0);
-  const totalFilled = active.reduce((acc, curr) => acc + curr.filled_positions, 0);
-  const totalVacant = active.reduce((acc, curr) => acc + curr.vacant_positions, 0);
+const generalMetrics = computed(() => [
+    { label: 'Active Positions', value: props.metrics?.active || 0, icon: '💼', subtext: 'Defined job titles' },
+    { label: 'Total Headcount', value: props.metrics?.totalApproved || 0, icon: '👥', subtext: 'Approved positions' },
+    { label: 'Filled Positions', value: props.metrics?.totalFilled || 0, icon: '✅', subtext: `${props.metrics?.totalApproved ? Math.round((props.metrics.totalFilled/props.metrics.totalApproved)*100) : 0}% fulfillment` },
+    { label: 'Vacant Positions', value: props.metrics?.totalVacant || 0, icon: '🎯', subtext: 'Open for recruitment' },
+]);
 
-  return [
-    { label: 'Active Positions', value: active.length, icon: '💼', subtext: 'Defined job titles' },
-    { label: 'Total Headcount', value: totalApproved, icon: '👥', subtext: 'Approved positions' },
-    { label: 'Filled Positions', value: totalFilled, icon: '✅', subtext: `${Math.round((totalFilled/totalApproved)*100)}% fulfillment` },
-    { label: 'Vacant Positions', value: totalVacant, icon: '🎯', subtext: 'Open for recruitment' }
-  ];
+const modalDetails = computed(() => ({
+    create: { title: 'Create New Position', subtitle: 'Define a new job position within the company.' },
+    edit: { title: 'Edit Position', subtitle: 'Modify position details and requirements' },
+    duplicate: { title: 'Duplicate Position', subtitle: 'Create a copy of an existing position' },
+}[activeModal.value] || { title: '', subtitle: '' }));
+
+// Initialize positions from props
+onMounted(() => {
+    if (props.positionsData?.data) {
+        positions.value = props.positionsData.data;
+    }
 });
 
-const filteredPositions = computed(() => {
-  return positions.value.filter(p => {
-    const matchesArchived = showArchived.value ? !!p.archived_at : !p.archived_at;
-    const matchesSearch = !filters.value.search || 
-      p.name.toLowerCase().includes(filters.value.search.toLowerCase()) || 
-      p.code.toLowerCase().includes(filters.value.search.toLowerCase());
-    const matchesDept = !filters.value.department || p.department_name === filters.value.department;
-    const matchesLevel = !filters.value.managementLevel || p.management_level === filters.value.managementLevel;
-    return matchesArchived && matchesSearch && matchesDept && matchesLevel;
-  });
-});
+// Watch for prop changes
+watch(() => props.positionsData, (newVal) => {
+    if (newVal?.data) positions.value = newVal.data;
+}, { deep: true });
 
-const modalDetails = computed(() => {
-  switch (activeModal.value) {
-    case 'create': return { title: 'Create New Position', subtitle: 'Define a new job title and its parameters' };
-    case 'edit': return { title: 'Edit Position', subtitle: 'Modify position details and requirements' };
-    case 'duplicate': return { title: 'Duplicate Position', subtitle: 'Create a copy of an existing position' };
-    default: return { title: '', subtitle: '' };
-  }
-});
+// Format currency
+const formatCurrency = (val) => {
+    if (val === null || val === undefined || val === '') return '—';
+    return '₱' + Number(val).toLocaleString('en-PH');
+};
 
-// Functions
+// Debounced search
+let searchTimeout;
+const debouncedSearch = () => {
+    clearTimeout(searchTimeout);
+    searchTimeout = setTimeout(() => loadPositions(), 300);
+};
+
+// Load positions
+const loadPositions = () => {
+    router.get(route('hrm.workforce.positions.index'), {
+        search: filters.search,
+        department: filters.department,
+        managementLevel: filters.managementLevel,
+        status: showArchived.value ? 'archived' : 'active',
+    }, { preserveState: true, replace: true });
+};
+
+// Watch filters
+watch([() => filters.department, () => filters.managementLevel], () => loadPositions());
+
+// CRUD Functions
 const openModal = (type, data = null) => {
-  activeModal.value = type;
-  if ((type === 'edit' || type === 'duplicate') && data) {
-    selectedPosition.value = data;
-    form.value = { ...data };
-    if (type === 'duplicate') {
-      form.value.id = null;
-      form.value.code = '';
-      form.value.name = `${data.name} (Copy)`;
+    activeModal.value = type;
+    if (data) {
+        Object.assign(form, {
+            id: data.id, code: data.code, name: data.name, description: data.description || '',
+            department_id: data.department_id || '', branch: data.branch || 'HQ',
+            business_unit: data.business_unit || '', reports_to_id: data.reports_to_id || null,
+            management_level: data.management_level || 'Individual Contributor',
+            organization_level: data.organization_level || 3,
+            responsibilities: data.responsibilities || '', qualifications: data.qualifications || '',
+            required_skills: data.required_skills || '', salary_grade: data.salary_grade || '',
+            salary_min: data.salary_min || null, salary_max: data.salary_max || null,
+            overtime_eligible: data.overtime_eligible || false,
+            approved_headcount: data.approved_headcount || 1,
+            required_training: data.required_training || '', required_certifications: data.required_certifications || '',
+            required_equipment: data.required_equipment || '', status: data.status || 'active'
+        });
+    } else {
+        Object.assign(form, {
+            id: null, code: '', name: '', description: '', department_id: '',
+            branch: 'HQ', business_unit: '', reports_to_id: null,
+            management_level: 'Individual Contributor', organization_level: 3,
+            responsibilities: '', qualifications: '', required_skills: '',
+            salary_grade: '', salary_min: null, salary_max: null, overtime_eligible: false,
+            approved_headcount: 1, required_training: '', required_certifications: '',
+            required_equipment: '', status: 'active'
+        });
     }
-  } else if (type === 'create') {
-    form.value = {
-      id: null, code: '', name: '', description: '', department_id: '',
-      branch: 'HQ', business_unit: '', reports_to_id: null,
-      management_level: 'Individual Contributor', organization_level: 3,
-      responsibilities: '', qualifications: '', required_skills: '',
-      salary_grade: '', pay_scale: '', overtime_eligible: false,
-      approved_headcount: 1, required_training: '', required_certifications: '',
-      required_equipment: ''
-    };
-  }
 };
 
-const closeModal = () => {
-  activeModal.value = null;
-  selectedPosition.value = null;
+const closeModal = () => { activeModal.value = null; };
+
+const submitForm = async (createAnother = false) => {
+    saving.value = true;
+    try {
+        if (activeModal.value === 'edit') {
+            await router.put(route('hrm.workforce.positions.update', { position: form.id }), form, {
+                onSuccess: () => { if (!createAnother) closeModal(); else { resetForm(); } },
+                onFinish: () => { saving.value = false; }
+            });
+        } else {
+            await router.post(route('hrm.workforce.positions.store'), form, {
+                onSuccess: () => { if (!createAnother) closeModal(); else { resetForm(); } },
+                onFinish: () => { saving.value = false; }
+            });
+        }
+    } catch (e) {
+        saving.value = false;
+    }
 };
 
-const submitForm = () => {
-  if (activeModal.value === 'create' || activeModal.value === 'duplicate') {
-    const newId = positions.value.length + 1;
-    positions.value.push({
-      ...form.value,
-      id: newId,
-      department_name: 'Engineering',
-      reports_to_name: 'Director of Engineering',
-      supervises_count: 0,
-      filled_positions: 0,
-      vacant_positions: form.value.approved_headcount,
-      archived_at: null
+const resetForm = () => {
+    Object.assign(form, {
+        id: null, code: '', name: '', description: '', department_id: '',
+        branch: 'HQ', business_unit: '', reports_to_id: null,
+        management_level: 'Individual Contributor', organization_level: 3,
+        responsibilities: '', qualifications: '', required_skills: '',
+        salary_grade: '', salary_min: null, salary_max: null, overtime_eligible: false,
+        approved_headcount: 1, required_training: '', required_certifications: '',
+        required_equipment: '', status: 'active'
     });
-  } else if (activeModal.value === 'edit') {
-    const idx = positions.value.findIndex(p => p.id === form.value.id);
-    if (idx !== -1) {
-      positions.value[idx] = { 
-        ...positions.value[idx],
-        ...form.value,
-        vacant_positions: form.value.approved_headcount - positions.value[idx].filled_positions
-      };
+};
+
+const deletePosition = async () => {
+    if (confirm('Are you sure you want to delete this position?')) {
+        await router.delete(route('hrm.workforce.positions.destroy', { position: form.id }), {
+            onSuccess: () => closeModal()
+        });
     }
-  }
-  closeModal();
 };
 
-const deletePosition = () => {
-  if (confirm('Are you sure you want to delete this position?')) {
-    const idx = positions.value.findIndex(p => p.id === form.value.id);
-    if (idx !== -1) positions.value.splice(idx, 1);
-    closeModal();
-  }
+const archivePosition = async (id) => {
+    await router.post(route('hrm.workforce.positions.archive', { position: id }));
 };
 
-const archivePosition = (id) => {
-  const idx = positions.value.findIndex(p => p.id === id);
-  if (idx !== -1) positions.value[idx].archived_at = new Date().toISOString();
+const reactivatePosition = async (id) => {
+    await router.post(route('hrm.workforce.positions.reactivate', { position: id }));
 };
 
-const reactivatePosition = (id) => {
-  const idx = positions.value.findIndex(p => p.id === id);
-  if (idx !== -1) positions.value[idx].archived_at = null;
+const duplicatePosition = async (position) => {
+    if (!position) {
+        alert('Select a position to duplicate from the list.');
+        return;
+    }
+    await router.post(route('hrm.workforce.positions.duplicate', { position: position.id }));
 };
 
-const viewEmployees = (position) => {
-  alert(`Viewing ${position.filled_positions} employees assigned to ${position.name}`);
+const viewEmployees = async (position) => {
+    try {
+        const res = await fetch(route('hrm.workforce.positions.employees', { position: position.id }));
+        const data = await res.json();
+        alert(`${position.name}: ${data.employees?.total || 0} employees assigned`);
+    } catch (e) {
+        console.error('Failed to load employees:', e);
+        alert('Failed to load employees. Please try again.');
+    }
 };
 
 const generateReport = (type) => {
-  const reportNames = {
-    employees: 'Employees Assigned Report',
-    vacancy: 'Vacancy Analysis Report',
-    history: 'Position History Log'
-  };
-  alert(`Generating ${reportNames[type]}...`);
+    const reportNames = {
+        employees: 'Employees Assigned Report',
+        vacancy: 'Vacancy Analysis Report',
+        history: 'Position History Log'
+    };
+    alert(`Generating ${reportNames[type]}...`);
 };
 </script>
 

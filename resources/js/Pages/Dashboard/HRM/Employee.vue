@@ -1,8 +1,6 @@
 <template>
   <AuthenticatedLayout>
     <div class="flex min-h-screen bg-gradient-to-br from-slate-100 via-slate-50 to-blue-50">
-      
-      <Hrsidebar />
 
       <div class="flex-1 p-8 text-slate-900 font-sans min-w-0 relative">
         
