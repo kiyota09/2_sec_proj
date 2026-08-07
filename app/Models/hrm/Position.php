@@ -5,6 +5,7 @@ namespace App\Models\hrm;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use App\Models\User;
 
 class Position extends Model
 {
@@ -15,18 +16,15 @@ class Position extends Model
         'name',
         'description',
         'department_id',
-        'branch',
-        'business_unit',
         'reports_to_id',
         'management_level',
         'organization_level',
         'responsibilities',
         'qualifications',
         'required_skills',
-        'salary_grade',
         'salary_min',
         'salary_max',
-        'overtime_eligible',
+        'overtime_eligible', 
         'approved_headcount',
         'filled_positions',
         'vacant_positions',
@@ -34,6 +32,7 @@ class Position extends Model
         'required_certifications',
         'required_equipment',
         'status',
+        'rank',
         'created_by',
         'updated_by',
         'archived_at',
@@ -47,6 +46,7 @@ class Position extends Model
         'approved_headcount' => 'integer',
         'filled_positions' => 'integer',
         'vacant_positions' => 'integer',
+        'rank' => 'integer',
     ];
 
     // Relationships
@@ -101,6 +101,11 @@ class Position extends Model
         return $query->where('status', $status);
     }
 
+    public function scopeByRank($query, $rank)
+    {
+        return $query->where('rank', $rank);
+    }
+
     // Helper Methods
     public function archive(): void
     {
@@ -125,6 +130,23 @@ class Position extends Model
     public function getSupervisesCountAttribute()
     {
         return $this->subordinates()->count();
+    }
+
+    public function getRankLabelAttribute()
+    {
+        $labels = [
+            1 => 'Highest Priority',
+            2 => 'Very High',
+            3 => 'High',
+            4 => 'High-Medium',
+            5 => 'Medium',
+            6 => 'Medium-Low',
+            7 => 'Low',
+            8 => 'Very Low',
+            9 => 'Minimal',
+            10 => 'Lowest Priority'
+        ];
+        return $labels[$this->rank] ?? null;
     }
 
     public function updateVacantPositions(): void

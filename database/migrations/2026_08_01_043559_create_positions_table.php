@@ -1,5 +1,5 @@
 <?php
-// database/migrations/2026_01_01_000005_create_positions_table.php
+// database/migrations/2026_08_01_000001_create_positions_table.php
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
@@ -14,26 +14,24 @@ return new class extends Migration
             $table->string('code')->unique();
             $table->string('name');
             $table->text('description')->nullable();
-            $table->foreignId('department_id')->nullable()->constrained()->nullOnDelete();
-            $table->string('branch')->default('HQ');
-            $table->string('business_unit')->nullable();
+            $table->foreignId('department_id')->nullable()->constrained('departments')->nullOnDelete();
             $table->foreignId('reports_to_id')->nullable()->constrained('positions')->nullOnDelete();
             $table->string('management_level')->default('Individual Contributor');
             $table->integer('organization_level')->default(3);
             $table->text('responsibilities')->nullable();
             $table->text('qualifications')->nullable();
             $table->text('required_skills')->nullable();
-            $table->string('salary_grade')->nullable();
             $table->decimal('salary_min', 12, 2)->nullable();
             $table->decimal('salary_max', 12, 2)->nullable();
             $table->boolean('overtime_eligible')->default(false);
-            $table->integer('approved_headcount')->default(0);
+            $table->integer('approved_headcount')->default(1);
             $table->integer('filled_positions')->default(0);
             $table->integer('vacant_positions')->default(0);
             $table->text('required_training')->nullable();
             $table->text('required_certifications')->nullable();
             $table->text('required_equipment')->nullable();
             $table->string('status')->default('active');
+            $table->integer('rank')->nullable()->comment('Position priority rank 1-10');
             $table->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();
             $table->foreignId('updated_by')->nullable()->constrained('users')->nullOnDelete();
             $table->timestamp('archived_at')->nullable();

@@ -5,25 +5,21 @@ namespace App\Models\hrm;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use App\Models\User;
 
 class Department extends Model
 {
     use SoftDeletes;
 
+    protected $table = 'departments';
+
     protected $fillable = [
-        'code', 
+        'code',
         'name',
         'description',
-        'parent_id',
-        'company',
-        'branch',
-        'business_unit',
-        'cost_center',
-        'head_name',
-        'assistant_head_name',
+        'head_id',
         'employee_count',
         'open_positions',
-        'budget',
         'active_projects',
         'status',
         'created_by',
@@ -32,7 +28,6 @@ class Department extends Model
     ];
 
     protected $casts = [
-        'budget' => 'decimal:2',
         'employee_count' => 'integer',
         'open_positions' => 'integer',
         'active_projects' => 'integer',
@@ -40,24 +35,9 @@ class Department extends Model
     ];
 
     // Relationships
-    public function parent()
+    public function head()
     {
-        return $this->belongsTo(Department::class, 'parent_id');
-    }
-
-    public function children()
-    {
-        return $this->hasMany(Department::class, 'parent_id');
-    }
-
-    public function positions()
-    {
-        return $this->hasMany(Position::class);
-    }
-
-    public function employees()
-    {
-        return $this->hasMany(Employee::class);
+        return $this->belongsTo(Position::class, 'head_id');
     }
 
     public function creator()
@@ -68,6 +48,16 @@ class Department extends Model
     public function updater()
     {
         return $this->belongsTo(User::class, 'updated_by');
+    }
+
+    public function employees()
+    {
+        return $this->hasMany(Employee::class);
+    }
+
+    public function positions()
+    {
+        return $this->hasMany(Position::class);
     }
 
     // Scopes
@@ -81,16 +71,6 @@ class Department extends Model
         return $query->whereNotNull('archived_at');
     }
 
-    public function scopeByBranch($query, $branch)
-    {
-        return $query->where('branch', $branch);
-    }
-
-    public function scopeByBusinessUnit($query, $unit)
-    {
-        return $query->where('business_unit', $unit);
-    }
-
     // Helper Methods
     public function archive(): void
     {
@@ -100,20 +80,5 @@ class Department extends Model
     public function reactivate(): void
     {
         $this->update(['archived_at' => null]);
-    }
-
-    public function getParentNameAttribute()
-    {
-        return $this->parent?->name ?? null;
-    }
-
-    public function getTotalEmployeesAttribute()
-    {
-        return $this->employee_count + $this->children->sum('employee_count');
-    }
-
-    public function getTotalBudgetAttribute()
-    {
-        return $this->budget + $this->children->sum('budget');
     }
 }

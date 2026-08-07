@@ -5,19 +5,42 @@ namespace App\Http\Controllers\hrm;
 
 use App\Http\Controllers\Controller;
 use App\Models\hrm\Department;
+use App\Models\hrm\Position;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Auth;
 
 class DepartmentController extends Controller
 {
+    /**
+     * Generate a unique department code.
+     */
+    private function generateDepartmentCode(): string
+    {
+        // Get the latest department
+        $latestDepartment = Department::orderBy('id', 'desc')->first();
+        
+        if (!$latestDepartment) {
+            return 'DEP-001';
+        }
+        
+        // Extract the number from the code (e.g., DEP-001 -> 001)
+        $lastCode = $latestDepartment->code;
+        $lastNumber = intval(substr($lastCode, 4));
+        $newNumber = $lastNumber + 1;
+        
+        // Format with leading zeros (001, 002, etc.)
+        return 'DEP-' . str_pad($newNumber, 3, '0', STR_PAD_LEFT);
+    }
+
     /**
      * Display a listing of departments.
      */
     public function index(Request $request): Response
     {
-        $query = Department::with(['parent', 'children']);
+        $query = Department::with(['creator', 'head']);
 
         // Search
         if ($request->search) {
@@ -29,16 +52,6 @@ class DepartmentController extends Controller
             });
         }
 
-        // Filter by branch
-        if ($request->branch) {
-            $query->where('branch', $request->branch);
-        }
-
-        // Filter by business unit
-        if ($request->businessUnit) {
-            $query->where('business_unit', $request->businessUnit);
-        }
-
         // Filter by status (archived or active)
         if ($request->status === 'archived') {
             $query->whereNotNull('archived_at');
@@ -48,17 +61,18 @@ class DepartmentController extends Controller
 
         $departments = $query->orderBy('name')->paginate(20);
 
-        // Get filter options
-        $branches = Department::distinct()->pluck('branch');
-        $businessUnits = Department::distinct()->pluck('business_unit');
-
         // Calculate metrics
         $activeDepartments = Department::whereNull('archived_at')->count();
         $totalEmployees = Department::whereNull('archived_at')->sum('employee_count');
         $totalOpenPositions = Department::whereNull('archived_at')->sum('open_positions');
-        $totalBudget = Department::whereNull('archived_at')->sum('budget');
         $totalProjects = Department::whereNull('archived_at')->sum('active_projects');
         $archivedCount = Department::whereNotNull('archived_at')->count();
+
+        // Get all active positions for the head dropdown
+        $positions = Position::whereNull('archived_at')
+            ->where('status', 'active')
+            ->orderBy('name')
+            ->get(['id', 'name', 'code']);
 
         // Transform departments data
         $departmentsData = $departments->through(function ($department) {
@@ -67,41 +81,31 @@ class DepartmentController extends Controller
                 'code' => $department->code,
                 'name' => $department->name,
                 'description' => $department->description,
-                'parent_id' => $department->parent_id,
-                'parent_name' => $department->parent?->name,
-                'company' => $department->company,
-                'branch' => $department->branch,
-                'business_unit' => $department->business_unit,
-                'cost_center' => $department->cost_center,
-                'head_name' => $department->head_name,
-                'assistant_head_name' => $department->assistant_head_name,
+                'head_id' => $department->head_id,
+                'head_name' => $department->head?->name,
                 'employee_count' => $department->employee_count,
                 'open_positions' => $department->open_positions,
-                'budget' => $department->budget,
                 'active_projects' => $department->active_projects,
                 'status' => $department->status,
                 'archived_at' => $department->archived_at,
+                'created_by_name' => $department->creator?->name,
                 'created_at' => $department->created_at?->format('M d, Y'),
                 'updated_at' => $department->updated_at?->format('M d, Y'),
             ];
         });
 
-        // FIXED: Changed from 'HR/Departments/Index' to 'Dashboard/HRM/Department'
         return Inertia::render('Dashboard/HRM/Department', [
             'departmentsData' => $departmentsData,
-            'filters' => $request->only(['search', 'branch', 'businessUnit', 'status']),
-            'filterOptions' => [
-                'branches' => $branches,
-                'businessUnits' => $businessUnits,
-            ],
+            'filters' => $request->only(['search', 'status']),
+            'filterOptions' => [],
             'metrics' => [
                 'active' => $activeDepartments,
                 'totalEmployees' => $totalEmployees,
                 'totalOpenPositions' => $totalOpenPositions,
-                'totalBudget' => $totalBudget,
                 'totalProjects' => $totalProjects,
                 'archived' => $archivedCount,
             ],
+            'positions' => $positions, // Pass positions instead of users
         ]);
     }
 
@@ -111,37 +115,25 @@ class DepartmentController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'code' => 'required|string|max:50|unique:departments,code',
             'name' => 'required|string|max:255',
             'description' => 'nullable|string',
-            'parent_id' => 'nullable|exists:departments,id',
-            'company' => 'nullable|string|max:255',
-            'branch' => 'nullable|string|max:100',
-            'business_unit' => 'nullable|string|max:255',
-            'cost_center' => 'nullable|string|max:50',
-            'head_name' => 'nullable|string|max:255',
-            'assistant_head_name' => 'nullable|string|max:255',
-            'budget' => 'nullable|numeric|min:0',
+            'head_id' => 'nullable|exists:positions,id',
+            'status' => 'nullable|string|in:active,inactive',
         ]);
 
-        $validated['created_by'] = auth()->id();
+        // Auto-generate department code
+        $validated['code'] = $this->generateDepartmentCode();
+        $validated['created_by'] = Auth::id();
         $validated['employee_count'] = 0;
         $validated['open_positions'] = 0;
         $validated['active_projects'] = 0;
+        $validated['status'] = $validated['status'] ?? 'active';
 
         $department = Department::create($validated);
 
-        if ($request->wantsJson()) {
-            return response()->json([
-                'message' => 'Department created successfully.',
-                'department' => $department->load('parent'),
-                'redirect' => route('hrm.workforce.departments.index'),
-            ], 201);
-        }
-
         return redirect()
             ->route('hrm.workforce.departments.index')
-            ->with('success', 'Department created successfully.');
+            ->with('success', 'Department created successfully. Code: ' . $department->code);
     }
 
     /**
@@ -149,9 +141,11 @@ class DepartmentController extends Controller
      */
     public function show(Department $department)
     {
-        $department->load(['parent', 'children', 'positions', 'employees']);
+        $department->load(['creator', 'head', 'employees']);
 
-        return response()->json(['department' => $department]);
+        return Inertia::render('Dashboard/HRM/DepartmentShow', [
+            'department' => $department,
+        ]);
     }
 
     /**
@@ -160,30 +154,15 @@ class DepartmentController extends Controller
     public function update(Request $request, Department $department)
     {
         $validated = $request->validate([
-            'code' => 'required|string|max:50|unique:departments,code,' . $department->id,
             'name' => 'required|string|max:255',
             'description' => 'nullable|string',
-            'parent_id' => 'nullable|exists:departments,id',
-            'company' => 'nullable|string|max:255',
-            'branch' => 'nullable|string|max:100',
-            'business_unit' => 'nullable|string|max:255',
-            'cost_center' => 'nullable|string|max:50',
-            'head_name' => 'nullable|string|max:255',
-            'assistant_head_name' => 'nullable|string|max:255',
-            'budget' => 'nullable|numeric|min:0',
+            'head_id' => 'nullable|exists:positions,id',
             'status' => 'nullable|string|in:active,inactive',
         ]);
 
-        $validated['updated_by'] = auth()->id();
+        $validated['updated_by'] = Auth::id();
 
         $department->update($validated);
-
-        if ($request->wantsJson()) {
-            return response()->json([
-                'message' => 'Department updated successfully.',
-                'department' => $department->fresh()->load('parent'),
-            ]);
-        }
 
         return redirect()
             ->route('hrm.workforce.departments.index')
@@ -195,25 +174,18 @@ class DepartmentController extends Controller
      */
     public function destroy(Department $department)
     {
-        // Check if department has positions
-        if ($department->positions()->count() > 0) {
-            return response()->json([
-                'message' => 'Cannot delete department with existing positions. Please reassign or archive positions first.',
-            ], 422);
-        }
-
         // Check if department has employees
         if ($department->employees()->count() > 0) {
-            return response()->json([
-                'message' => 'Cannot delete department with existing employees. Please reassign employees first.',
-            ], 422);
+            return redirect()
+                ->route('hrm.workforce.departments.index')
+                ->with('error', 'Cannot delete department with existing employees. Please reassign employees first.');
         }
 
         $department->delete();
 
-        return response()->json([
-            'message' => 'Department deleted successfully.',
-        ]);
+        return redirect()
+            ->route('hrm.workforce.departments.index')
+            ->with('success', 'Department deleted successfully.');
     }
 
     /**
@@ -223,10 +195,9 @@ class DepartmentController extends Controller
     {
         $department->archive();
 
-        return response()->json([
-            'message' => 'Department archived successfully.',
-            'department' => $department,
-        ]);
+        return redirect()
+            ->route('hrm.workforce.departments.index')
+            ->with('success', 'Department archived successfully.');
     }
 
     /**
@@ -236,88 +207,9 @@ class DepartmentController extends Controller
     {
         $department->reactivate();
 
-        return response()->json([
-            'message' => 'Department reactivated successfully.',
-            'department' => $department,
-        ]);
-    }
-
-    /**
-     * Merge two departments.
-     */
-    public function merge(Request $request)
-    {
-        $validated = $request->validate([
-            'source_id' => 'required|exists:departments,id',
-            'target_id' => 'required|exists:departments,id|different:source_id',
-        ]);
-
-        $source = Department::find($validated['source_id']);
-        $target = Department::find($validated['target_id']);
-
-        // Transfer employees
-        $source->employees()->update(['department_id' => $target->id]);
-
-        // Transfer positions
-        $source->positions()->update(['department_id' => $target->id]);
-
-        // Update metrics
-        $target->employee_count += $source->employee_count;
-        $target->budget += $source->budget;
-        $target->active_projects += $source->active_projects;
-        $target->open_positions += $source->open_positions;
-        $target->save();
-
-        // Archive source
-        $source->archive();
-
-        return response()->json([
-            'message' => 'Departments merged successfully.',
-            'source' => $source,
-            'target' => $target->fresh(),
-        ]);
-    }
-
-    /**
-     * Split a department.
-     */
-    public function split(Request $request)
-    {
-        $validated = $request->validate([
-            'source_id' => 'required|exists:departments,id',
-            'new_code' => 'required|string|max:50|unique:departments,code',
-            'new_name' => 'required|string|max:255',
-        ]);
-
-        $source = Department::find($validated['source_id']);
-
-        $newDepartment = Department::create([
-            'code' => $validated['new_code'],
-            'name' => $validated['new_name'],
-            'description' => "Spinoff from {$source->name}",
-            'parent_id' => $source->parent_id,
-            'company' => $source->company,
-            'branch' => $source->branch,
-            'business_unit' => $source->business_unit,
-            'cost_center' => $source->cost_center,
-            'head_name' => null,
-            'assistant_head_name' => null,
-            'employee_count' => 0,
-            'open_positions' => 0,
-            'budget' => $source->budget / 2,
-            'active_projects' => 0,
-            'created_by' => auth()->id(),
-        ]);
-
-        // Reduce source budget
-        $source->budget = $source->budget / 2;
-        $source->save();
-
-        return response()->json([
-            'message' => 'Department split successfully.',
-            'source' => $source->fresh(),
-            'new_department' => $newDepartment,
-        ]);
+        return redirect()
+            ->route('hrm.workforce.departments.index')
+            ->with('success', 'Department reactivated successfully.');
     }
 
     /**
@@ -325,7 +217,7 @@ class DepartmentController extends Controller
      */
     public function export(Request $request)
     {
-        $departments = Department::with('parent')
+        $departments = Department::with(['creator', 'head'])
             ->when($request->status === 'archived', fn($q) => $q->whereNotNull('archived_at'))
             ->when($request->status !== 'archived', fn($q) => $q->whereNull('archived_at'))
             ->get();
@@ -341,8 +233,7 @@ class DepartmentController extends Controller
             $file = fopen('php://output', 'w');
 
             // Headers
-            fputcsv($file, ['Code', 'Name', 'Description', 'Parent', 'Branch', 'Business Unit',
-                'Head', 'Employees', 'Open Positions', 'Budget', 'Status']);
+            fputcsv($file, ['Code', 'Name', 'Description', 'Head Position', 'Employees', 'Open Positions', 'Status', 'Created By', 'Created At']);
 
             // Data
             foreach ($departments as $dept) {
@@ -350,14 +241,12 @@ class DepartmentController extends Controller
                     $dept->code,
                     $dept->name,
                     $dept->description,
-                    $dept->parent?->name ?? 'None',
-                    $dept->branch,
-                    $dept->business_unit,
-                    $dept->head_name,
+                    $dept->head?->name ?? '',
                     $dept->employee_count,
                     $dept->open_positions,
-                    number_format($dept->budget, 2),
-                    $dept->archived_at ? 'Archived' : 'Active',
+                    $dept->archived_at ? 'Archived' : ($dept->status ?? 'Active'),
+                    $dept->creator?->name ?? 'System',
+                    $dept->created_at?->format('M d, Y'),
                 ]);
             }
 
@@ -377,11 +266,9 @@ class DepartmentController extends Controller
             'active_departments' => Department::whereNull('archived_at')->count(),
             'archived_departments' => Department::whereNotNull('archived_at')->count(),
             'total_employees' => Department::sum('employee_count'),
-            'total_budget' => Department::sum('budget'),
             'total_open_positions' => Department::sum('open_positions'),
-            'departments_by_branch' => Department::whereNull('archived_at')
-                ->select('branch', \DB::raw('count(*) as count'))
-                ->groupBy('branch')
+            'departments_by_status' => Department::select('status', DB::raw('count(*) as count'))
+                ->groupBy('status')
                 ->get(),
         ];
 

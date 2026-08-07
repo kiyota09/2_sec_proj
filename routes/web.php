@@ -1,13 +1,13 @@
 <?php
+
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\RegisteredUserController;
+use App\Http\Controllers\PageController;
 
 require __DIR__.'/auth.php';
 require __DIR__.'/hrm.php';
 require __DIR__.'/it.php';
-
-
 
 /*
 |--------------------------------------------------------------------------
@@ -15,14 +15,8 @@ require __DIR__.'/it.php';
 |--------------------------------------------------------------------------
 */
 
-Route::get('/', function () {
-    return inertia('Welcome', [
-        'canLogin' => Route::has('login'),
-        'canRegister' => Route::has('register'),
-        'laravelVersion' => app()->version(),
-        'phpVersion' => PHP_VERSION,
-    ]);
-});
+// Welcome page with job postings - using PageController
+Route::get('/', [PageController::class, 'welcome'])->name('welcome');
 
 /*
 |--------------------------------------------------------------------------
