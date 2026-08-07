@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\crm;
 
+<<<<<<< HEAD
 use App\Http\Controllers\Controller;
 use App\Models\Client;
 use App\Models\CrmMeeting;
@@ -23,22 +24,39 @@ class ApprovalController extends Controller
         return Inertia::render('Dashboard/CRM/Approval', [
             'pendingClients' => $pendingClients,
             'permissions' => $permissions,
+=======
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+
+class ApprovalController extends CrmController
+{
+    public function index()
+    {
+        return Inertia::render('Dashboard/CRM/Approval', [
+            'pendingClients' => collect([]),
+            'permissions'    => collect([]),
+>>>>>>> master
         ]);
     }
 
     public function addNote(Request $request, $id)
     {
         $request->validate(['note' => 'required|string']);
+<<<<<<< HEAD
 
         $client = Client::findOrFail($id);
         $existing = $client->notes ? $client->notes . "\n" : '';
         $client->update(['notes' => $existing . $request->note]);
 
         return back()->with('message', 'Note added.');
+=======
+        return back()->with('message', 'Note added (demo).');
+>>>>>>> master
     }
 
     public function scheduleMeeting(Request $request, $id)
     {
+<<<<<<< HEAD
         $validated = $request->validate([
             'scheduled_at' => 'required|date',
             'meeting_type' => 'required|string',
@@ -57,27 +75,46 @@ class ApprovalController extends Controller
         ]);
 
         return back()->with('message', 'Meeting scheduled.');
+=======
+        $request->validate([
+            'scheduled_at' => 'required|date',
+            'meeting_type' => 'required|string',
+        ]);
+        return back()->with('message', 'Meeting scheduled (demo).');
+>>>>>>> master
     }
 
     public function updateMeetingStatus(Request $request, $meetingId)
     {
+<<<<<<< HEAD
         $meeting = CrmMeeting::findOrFail($meetingId);
         $meeting->update(['status' => $request->status]);
         return back()->with('message', 'Meeting status updated.');
+=======
+        return back()->with('message', 'Meeting status updated (demo).');
+>>>>>>> master
     }
 
     public function accept($id)
     {
+<<<<<<< HEAD
         $client = Client::findOrFail($id);
         $client->update(['status' => 'active']);
         return back()->with('message', 'Client approved and now active.');
+=======
+        return back()->with('message', 'Client approved (demo).');
+>>>>>>> master
     }
 
     public function reject(Request $request, $id)
     {
         $request->validate(['reason' => 'required|string']);
+<<<<<<< HEAD
         $client = Client::findOrFail($id);
         $client->update(['status' => 'rejected', 'rejection_reason' => $request->reason]);
         return back()->with('message', 'Client rejected.');
+=======
+        return back()->with('message', 'Client rejected (demo).');
+>>>>>>> master
     }
 }

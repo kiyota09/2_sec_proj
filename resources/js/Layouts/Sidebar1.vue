@@ -274,11 +274,19 @@ const hrmMenuStructure = [
                 route: "hrm.recruitment.job-postings.index",
                 path: "/hrm/recruitment/job-postings",
             },
+<<<<<<< HEAD
             // {
             //     name: "Job Requisitions",
             //     route: "hrm.recruitment.requisitions.index",
             //     path: "/hrm/recruitment/job-requisitions",
             // },
+=======
+            {
+                name: "Job Requisitions",
+                route: "hrm.recruitment.requisitions.index",
+                path: "/hrm/recruitment/job-requisitions",
+            },
+>>>>>>> master
             {
                 name: "Applications",
                 route: "hrm.recruitment.applications.index",

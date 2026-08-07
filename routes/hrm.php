@@ -24,15 +24,19 @@ use App\Http\Controllers\hrm\ApplicationFormController;
 use App\Http\Controllers\hrm\FormSubmissionController;
 use App\Http\Controllers\hrm\Temp_ApplicationFormController;
 
+<<<<<<< HEAD
 /*
 |--------------------------------------------------------------------------
 | HRM Dashboard Route
 |--------------------------------------------------------------------------
 */
+=======
+>>>>>>> master
 Route::get('/hrm/dashboards', [DashboardController::class, 'index'])
     ->name('hrm.dashboard')
     ->middleware('role:HRM');
 
+<<<<<<< HEAD
 /*
 |--------------------------------------------------------------------------
 | HRM Authenticated Routes
@@ -46,6 +50,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
         | Workforce Management
         |--------------------------------------------------------------------------
         */
+=======
+Route::middleware(['auth', 'verified'])->group(function () {
+    Route::prefix('hrm')->name('hrm.')->middleware('role:HRM')->group(function () {
+
+        // Workforce Management
+>>>>>>> master
         Route::prefix('workforce')->name('workforce.')->group(function () {
 
             // Departments - Full CRUD with additional actions
@@ -83,6 +93,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::get('/employment-types', [EmploymentTypesController::class, 'index'])->name('employment-types.index');
         });
 
+<<<<<<< HEAD
         /*
         |--------------------------------------------------------------------------
         | Recruitment Management
@@ -91,12 +102,20 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::prefix('recruitment')->name('recruitment.')->group(function () {
 
             // Job Postings - Full CRUD with additional actions
+=======
+        // Recruitment Management
+        Route::prefix('recruitment')->name('recruitment.')->group(function () {
+            // Job Postings
+>>>>>>> master
             Route::prefix('job-postings')->name('job-postings.')->group(function () {
                 Route::get('/', [JobPostingController::class, 'index'])->name('index');
                 Route::get('/create', [JobPostingController::class, 'create'])->name('create');
                 Route::post('/', [JobPostingController::class, 'store'])->name('store');
                 Route::get('/export', [JobPostingController::class, 'export'])->name('export');
+<<<<<<< HEAD
                 Route::get('/get-position-details', [JobPostingController::class, 'getPositionDetails'])->name('get-position-details');
+=======
+>>>>>>> master
                 Route::get('/{job_posting}', [JobPostingController::class, 'show'])->name('show');
                 Route::get('/{job_posting}/edit', [JobPostingController::class, 'edit'])->name('edit');
                 Route::put('/{job_posting}', [JobPostingController::class, 'update'])->name('update');
@@ -107,7 +126,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
                 Route::post('/{job_posting}/reopen', [JobPostingController::class, 'reopen'])->name('reopen');
                 Route::post('/{job_posting}/duplicate', [JobPostingController::class, 'duplicate'])->name('duplicate');
                 Route::post('/{job_posting}/archive', [JobPostingController::class, 'archive'])->name('archive');
+<<<<<<< HEAD
                 Route::post('/{job_posting}/reactivate', [JobPostingController::class, 'reactivate'])->name('reactivate');
+=======
+>>>>>>> master
             });
 
             Route::get('/job-requisitions', [JobRequisitionsController::class, 'index'])->name('requisitions.index');
@@ -116,11 +138,15 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::get('/job-offers', [JobOffersController::class, 'index'])->name('offers.index');
         });
 
+<<<<<<< HEAD
         /*
         |--------------------------------------------------------------------------
         | Application Forms
         |--------------------------------------------------------------------------
         */
+=======
+        // Application Forms (Builder + CRUD)
+>>>>>>> master
         Route::prefix('application-forms')->name('application-forms.')->group(function () {
             Route::get('/', [ApplicationFormController::class, 'index'])->name('index');
             Route::get('/builder', [ApplicationFormController::class, 'builder'])->name('builder');
@@ -137,11 +163,15 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::get('/{form_template}/preview', [ApplicationFormController::class, 'preview'])->name('preview');
         });
 
+<<<<<<< HEAD
         /*
         |--------------------------------------------------------------------------
         | Form Submissions
         |--------------------------------------------------------------------------
         */
+=======
+        // Form Submissions
+>>>>>>> master
         Route::prefix('form-submissions')->name('form-submissions.')->group(function () {
             Route::get('/', [FormSubmissionController::class, 'index'])->name('index');
             Route::get('/{form_submission}', [FormSubmissionController::class, 'show'])->name('show');
@@ -152,37 +182,50 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::get('/{form_template}/stats', [FormSubmissionController::class, 'stats'])->name('stats');
         });
 
+<<<<<<< HEAD
         /*
         |--------------------------------------------------------------------------
         | Onboarding Management
         |--------------------------------------------------------------------------
         */
+=======
+        // Onboarding Management
+>>>>>>> master
         Route::prefix('onboarding')->name('onboarding.')->group(function () {
             Route::get('/', [OnboardingController::class, 'index'])->name('status.index');
             Route::get('/trainees', [TraineesController::class, 'index'])->name('trainees.index');
         });
 
+<<<<<<< HEAD
         /*
         |--------------------------------------------------------------------------
         | Operations - Direct routes
         |--------------------------------------------------------------------------
         */
+=======
+        // Operations - Direct routes
+>>>>>>> master
         Route::get('/attendance', [AttendanceController::class, 'index'])->name('attendance.index');
         Route::get('/leave-management', [LeaveManagementController::class, 'index'])->name('leave.index');
         Route::get('/payroll', [PayrollController::class, 'index'])->name('payroll.index');
         Route::get('/performance', [PerformanceController::class, 'index'])->name('performance.index');
         Route::get('/training', [TrainingController::class, 'index'])->name('training.index');
 
+<<<<<<< HEAD
         /*
         |--------------------------------------------------------------------------
         | Analytics & Reports
         |--------------------------------------------------------------------------
         */
+=======
+        // Analytics & Reports
+>>>>>>> master
         Route::prefix('analytics')->name('analytics.')->group(function () {
             Route::get('/', [AnalyticsController::class, 'index'])->name('index');
             Route::get('/archive', [ArchiveController::class, 'index'])->name('archive.index');
         });
     });
+<<<<<<< HEAD
 });
 
 /*
@@ -194,3 +237,6 @@ Route::get('/active-positions', [Temp_ApplicationFormController::class, 'getActi
 Route::get('/apply', function () {
     return inertia('Auth/apply');
 })->name('apply');
+=======
+});
+>>>>>>> master

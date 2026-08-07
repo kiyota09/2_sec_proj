@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\crm;
 
+<<<<<<< HEAD
 use App\Http\Controllers\Controller;
 use App\Models\Applicant;
 use App\Models\Interview;
@@ -39,6 +40,18 @@ class InterviewController extends Controller
         return Inertia::render('Dashboard/CRM/Interview', [
             'applicants' => $applicants,
             'permissions' => $permissions,
+=======
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+
+class InterviewController extends CrmController
+{
+    public function index()
+    {
+        return Inertia::render('Dashboard/CRM/Interview', [
+            'applicants' => collect([]),
+            'permissions' => collect([]),
+>>>>>>> master
         ]);
     }
 
@@ -47,6 +60,7 @@ class InterviewController extends Controller
         $request->validate([
             'scheduled_at' => 'required|date',
             'interview_type' => 'required|string',
+<<<<<<< HEAD
             'duration' => 'nullable|integer',
             'interviewer' => 'nullable|string',
             'location' => 'nullable|string',
@@ -60,10 +74,15 @@ class InterviewController extends Controller
         );
 
         return back()->with('message', 'Interview scheduled.');
+=======
+        ]);
+        return back()->with('message', 'Interview scheduled (demo).');
+>>>>>>> master
     }
 
     public function pass(Request $request, $id)
     {
+<<<<<<< HEAD
         $applicant = Applicant::findOrFail($id);
         $user = User::create([
             'name' => $applicant->first_name.' '.$applicant->last_name,
@@ -79,19 +98,27 @@ class InterviewController extends Controller
         $applicant->update(['status' => 'Passed', 'archived' => false]);
 
         return back()->with('message', 'Applicant passed interview and became trainee.');
+=======
+        return back()->with('message', 'Applicant passed (demo).');
+>>>>>>> master
     }
 
     public function fail(Request $request, $id)
     {
         $request->validate(['reason' => 'required|string']);
+<<<<<<< HEAD
         $applicant = Applicant::findOrFail($id);
         $applicant->update(['status' => 'Failed Interview', 'archived' => true, 'rejection_reason' => $request->reason]);
         return back()->with('message', 'Applicant failed interview.');
+=======
+        return back()->with('message', 'Applicant failed (demo).');
+>>>>>>> master
     }
 
     public function passToOtherModule(Request $request, $id)
     {
         $request->validate(['module' => 'required|in:HRM,ECO,SCM,MAN,PROJ,FIN,LOG,IT']);
+<<<<<<< HEAD
         $applicant = Applicant::findOrFail($id);
         $applicant->update(['assigned_module' => $request->module, 'status' => 'Interview']);
         return back()->with('message', "Applicant passed to {$request->module}.");
@@ -103,5 +130,8 @@ class InterviewController extends Controller
         $last = User::where('employee_id', 'like', "MONTI-{$year}-CRM-%")->orderBy('employee_id', 'desc')->first();
         $num = $last ? (int) substr($last->employee_id, -4) + 1 : 1;
         return sprintf('MONTI-%s-CRM-%04d', $year, $num);
+=======
+        return back()->with('message', "Applicant passed to {$request->module} (demo).");
+>>>>>>> master
     }
 }

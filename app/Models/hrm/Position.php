@@ -5,7 +5,10 @@ namespace App\Models\hrm;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+<<<<<<< HEAD
 use App\Models\User;
+=======
+>>>>>>> master
 
 class Position extends Model
 {
@@ -16,15 +19,27 @@ class Position extends Model
         'name',
         'description',
         'department_id',
+<<<<<<< HEAD
+=======
+        'branch',
+        'business_unit',
+>>>>>>> master
         'reports_to_id',
         'management_level',
         'organization_level',
         'responsibilities',
         'qualifications',
         'required_skills',
+<<<<<<< HEAD
         'salary_min',
         'salary_max',
         'overtime_eligible', 
+=======
+        'salary_grade',
+        'salary_min',
+        'salary_max',
+        'overtime_eligible',
+>>>>>>> master
         'approved_headcount',
         'filled_positions',
         'vacant_positions',
@@ -32,7 +47,10 @@ class Position extends Model
         'required_certifications',
         'required_equipment',
         'status',
+<<<<<<< HEAD
         'rank',
+=======
+>>>>>>> master
         'created_by',
         'updated_by',
         'archived_at',
@@ -46,7 +64,10 @@ class Position extends Model
         'approved_headcount' => 'integer',
         'filled_positions' => 'integer',
         'vacant_positions' => 'integer',
+<<<<<<< HEAD
         'rank' => 'integer',
+=======
+>>>>>>> master
     ];
 
     // Relationships
@@ -101,11 +122,14 @@ class Position extends Model
         return $query->where('status', $status);
     }
 
+<<<<<<< HEAD
     public function scopeByRank($query, $rank)
     {
         return $query->where('rank', $rank);
     }
 
+=======
+>>>>>>> master
     // Helper Methods
     public function archive(): void
     {
@@ -132,6 +156,7 @@ class Position extends Model
         return $this->subordinates()->count();
     }
 
+<<<<<<< HEAD
     public function getRankLabelAttribute()
     {
         $labels = [
@@ -149,6 +174,8 @@ class Position extends Model
         return $labels[$this->rank] ?? null;
     }
 
+=======
+>>>>>>> master
     public function updateVacantPositions(): void
     {
         $this->vacant_positions = $this->approved_headcount - $this->filled_positions;

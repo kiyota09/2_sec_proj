@@ -1,9 +1,13 @@
 <?php
+<<<<<<< HEAD
 // app/Http/Controllers/hrm/JobPostingController.php
+=======
+>>>>>>> master
 
 namespace App\Http\Controllers\hrm;
 
 use App\Http\Controllers\Controller;
+<<<<<<< HEAD
 use App\Models\hrm\JobPosting;
 use App\Models\hrm\Position;
 use Illuminate\Http\Request;
@@ -470,3 +474,16 @@ class JobPostingController extends Controller
         return response()->json($stats);
     }
 }
+=======
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class JobPostingController extends Controller
+{
+    public function index(): Response
+    {
+        return Inertia::render('Dashboard/HRM/JobPosting');
+    }
+}
+>>>>>>> master

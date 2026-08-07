@@ -146,7 +146,11 @@ const identityPlaceholder = computed(() => "user@monticorp.com or EMP-XXXX-X");
     <Head title="ERP Secure Authorization | Monti Corp" />
 
     <div class="relative min-h-screen flex flex-col bg-cover bg-center bg-no-repeat"
+<<<<<<< HEAD
         style="background-image: url('/images/landingTheme.jpg');">
+=======
+        style="background-image: url('/images/threads.jpg');">
+>>>>>>> master
         <div class="absolute inset-0 bg-black/35"></div>
 
         <nav class="relative z-30 px-6 py-5 flex items-center">

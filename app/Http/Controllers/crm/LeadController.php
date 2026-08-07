@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\crm;
 
+<<<<<<< HEAD
 use App\Http\Controllers\Controller;
 use App\Models\Client;
 use App\Models\CreditAccount;
@@ -50,6 +51,24 @@ class LeadController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
+=======
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+
+class LeadController extends CrmController
+{
+    public function index()
+    {
+        return Inertia::render('Dashboard/CRM/Lead', [
+            'leads' => collect([]),
+            'permissions' => collect([]),
+        ]);
+    }
+
+    public function store(Request $request)
+    {
+        $request->validate([
+>>>>>>> master
             'company_name' => 'required|string|max:255',
             'contact_person' => 'required|string|max:255',
             'email' => 'required|email|max:255',
@@ -57,6 +76,7 @@ class LeadController extends Controller
             'interest_fabric' => 'required|string',
             'estimated_value' => 'required|numeric|min:0',
         ]);
+<<<<<<< HEAD
 
         CrmLead::create([
             'company_name' => $validated['company_name'],
@@ -89,6 +109,19 @@ class LeadController extends Controller
     public function convertToClient(Request $request)
     {
         $validated = $request->validate([
+=======
+        return back()->with('message', 'New lead created (demo).');
+    }
+
+    public function updateStatus(Request $request, $id)
+    {
+        return back();
+    }
+
+    public function convertToClient(Request $request)
+    {
+        $request->validate([
+>>>>>>> master
             'lead_id' => 'required|exists:crm_leads,id',
             'company_name' => 'required|string|max:255',
             'business_type' => 'required|string',
@@ -99,6 +132,7 @@ class LeadController extends Controller
             'company_address' => 'required|string',
             'password' => 'required|string|min:8',
         ]);
+<<<<<<< HEAD
 
         try {
             DB::beginTransaction();
@@ -173,10 +207,25 @@ class LeadController extends Controller
     {
         $user = Auth::user();
         $validated = $request->validate([
+=======
+        return back()->with('message', 'Lead converted (demo).');
+    }
+
+    public function addNote(Request $request, $id)
+    {
+        $request->validate(['note' => 'required|string|max:2000']);
+        return back()->with('message', 'Note added (demo).');
+    }
+
+    public function scheduleInterview(Request $request, $id)
+    {
+        $request->validate([
+>>>>>>> master
             'scheduled_at' => 'required|date',
             'location' => 'nullable|string|max:255',
             'notes' => 'nullable|string',
         ]);
+<<<<<<< HEAD
 
         $lead = CrmLead::findOrFail($id);
 
@@ -289,5 +338,27 @@ class LeadController extends Controller
         ]);
 
         return back()->with('message', 'Rejection request submitted for approval.');
+=======
+        return back()->with('message', 'Interview scheduled (demo).');
+    }
+
+    public function uploadApprovalFile(Request $request, $id)
+    {
+        $request->validate([
+            'file' => 'required|file|mimes:jpg,jpeg,png,pdf|max:5120',
+        ]);
+        return back()->with('message', 'File uploaded (demo).');
+    }
+
+    public function acceptLead($id)
+    {
+        return back()->with('message', 'Lead accepted (demo).');
+    }
+
+    public function rejectLead(Request $request, $id)
+    {
+        $request->validate(['reject_reason' => 'required|string|max:255']);
+        return back()->with('message', 'Lead rejected (demo).');
+>>>>>>> master
     }
 }

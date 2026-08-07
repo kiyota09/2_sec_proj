@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\crm;
 
+<<<<<<< HEAD
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Models\TraineeGrade;
@@ -33,18 +34,35 @@ class TraineeController extends Controller
         return Inertia::render('Dashboard/CRM/Trainee', [
             'trainees' => $trainees,
             'permissions' => $permissions,
+=======
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+
+class TraineeController extends CrmController
+{
+    public function index()
+    {
+        return Inertia::render('Dashboard/CRM/Trainee', [
+            'trainees' => collect([]),
+            'permissions' => collect([]),
+>>>>>>> master
         ]);
     }
 
     public function grade(Request $request, $id)
     {
+<<<<<<< HEAD
         $validated = $request->validate([
+=======
+        $request->validate([
+>>>>>>> master
             'skills_performance' => 'required|integer|min:1|max:5',
             'behaviour' => 'required|integer|min:1|max:5',
             'technicals' => 'required|integer|min:1|max:5',
             'safety_awareness' => 'required|integer|min:1|max:5',
             'productivity' => 'required|integer|min:1|max:5',
         ]);
+<<<<<<< HEAD
 
         $total = array_sum($validated);
         $percentage = ($total / 25) * 100;
@@ -55,10 +73,14 @@ class TraineeController extends Controller
         );
 
         return back()->with('message', 'Grade saved.');
+=======
+        return back()->with('message', 'Grade saved (demo).');
+>>>>>>> master
     }
 
     public function pass($id)
     {
+<<<<<<< HEAD
         $trainee = User::findOrFail($id);
         $grade = $trainee->traineeGrade;
         if (!$grade || $grade->total_percentage < 80) {
@@ -70,11 +92,15 @@ class TraineeController extends Controller
         $this->assignDefaultStaffPagePermissions($trainee);
         
         return back()->with('message', 'Trainee promoted to staff.');
+=======
+        return back()->with('message', 'Trainee promoted (demo).');
+>>>>>>> master
     }
 
     public function fail(Request $request, $id)
     {
         $request->validate(['reason' => 'required|string']);
+<<<<<<< HEAD
         $trainee = User::findOrFail($id);
         $trainee->update(['is_active' => false, 'position' => 'staff']);
         return back()->with('message', 'Trainee failed and archived.');
@@ -116,5 +142,8 @@ class TraineeController extends Controller
             $pagePerm->permission_level = 'view';
             $pagePerm->save();
         }
+=======
+        return back()->with('message', 'Trainee failed (demo).');
+>>>>>>> master
     }
 }

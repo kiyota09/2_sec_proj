@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\crm;
 
+<<<<<<< HEAD
 use App\Http\Controllers\Controller;
 use App\Models\Client;
 use App\Models\CrmClientAssignment;
@@ -89,6 +90,28 @@ class CustomerProfileController extends Controller
             'meetings' => $meetings,
             'feedback' => $feedback,
             'permissions' => $permissions,
+=======
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+
+class CustomerProfileController extends CrmController
+{
+    public function index(Request $request)
+    {
+        return Inertia::render('Dashboard/CRM/CustomerProfilesList', [
+            'clients' => collect([]),
+            'permissions' => collect([]),
+        ]);
+    }
+
+    public function show($id)
+    {
+        return Inertia::render('Dashboard/CRM/CustomerProfile', [
+            'client'   => null,
+            'meetings' => collect([]),
+            'feedback' => collect([]),
+            'permissions' => collect([]),
+>>>>>>> master
         ]);
     }
 }

@@ -2,27 +2,40 @@
 
 namespace App\Http\Controllers\crm;
 
+<<<<<<< HEAD
 use App\Http\Controllers\Controller;
+=======
+>>>>>>> master
 use App\Models\User;
 use App\Models\PagePermission;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
+<<<<<<< HEAD
 use App\Traits\HasPagePermissions;
 
 class AccessController extends Controller
 {
     use HasPagePermissions;
 
+=======
+
+class AccessController extends CrmController
+{
+>>>>>>> master
     public function index()
     {
         $user = Auth::user();
 
+<<<<<<< HEAD
         // Allow CRM managers OR CEO
+=======
+>>>>>>> master
         if (!in_array($user->role, ['CRM', 'CEO']) || ($user->role === 'CRM' && $user->position !== 'manager')) {
             abort(403, 'Only CRM managers or CEO can manage access.');
         }
 
+<<<<<<< HEAD
         $module = 'CRM';
 
         // Get all CRM users (both managers and staff) – CEO excluded from list
@@ -52,6 +65,18 @@ class AccessController extends Controller
             'users' => $users,
             'pages' => $pages,
             'permissions' => $currentUserPermissions,
+=======
+        // DUMMY users list – no DB query
+        $users = collect([]);
+
+        // Pages array – matches your sidebar
+        $pages = ['dashboard', 'leads', 'interviews', 'trainees', 'approvals', 'customer_profiles', 'investigation', 'access'];
+
+        return Inertia::render('Dashboard/CRM/Access', [
+            'users' => $users,
+            'pages' => $pages,
+            'permissions' => collect([]),
+>>>>>>> master
         ]);
     }
 
@@ -59,11 +84,18 @@ class AccessController extends Controller
     {
         $user = Auth::user();
 
+<<<<<<< HEAD
         // Same permission check for update
+=======
+>>>>>>> master
         if (!in_array($user->role, ['CRM', 'CEO']) || ($user->role === 'CRM' && $user->position !== 'manager')) {
             abort(403, 'Only CRM managers or CEO can manage access.');
         }
 
+<<<<<<< HEAD
+=======
+        // Only validate – no actual DB update
+>>>>>>> master
         $request->validate([
             'user_id' => 'required|exists:users,id',
             'pages'   => 'required|array',
@@ -71,6 +103,7 @@ class AccessController extends Controller
             'pages.*.permission' => 'required|in:view,edit',
         ]);
 
+<<<<<<< HEAD
         $module = 'CRM';
 
         // Ensure the target user is a CRM user
@@ -100,5 +133,8 @@ class AccessController extends Controller
         }
 
         return back()->with('message', 'Permissions updated successfully.');
+=======
+        return back()->with('message', 'Permissions updated successfully (demo mode).');
+>>>>>>> master
     }
 }
