@@ -18,14 +18,32 @@ class RedirectIfAuthenticated
 
         foreach ($guards as $guard) {
             if (Auth::guard($guard)->check()) {
-                // Redirect B2B Clients to their portal
+                // ✅ Redirect B2B Clients to their portal
                 if ($guard === 'client') {
                     return redirect()->route('client.dashboard');
                 }
 
-                // Get the user and use their dashboard path
+                // ✅ Redirect Applicants to their dashboard
+                if ($guard === 'applicant') {
+                    return redirect()->route('applicant.dashboard');
+                }
+
+                // ✅ Redirect Employees (web guard) to their dashboard
+                if ($guard === 'web') {
+                    $user = Auth::guard($guard)->user();
+                    if ($user && method_exists($user, 'dashboard_path')) {
+                        return redirect($user->dashboard_path());
+                    }
+                    return redirect('/dashboard');
+                }
+
+                // Generic fallback
                 $user = Auth::guard($guard)->user();
-                return redirect($user->dashboard_path);
+                if ($user && method_exists($user, 'dashboard_path')) {
+                    return redirect($user->dashboard_path());
+                }
+
+                return redirect('/dashboard');
             }
         }
 

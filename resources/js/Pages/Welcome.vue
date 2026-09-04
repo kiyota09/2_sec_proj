@@ -1,24 +1,28 @@
+<!-- resources/js/Pages/Welcome.vue -->
 <script setup lang="ts">
-import { Head, Link } from '@inertiajs/vue3';
-<<<<<<< HEAD
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
 
-const props = defineProps<{
-=======
+const page = usePage();
 
-defineProps<{
->>>>>>> master
+// ✅ FIX: Check if user is authenticated (applicant or user) with proper type casting
+const isAuthenticated = computed(() => {
+    const auth = page.props.auth as any;
+    return !!(auth?.user || auth?.applicant);
+});
+
+const props = defineProps<{
     canLogin?: boolean;
     canRegister?: boolean;
     laravelVersion: string;
     phpVersion: string;
-<<<<<<< HEAD
     careerJobs?: Array<{
         id: number;
         posting_id: string;
-        
-        // Job Posting Fields
         title: string;
+        position_name: string;
+        position_code: string;
+        department: string;
         work_location: string;
         work_mode: string;
         work_schedule: string;
@@ -33,11 +37,6 @@ defineProps<{
         posted: string;
         posted_timestamp: number | null;
         created_at: string | null;
-        
-        // Position Fields
-        position_name: string;
-        position_code: string;
-        department: string;
         job_description: string;
         responsibilities: string | null;
         qualifications: string | null;
@@ -45,24 +44,15 @@ defineProps<{
         employment_type: string;
         reports_to: string | null;
         management_level: string | null;
-        
-        // Vacancy Info
         vacancies: number;
         filled_vacancies: number;
         available_vacancies: number;
-        
-        // Status
         status: string;
         hiring_priority: string;
         is_urgent: boolean;
     }>;
 }>();
 
-=======
-}>();
-
-// Defensive utility to check if a named route exists in the Ziggy route collection
->>>>>>> master
 const hasRoute = (routeName: string): boolean => {
     try {
         return typeof route === 'function' && route().has(routeName);
@@ -71,7 +61,6 @@ const hasRoute = (routeName: string): boolean => {
     }
 };
 
-<<<<<<< HEAD
 const getSafeRoute = (routeName: string, fallbackPath: string): string => {
     return hasRoute(routeName) ? route(routeName) : fallbackPath;
 };
@@ -82,23 +71,19 @@ const filterType = ref('');
 const selectedJob = ref<any>(null);
 const showJobDetail = ref(false);
 
-// Store jobs with real-time time updates
 const jobs = ref(props.careerJobs || []);
 const currentTime = ref(new Date());
 
-// Update time every minute
 let timeInterval: number | null = null;
 
 onMounted(() => {
-    // Initial load
     if (props.careerJobs) {
         jobs.value = props.careerJobs;
     }
     
-    // Start timer to update relative times
     timeInterval = window.setInterval(() => {
         currentTime.value = new Date();
-    }, 60000); // Update every minute
+    }, 60000);
 });
 
 onUnmounted(() => {
@@ -107,14 +92,12 @@ onUnmounted(() => {
     }
 });
 
-// Watch for prop changes
 watch(() => props.careerJobs, (newVal) => {
     if (newVal) {
         jobs.value = newVal;
     }
 }, { deep: true });
 
-// Get unique employment types for filter
 const employmentTypes = computed(() => {
     const types = new Set<string>();
     jobs.value.forEach(job => {
@@ -125,7 +108,6 @@ const employmentTypes = computed(() => {
     return Array.from(types);
 });
 
-// Get relative time function with proper calculation
 const getRelativeTime = (dateString: string | null): string => {
     if (!dateString) return 'Recently';
     
@@ -134,7 +116,6 @@ const getRelativeTime = (dateString: string | null): string => {
         const now = new Date();
         const diffMs = now.getTime() - date.getTime();
         
-        // If date is in the future or invalid
         if (diffMs < 0) return 'Just now';
         
         const diffMins = Math.floor(diffMs / 60000);
@@ -155,17 +136,13 @@ const getRelativeTime = (dateString: string | null): string => {
     }
 };
 
-// Get the posted date string for display
 const getPostedDisplay = (job: any): string => {
-    // Use published_date_raw if available (has time)
     if (job.published_date_raw) {
         return getRelativeTime(job.published_date_raw);
     }
-    // Fallback to created_at
     if (job.created_at) {
         return getRelativeTime(job.created_at);
     }
-    // Fallback to the posted string from server
     return job.posted || 'Recently';
 };
 
@@ -188,17 +165,26 @@ const filteredJobs = computed(() => {
     return result;
 });
 
-// FIXED: Apply function - redirect to apply page with position
-const applyForJob = (job: any) => {
-    // Redirect to apply page with position as parameter
-    const positionName = job.position_name || job.title;
-    router.visit('/apply?position=' + encodeURIComponent(positionName));
-};
-
 const viewJobDetail = (job: any) => {
     selectedJob.value = job;
     showJobDetail.value = true;
     document.body.style.overflow = 'hidden';
+};
+
+const applyForJob = (job: any) => {
+    if (!isAuthenticated.value) {
+        router.visit('/applicant/register', {
+            data: {
+                job_id: job.id,
+                job_title: job.title,
+                from: 'apply'
+            }
+        });
+        return;
+    }
+    
+    const postingTitle = encodeURIComponent(job.title);
+    router.visit('/apply?posting=' + postingTitle + '&job_id=' + job.id);
 };
 
 const closeJobDetail = () => {
@@ -318,21 +304,11 @@ const coreValues = [
     { title: 'Integrity', icon: '🤝', description: 'Honest and transparent partnerships.' },
     { title: 'Sustainability', icon: '🌱', description: 'Eco-friendly manufacturing practices.' }
 ];
-
-// Import router for navigation
-import { router } from '@inertiajs/vue3';
-=======
-// Fallback logic to get safe URLs without breaking compilation
-const getSafeRoute = (routeName: string, fallbackPath: string): string => {
-    return hasRoute(routeName) ? route(routeName) : fallbackPath;
-};
->>>>>>> master
 </script>
 
 <template>
     <Head title="Monti ERP | Industrial Textile Management" />
 
-<<<<<<< HEAD
     <div class="relative min-h-screen w-full flex flex-col font-sans overflow-y-auto"
         style="background-image: url('/images/landingTheme.jpg'); background-size: cover; background-position: center; background-repeat: no-repeat; background-attachment: fixed; background-color: #2a2a3e;">
 
@@ -342,6 +318,7 @@ const getSafeRoute = (routeName: string, fallbackPath: string): string => {
         <!-- HEADER -->
         <header class="w-full border-b border-white/10 shrink-0 sticky top-0 bg-black/20 backdrop-blur-md z-20">
             <div class="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-wrap items-center justify-between gap-4 py-3">
+                <!-- Left side: Logo -->
                 <div class="flex items-center gap-3 group cursor-pointer" @click="switchPage('home')">
                     <div class="p-1.5 bg-white/10 backdrop-blur-md rounded-lg border border-white/20 shadow-lg group-hover:scale-105 transition-transform duration-300">
                         <img src="/images/applogo.png" alt="Logo" class="h-7 w-7 sm:h-8 sm:w-8 object-contain" />
@@ -351,34 +328,12 @@ const getSafeRoute = (routeName: string, fallbackPath: string): string => {
                             MONTI<span class="text-blue-400">TEXTILE</span>
                         </span>
                         <span class="text-[7px] sm:text-[8px] font-bold uppercase tracking-[0.2em] text-slate-300 mt-0.5">
-=======
-    <div class="relative min-h-screen flex flex-col font-sans bg-cover bg-center bg-no-repeat bg-fixed"
-        style="background-image: url('/images/threads.jpg');">
-
-        <div class="absolute inset-0 bg-black/60 backdrop-blur-[2px]"></div>
-
-        <div class="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col flex-grow">
-
-            <header class="flex flex-wrap items-center justify-between gap-4 py-6 border-b border-white/10">
-                <div class="flex items-center gap-3 group">
-                    <div
-                        class="p-2 bg-white/10 backdrop-blur-md rounded-xl border border-white/20 shadow-lg group-hover:scale-105 transition-transform duration-300">
-                        <img src="/images/applogo.png" alt="Logo" class="h-8 w-8 sm:h-9 sm:w-9 object-contain" />
-                    </div>
-                    <div class="flex flex-col">
-                        <span
-                            class="text-xl sm:text-2xl font-black tracking-tight leading-none text-white uppercase drop-shadow-md">
-                            MONTI<span class="text-blue-400">TEXTILE</span>
-                        </span>
-                        <span
-                            class="text-[9px] sm:text-[10px] font-bold uppercase tracking-[0.2em] text-slate-300 mt-0.5">
->>>>>>> master
                             Manufacturing ERP
                         </span>
                     </div>
                 </div>
 
-<<<<<<< HEAD
+                <!-- Right side: Navigation + Applicant Login/Register -->
                 <nav class="flex flex-wrap items-center gap-1.5 sm:gap-3">
                     <button @click="switchPage('home')" class="text-[9px] sm:text-xs font-semibold px-2 py-1 rounded-lg transition-all" :class="activePage === 'home' ? 'text-white bg-white/10' : 'text-slate-300 hover:text-white hover:bg-white/5'">
                         Home
@@ -396,11 +351,16 @@ const getSafeRoute = (routeName: string, fallbackPath: string): string => {
                         Contact
                     </button>
 
-                    <span class="w-px h-4 bg-white/20 hidden sm:block"></span>
-
-                    <Link :href="getSafeRoute('client.login', '/login')"
+                    <span class="w-px h-5 bg-white/20 hidden sm:block"></span>
+                    
+                    <!-- ✅ APPLICANT LOGIN & REGISTER BUTTONS (Next to Contact) -->
+                    <Link :href="getSafeRoute('applicant.login', '/applicant/login')"
                         class="text-[9px] sm:text-xs font-bold bg-blue-600 hover:bg-blue-500 text-white px-3 py-1.5 rounded-lg transition-all shadow-lg shadow-blue-600/30 active:scale-95">
-                        Login
+                        Applicant Login
+                    </Link>
+                    <Link :href="getSafeRoute('applicant.register', '/applicant/register')"
+                        class="text-[9px] sm:text-xs font-bold bg-white/10 hover:bg-white/20 text-white px-3 py-1.5 rounded-lg transition-all border border-white/20 backdrop-blur-sm active:scale-95">
+                        Register
                     </Link>
                 </nav>
             </div>
@@ -578,8 +538,8 @@ const getSafeRoute = (routeName: string, fallbackPath: string): string => {
                             </div>
                             <div class="flex items-center gap-3">
                                 <span class="text-[10px] text-slate-400">{{ getPostedDisplay(job) }}</span>
-                                <button @click="applyForJob(job)" class="text-xs font-semibold text-blue-400 hover:text-blue-300 transition-colors">
-                                    Apply →
+                                <button @click="viewJobDetail(job)" class="text-xs font-semibold text-blue-400 hover:text-blue-300 transition-colors">
+                                    View Details →
                                 </button>
                             </div>
                         </div>
@@ -595,11 +555,21 @@ const getSafeRoute = (routeName: string, fallbackPath: string): string => {
                     </div>
                 </section>
 
+                <!-- ============================================ -->
+                <!-- ✅ FOOTER WITH EMPLOYEE LOGIN INSIDE           -->
+                <!-- ============================================ -->
                 <footer class="border-t border-white/10 py-6 mt-4 shrink-0">
                     <div class="grid sm:grid-cols-2 md:grid-cols-4 gap-6 mb-6">
                         <div>
                             <h5 class="text-sm font-bold text-white mb-3">Monti Textile</h5>
                             <p class="text-xs text-slate-400 leading-relaxed">Precision management for the textile manufacturing lifecycle.</p>
+                            <!-- ✅ EMPLOYEE LOGIN LINK - Using route('login') which points to /employee/login -->
+                            <div class="mt-3">
+                                <Link :href="route('login')"
+                                    class="text-[9px] sm:text-xs text-slate-500 hover:text-blue-400 transition-colors inline-flex items-center gap-1">
+                                    🔐 Employee Login
+                                </Link>
+                            </div>
                         </div>
                         <div>
                             <h5 class="text-sm font-bold text-white mb-3">Quick Links</h5>
@@ -627,8 +597,9 @@ const getSafeRoute = (routeName: string, fallbackPath: string): string => {
                             </ul>
                         </div>
                     </div>
-                    <div class="border-t border-white/10 pt-4 text-center text-[8px] text-slate-500">
-                        © 2026 Monti Textile Manufacturing. All rights reserved.
+                    
+                    <div class="border-t border-white/10 pt-4 text-center">
+                        <p class="text-[8px] text-slate-500">© 2026 Monti Textile Manufacturing. All rights reserved.</p>
                     </div>
                 </footer>
             </div>
@@ -684,60 +655,23 @@ const getSafeRoute = (routeName: string, fallbackPath: string): string => {
                     <div class="bg-white/5 backdrop-blur-md border border-white/10 rounded-2xl p-6">
                         <h2 class="text-xl font-bold text-white mb-4">Leadership Team</h2>
                         <div class="grid sm:grid-cols-2 md:grid-cols-3 gap-4">
-                            <div v-for="leader in leadership" :key="leader.name" class="bg-white/5 border border-white/10 rounded-xl p-4 text-center hover:bg-white/10 transition-all">
-                                <div class="w-16 h-16 rounded-full bg-blue-500/20 border border-blue-400/30 flex items-center justify-center text-white font-bold text-xl mx-auto mb-3">
+                            <div v-for="leader in leadership" :key="leader.name" class="bg-white/5 border border-white/10 rounded-xl p-4 text-center">
+                                <div class="w-16 h-16 mx-auto rounded-full bg-gradient-to-br from-blue-500 to-indigo-500 flex items-center justify-center text-white font-bold text-lg mb-3">
                                     {{ leader.avatar }}
                                 </div>
                                 <h4 class="text-sm font-bold text-white">{{ leader.name }}</h4>
-                                <p class="text-xs text-blue-400 font-semibold">{{ leader.role }}</p>
+                                <p class="text-xs text-blue-400">{{ leader.role }}</p>
                                 <p class="text-xs text-slate-400 mt-1">{{ leader.bio }}</p>
                             </div>
                         </div>
                     </div>
 
-                    <div class="text-center mt-6">
-                        <button @click="switchPage('home')" class="text-sm text-slate-400 hover:text-white transition-colors">
+                    <div class="text-center mt-8">
+                        <button @click="switchPage('home')" class="text-xs text-blue-400 hover:text-blue-300 transition-colors">
                             ← Back to Home
                         </button>
                     </div>
                 </div>
-
-                <footer class="border-t border-white/10 py-6 mt-4 shrink-0">
-                    <div class="grid sm:grid-cols-2 md:grid-cols-4 gap-6 mb-6">
-                        <div>
-                            <h5 class="text-sm font-bold text-white mb-3">Monti Textile</h5>
-                            <p class="text-xs text-slate-400 leading-relaxed">Precision management for the textile manufacturing lifecycle.</p>
-                        </div>
-                        <div>
-                            <h5 class="text-sm font-bold text-white mb-3">Quick Links</h5>
-                            <ul class="space-y-1.5 text-xs">
-                                <li><button @click="switchPage('about')" class="text-slate-400 hover:text-white transition-colors">About Us</button></li>
-                                <li><button @click="switchPage('services')" class="text-slate-400 hover:text-white transition-colors">Services</button></li>
-                                <li><button @click="switchPage('careers')" class="text-slate-400 hover:text-white transition-colors">Careers</button></li>
-                                <li><button @click="switchPage('contact')" class="text-slate-400 hover:text-white transition-colors">Contact</button></li>
-                            </ul>
-                        </div>
-                        <div>
-                            <h5 class="text-sm font-bold text-white mb-3">Services</h5>
-                            <ul class="space-y-1.5 text-xs">
-                                <li class="text-slate-400">Software Development</li>
-                                <li class="text-slate-400">Web Development</li>
-                                <li class="text-slate-400">Cloud Solutions</li>
-                            </ul>
-                        </div>
-                        <div>
-                            <h5 class="text-sm font-bold text-white mb-3">Contact</h5>
-                            <ul class="space-y-1.5 text-xs text-slate-400">
-                                <li>📍 Makati, Philippines</li>
-                                <li>📞 +63 2 8888 7777</li>
-                                <li>📧 info@montitextile.com</li>
-                            </ul>
-                        </div>
-                    </div>
-                    <div class="border-t border-white/10 pt-4 text-center text-[8px] text-slate-500">
-                        © 2026 Monti Textile Manufacturing. All rights reserved.
-                    </div>
-                </footer>
             </div>
 
             <!-- SERVICES PAGE -->
@@ -746,676 +680,261 @@ const getSafeRoute = (routeName: string, fallbackPath: string): string => {
                     <div class="text-center mb-8">
                         <span class="text-[10px] font-bold uppercase tracking-widest text-blue-400">Our Services</span>
                         <h1 class="text-3xl sm:text-4xl font-bold text-white mt-2 mb-3">What We Offer</h1>
-                        <p class="text-sm text-slate-300 max-w-2xl mx-auto">Comprehensive technology solutions for your business.</p>
+                        <p class="text-sm text-slate-300 max-w-2xl mx-auto">Comprehensive solutions for modern textile manufacturing.</p>
                     </div>
 
                     <div class="grid sm:grid-cols-2 gap-4 mb-6">
                         <div v-for="service in services" :key="service.title" class="bg-white/5 backdrop-blur-sm border border-white/10 rounded-xl p-6 hover:bg-white/10 transition-all hover:border-blue-400/30">
                             <div class="text-3xl mb-3">{{ service.icon }}</div>
-                            <h4 class="text-lg font-bold text-white">{{ service.title }}</h4>
-                            <p class="text-sm text-slate-300 mt-1">{{ service.description }}</p>
+                            <h4 class="text-base font-bold text-white">{{ service.title }}</h4>
+                            <p class="text-sm text-slate-400 mt-2">{{ service.description }}</p>
                             <ul class="mt-3 space-y-1">
-                                <li v-for="feature in service.features" :key="feature" class="text-xs text-slate-400 flex items-center">
-                                    <svg class="w-3 h-3 text-blue-400 mr-1.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
-                                    </svg>
+                                <li v-for="feature in service.features" :key="feature" class="text-xs text-slate-400 flex items-center gap-2">
+                                    <span class="text-blue-400">•</span>
                                     {{ feature }}
                                 </li>
                             </ul>
                         </div>
                     </div>
 
-                    <div class="text-center mt-6">
-                        <button @click="switchPage('home')" class="text-sm text-slate-400 hover:text-white transition-colors">
+                    <div class="bg-white/5 backdrop-blur-md border border-white/10 rounded-2xl p-6">
+                        <h2 class="text-xl font-bold text-white mb-3">Why Choose Monti Textile?</h2>
+                        <p class="text-sm text-slate-300 leading-relaxed">
+                            We combine decades of textile manufacturing experience with cutting-edge technology
+                            to deliver solutions that drive efficiency, quality, and sustainability.
+                        </p>
+                    </div>
+
+                    <div class="text-center mt-8">
+                        <button @click="switchPage('home')" class="text-xs text-blue-400 hover:text-blue-300 transition-colors">
                             ← Back to Home
                         </button>
                     </div>
                 </div>
-
-                <footer class="border-t border-white/10 py-6 mt-4 shrink-0">
-                    <div class="grid sm:grid-cols-2 md:grid-cols-4 gap-6 mb-6">
-                        <div>
-                            <h5 class="text-sm font-bold text-white mb-3">Monti Textile</h5>
-                            <p class="text-xs text-slate-400 leading-relaxed">Precision management for the textile manufacturing lifecycle.</p>
-                        </div>
-                        <div>
-                            <h5 class="text-sm font-bold text-white mb-3">Quick Links</h5>
-                            <ul class="space-y-1.5 text-xs">
-                                <li><button @click="switchPage('about')" class="text-slate-400 hover:text-white transition-colors">About Us</button></li>
-                                <li><button @click="switchPage('services')" class="text-slate-400 hover:text-white transition-colors">Services</button></li>
-                                <li><button @click="switchPage('careers')" class="text-slate-400 hover:text-white transition-colors">Careers</button></li>
-                                <li><button @click="switchPage('contact')" class="text-slate-400 hover:text-white transition-colors">Contact</button></li>
-                            </ul>
-                        </div>
-                        <div>
-                            <h5 class="text-sm font-bold text-white mb-3">Services</h5>
-                            <ul class="space-y-1.5 text-xs">
-                                <li class="text-slate-400">Software Development</li>
-                                <li class="text-slate-400">Web Development</li>
-                                <li class="text-slate-400">Cloud Solutions</li>
-                            </ul>
-                        </div>
-                        <div>
-                            <h5 class="text-sm font-bold text-white mb-3">Contact</h5>
-                            <ul class="space-y-1.5 text-xs text-slate-400">
-                                <li>📍 Makati, Philippines</li>
-                                <li>📞 +63 2 8888 7777</li>
-                                <li>📧 info@montitextile.com</li>
-                            </ul>
-                        </div>
-                    </div>
-                    <div class="border-t border-white/10 pt-4 text-center text-[8px] text-slate-500">
-                        © 2026 Monti Textile Manufacturing. All rights reserved.
-                    </div>
-                </footer>
             </div>
 
             <!-- CAREERS PAGE -->
             <div v-if="activePage === 'careers'" class="flex-1 flex flex-col py-4">
                 <div class="max-w-4xl mx-auto w-full">
-                    <div class="text-center mb-6">
+                    <div class="text-center mb-8">
                         <span class="text-[10px] font-bold uppercase tracking-widest text-blue-400">Careers</span>
                         <h1 class="text-3xl sm:text-4xl font-bold text-white mt-2 mb-3">Join Our Team</h1>
-                        <p class="text-sm text-slate-300 max-w-2xl mx-auto">Build your career with Monti Textile and shape the future of manufacturing.</p>
+                        <p class="text-sm text-slate-300 max-w-2xl mx-auto">Build your career with Monti Textile.</p>
                     </div>
 
-                    <!-- Search & Filters -->
-                    <div class="bg-white/5 backdrop-blur-md border border-white/10 rounded-2xl p-5 mb-6">
-                        <div class="flex flex-wrap gap-3">
-                            <div class="flex-1 min-w-[200px]">
-                                <input
-                                    v-model="searchQuery"
-                                    type="text"
-                                    placeholder="Search jobs by title, department, skills, or employment type..."
-                                    class="w-full px-4 py-2 bg-white/10 border border-white/20 rounded-lg text-sm text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-400"
-                                />
-                            </div>
-                            <div>
-                                <select
-                                    v-model="filterType"
-                                    class="px-4 py-2 bg-white/10 border border-white/20 rounded-lg text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-400"
-                                >
-                                    <option value="" class="bg-slate-800">All Types</option>
-                                    <option v-for="type in employmentTypes" :key="type" :value="type" class="bg-slate-800">
-                                        {{ type }}
-                                    </option>
-                                </select>
-                            </div>
-                            <div v-if="searchQuery || filterType" class="flex items-center">
-                                <button @click="searchQuery = ''; filterType = ''" class="text-xs text-slate-400 hover:text-white transition-colors">
-                                    Clear Filters
-                                </button>
-                            </div>
-                        </div>
-                        <div class="text-xs text-slate-400 mt-3">
-                            Found {{ filteredJobs.length }} {{ filteredJobs.length === 1 ? 'job' : 'jobs' }}
-                        </div>
+                    <!-- Search & Filter -->
+                    <div class="flex flex-wrap gap-3 mb-6">
+                        <input v-model="searchQuery" type="text" placeholder="Search jobs..." 
+                            class="flex-1 min-w-[200px] px-4 py-2 bg-white/10 border border-white/20 rounded-lg text-white placeholder:text-slate-500 text-sm focus:outline-none focus:border-blue-400" />
+                        <select v-model="filterType" 
+                            class="px-4 py-2 bg-white/10 border border-white/20 rounded-lg text-white text-sm focus:outline-none focus:border-blue-400">
+                            <option value="">All Types</option>
+                            <option v-for="type in employmentTypes" :key="type" :value="type">{{ type }}</option>
+                        </select>
                     </div>
 
-                    <!-- Job Cards -->
-                    <div class="space-y-4 mb-6">
-                        <div v-for="job in filteredJobs" :key="job.id" 
-                             class="bg-white/5 backdrop-blur-sm border border-white/10 rounded-xl p-5 hover:bg-white/10 transition-all hover:border-blue-400/30 cursor-pointer"
-                             @click="viewJobDetail(job)">
-                            <div class="flex flex-wrap justify-between items-start gap-3">
-                                <div class="flex-1 min-w-0">
-                                    <div class="flex items-center gap-2 flex-wrap">
-                                        <h4 class="text-lg font-bold text-white">{{ job.title }}</h4>
-                                        <span v-if="job.is_urgent" class="px-2 py-0.5 bg-rose-500/20 text-rose-400 rounded-full text-[10px] font-bold border border-rose-400/30 animate-pulse">
-                                            🔴 URGENT
-                                        </span>
-                                    </div>
-                                    <div class="flex flex-wrap gap-2 text-xs text-slate-400 mt-1">
-                                        <span class="px-2 py-0.5 rounded-full border border-slate-400/20">{{ job.department }}</span>
-                                        <span>•</span>
-                                        <span>{{ job.work_mode || 'On-site' }} {{ getWorkModeIcon(job.work_mode) }}</span>
-                                        <span>•</span>
+                    <div class="bg-white/5 backdrop-blur-md border border-white/10 rounded-2xl p-6 divide-y divide-white/10">
+                        <div v-for="job in filteredJobs" :key="job.id" class="py-4 first:pt-0 last:pb-0">
+                            <div class="flex flex-wrap items-start justify-between gap-3">
+                                <div class="flex-1">
+                                    <h4 class="text-sm font-bold text-white">{{ job.title }}</h4>
+                                    <div class="flex flex-wrap gap-3 text-xs text-slate-400 mt-1">
+                                        <span>🏢 {{ job.department }}</span>
+                                        <span>📍 {{ job.work_location || 'On-site' }}</span>
                                         <span :class="getEmploymentTypeBadge(job.employment_type)" class="px-2 py-0.5 rounded-full border">
                                             {{ getEmploymentTypeIcon(job.employment_type) }} {{ job.employment_type }}
                                         </span>
+                                        <span v-if="job.work_mode">🔄 {{ job.work_mode }}</span>
                                     </div>
-                                    <p class="text-sm text-slate-300 mt-2 line-clamp-2">{{ job.job_description }}</p>
+                                    <div class="flex flex-wrap gap-3 text-xs text-slate-400 mt-1">
+                                        <span>💰 {{ formatSalary(job.salary_min, job.salary_max, job.salary_visibility) }}</span>
+                                        <span>📅 Posted: {{ getPostedDisplay(job) }}</span>
+                                        <span v-if="job.closing_date">⏳ Closes: {{ new Date(job.closing_date).toLocaleDateString() }}</span>
+                                    </div>
                                 </div>
-                                <div class="text-right shrink-0">
-                                    <span class="text-[10px] text-slate-400 block">{{ getPostedDisplay(job) }}</span>
-                                    <button 
-                                        @click.stop="applyForJob(job)" 
-                                        class="mt-2 px-4 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-xs font-bold transition-all active:scale-95"
-                                    >
-                                        Apply Now
+                                <div class="flex flex-col sm:flex-row items-end sm:items-center gap-2">
+                                    <span v-if="job.is_urgent" class="text-[10px] font-bold text-red-400 px-2 py-0.5 bg-red-500/20 rounded-full border border-red-400/30">Urgent</span>
+                                    <button @click="viewJobDetail(job)" class="text-xs font-semibold text-blue-400 hover:text-blue-300 transition-colors">
+                                        View Details →
                                     </button>
                                 </div>
                             </div>
                         </div>
-                        <div v-if="filteredJobs.length === 0" class="text-center py-8 text-slate-400">
-                            <p class="text-sm">No jobs found matching your criteria.</p>
-                            <button @click="searchQuery = ''; filterType = ''" class="text-xs text-blue-400 hover:text-blue-300 mt-2">Clear filters</button>
+                        <div v-if="filteredJobs.length === 0" class="py-8 text-center">
+                            <p class="text-sm text-slate-400">No jobs match your search.</p>
                         </div>
                     </div>
 
-                    <div class="text-center mt-6">
-                        <button @click="switchPage('home')" class="text-sm text-slate-400 hover:text-white transition-colors">
+                    <div class="text-center mt-8">
+                        <button @click="switchPage('home')" class="text-xs text-blue-400 hover:text-blue-300 transition-colors">
                             ← Back to Home
                         </button>
                     </div>
                 </div>
-
-                <footer class="border-t border-white/10 py-6 mt-4 shrink-0">
-                    <div class="grid sm:grid-cols-2 md:grid-cols-4 gap-6 mb-6">
-                        <div>
-                            <h5 class="text-sm font-bold text-white mb-3">Monti Textile</h5>
-                            <p class="text-xs text-slate-400 leading-relaxed">Precision management for the textile manufacturing lifecycle.</p>
-                        </div>
-                        <div>
-                            <h5 class="text-sm font-bold text-white mb-3">Quick Links</h5>
-                            <ul class="space-y-1.5 text-xs">
-                                <li><button @click="switchPage('about')" class="text-slate-400 hover:text-white transition-colors">About Us</button></li>
-                                <li><button @click="switchPage('services')" class="text-slate-400 hover:text-white transition-colors">Services</button></li>
-                                <li><button @click="switchPage('careers')" class="text-slate-400 hover:text-white transition-colors">Careers</button></li>
-                                <li><button @click="switchPage('contact')" class="text-slate-400 hover:text-white transition-colors">Contact</button></li>
-                            </ul>
-                        </div>
-                        <div>
-                            <h5 class="text-sm font-bold text-white mb-3">Services</h5>
-                            <ul class="space-y-1.5 text-xs">
-                                <li class="text-slate-400">Software Development</li>
-                                <li class="text-slate-400">Web Development</li>
-                                <li class="text-slate-400">Cloud Solutions</li>
-                            </ul>
-                        </div>
-                        <div>
-                            <h5 class="text-sm font-bold text-white mb-3">Contact</h5>
-                            <ul class="space-y-1.5 text-xs text-slate-400">
-                                <li>📍 Makati, Philippines</li>
-                                <li>📞 +63 2 8888 7777</li>
-                                <li>📧 info@montitextile.com</li>
-                            </ul>
-                        </div>
-                    </div>
-                    <div class="border-t border-white/10 pt-4 text-center text-[8px] text-slate-500">
-                        © 2026 Monti Textile Manufacturing. All rights reserved.
-                    </div>
-                </footer>
             </div>
 
             <!-- CONTACT PAGE -->
             <div v-if="activePage === 'contact'" class="flex-1 flex flex-col py-4">
                 <div class="max-w-4xl mx-auto w-full">
-                    <div class="text-center mb-6">
-                        <span class="text-[10px] font-bold uppercase tracking-widest text-blue-400">Contact Us</span>
-                        <h1 class="text-3xl sm:text-4xl font-bold text-white mt-2 mb-3">Get In Touch</h1>
-                        <p class="text-sm text-slate-300 max-w-2xl mx-auto">We'd love to hear from you. Reach out to us anytime.</p>
+                    <div class="text-center mb-8">
+                        <span class="text-[10px] font-bold uppercase tracking-widest text-blue-400">Contact</span>
+                        <h1 class="text-3xl sm:text-4xl font-bold text-white mt-2 mb-3">Get in Touch</h1>
+                        <p class="text-sm text-slate-300 max-w-2xl mx-auto">We'd love to hear from you.</p>
                     </div>
 
-                    <div class="grid md:grid-cols-2 gap-6">
-                        <div>
-                            <div class="bg-white/5 backdrop-blur-md border border-white/10 rounded-2xl p-6 h-full">
-                                <h4 class="text-lg font-bold text-white mb-4">Contact Information</h4>
-                                <div class="space-y-4">
-                                    <div class="flex items-start gap-3">
-                                        <div class="p-2 bg-blue-500/20 rounded-lg text-blue-400">
-                                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                                            </svg>
-                                        </div>
-                                        <div>
-                                            <p class="text-xs text-slate-400">Location</p>
-                                            <p class="text-sm text-white font-medium">Makati, Philippines</p>
-                                        </div>
-                                    </div>
-                                    <div class="flex items-start gap-3">
-                                        <div class="p-2 bg-blue-500/20 rounded-lg text-blue-400">
-                                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
-                                            </svg>
-                                        </div>
-                                        <div>
-                                            <p class="text-xs text-slate-400">Phone</p>
-                                            <p class="text-sm text-white font-medium">+63 2 8888 7777</p>
-                                        </div>
-                                    </div>
-                                    <div class="flex items-start gap-3">
-                                        <div class="p-2 bg-blue-500/20 rounded-lg text-blue-400">
-                                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-                                            </svg>
-                                        </div>
-                                        <div>
-                                            <p class="text-xs text-slate-400">Email</p>
-                                            <p class="text-sm text-white font-medium">info@montitextile.com</p>
-                                        </div>
-                                    </div>
+                    <div class="grid md:grid-cols-2 gap-6 mb-8">
+                        <div class="bg-white/5 backdrop-blur-sm border border-white/10 rounded-xl p-6">
+                            <div class="flex items-center gap-3 mb-4">
+                                <div class="text-2xl">📍</div>
+                                <div>
+                                    <h4 class="text-sm font-bold text-white">Visit Us</h4>
+                                    <p class="text-xs text-slate-400">Makati City, Philippines</p>
                                 </div>
                             </div>
+                            <p class="text-sm text-slate-300">123 Innovation Drive,<br />Makati, Metro Manila, Philippines</p>
                         </div>
 
-                        <div>
-                            <div class="bg-white/5 backdrop-blur-md border border-white/10 rounded-2xl p-6">
-                                <h4 class="text-lg font-bold text-white mb-4">Send a Message</h4>
-                                <form class="space-y-4">
-                                    <div>
-                                        <label class="block text-xs text-slate-400 mb-1">Full Name</label>
-                                        <input type="text" class="w-full px-4 py-2.5 bg-white/10 border border-white/20 rounded-lg text-sm text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-400" placeholder="John Doe" />
-                                    </div>
-                                    <div>
-                                        <label class="block text-xs text-slate-400 mb-1">Email Address</label>
-                                        <input type="email" class="w-full px-4 py-2.5 bg-white/10 border border-white/20 rounded-lg text-sm text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-400" placeholder="john@example.com" />
-                                    </div>
-                                    <div>
-                                        <label class="block text-xs text-slate-400 mb-1">Message</label>
-                                        <textarea rows="4" class="w-full px-4 py-2.5 bg-white/10 border border-white/20 rounded-lg text-sm text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-400 resize-none" placeholder="Your message here..."></textarea>
-                                    </div>
-                                    <button type="submit" class="w-full px-4 py-2.5 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-sm font-bold transition-all shadow-lg shadow-blue-600/30 active:scale-95">
-                                        Send Message
-                                    </button>
-                                </form>
+                        <div class="bg-white/5 backdrop-blur-sm border border-white/10 rounded-xl p-6">
+                            <div class="flex items-center gap-3 mb-4">
+                                <div class="text-2xl">📞</div>
+                                <div>
+                                    <h4 class="text-sm font-bold text-white">Call Us</h4>
+                                    <p class="text-xs text-slate-400">Mon-Fri 8AM-6PM</p>
+                                </div>
+                            </div>
+                            <p class="text-sm text-slate-300">+63 2 8888 7777<br />+63 2 8888 7778</p>
+                        </div>
+
+                        <div class="bg-white/5 backdrop-blur-sm border border-white/10 rounded-xl p-6">
+                            <div class="flex items-center gap-3 mb-4">
+                                <div class="text-2xl">📧</div>
+                                <div>
+                                    <h4 class="text-sm font-bold text-white">Email Us</h4>
+                                    <p class="text-xs text-slate-400">We respond within 24 hours</p>
+                                </div>
+                            </div>
+                            <p class="text-sm text-slate-300">info@montitextile.com<br />support@montitextile.com</p>
+                        </div>
+
+                        <div class="bg-white/5 backdrop-blur-sm border border-white/10 rounded-xl p-6">
+                            <div class="flex items-center gap-3 mb-4">
+                                <div class="text-2xl">💬</div>
+                                <div>
+                                    <h4 class="text-sm font-bold text-white">Social Media</h4>
+                                    <p class="text-xs text-slate-400">Follow us</p>
+                                </div>
+                            </div>
+                            <div class="flex gap-3 text-sm text-slate-300">
+                                <span>Facebook</span>
+                                <span>LinkedIn</span>
+                                <span>Instagram</span>
                             </div>
                         </div>
                     </div>
 
-                    <div class="text-center mt-6">
-                        <button @click="switchPage('home')" class="text-sm text-slate-400 hover:text-white transition-colors">
+                    <div class="bg-white/5 backdrop-blur-md border border-white/10 rounded-2xl p-6">
+                        <h2 class="text-xl font-bold text-white mb-3">Send Us a Message</h2>
+                        <form class="space-y-4">
+                            <div class="grid sm:grid-cols-2 gap-4">
+                                <input type="text" placeholder="Your Name" 
+                                    class="px-4 py-2 bg-white/10 border border-white/20 rounded-lg text-white placeholder:text-slate-500 text-sm focus:outline-none focus:border-blue-400" />
+                                <input type="email" placeholder="Your Email" 
+                                    class="px-4 py-2 bg-white/10 border border-white/20 rounded-lg text-white placeholder:text-slate-500 text-sm focus:outline-none focus:border-blue-400" />
+                            </div>
+                            <input type="text" placeholder="Subject" 
+                                class="w-full px-4 py-2 bg-white/10 border border-white/20 rounded-lg text-white placeholder:text-slate-500 text-sm focus:outline-none focus:border-blue-400" />
+                            <textarea rows="4" placeholder="Your Message" 
+                                class="w-full px-4 py-2 bg-white/10 border border-white/20 rounded-lg text-white placeholder:text-slate-500 text-sm focus:outline-none focus:border-blue-400"></textarea>
+                            <button type="submit" 
+                                class="px-6 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-sm font-bold transition-all shadow-lg shadow-blue-600/30 active:scale-95">
+                                Send Message
+                            </button>
+                        </form>
+                    </div>
+
+                    <div class="text-center mt-8">
+                        <button @click="switchPage('home')" class="text-xs text-blue-400 hover:text-blue-300 transition-colors">
                             ← Back to Home
                         </button>
                     </div>
                 </div>
-
-                <footer class="border-t border-white/10 py-6 mt-4 shrink-0">
-                    <div class="grid sm:grid-cols-2 md:grid-cols-4 gap-6 mb-6">
-                        <div>
-                            <h5 class="text-sm font-bold text-white mb-3">Monti Textile</h5>
-                            <p class="text-xs text-slate-400 leading-relaxed">Precision management for the textile manufacturing lifecycle.</p>
-                        </div>
-                        <div>
-                            <h5 class="text-sm font-bold text-white mb-3">Quick Links</h5>
-                            <ul class="space-y-1.5 text-xs">
-                                <li><button @click="switchPage('about')" class="text-slate-400 hover:text-white transition-colors">About Us</button></li>
-                                <li><button @click="switchPage('services')" class="text-slate-400 hover:text-white transition-colors">Services</button></li>
-                                <li><button @click="switchPage('careers')" class="text-slate-400 hover:text-white transition-colors">Careers</button></li>
-                                <li><button @click="switchPage('contact')" class="text-slate-400 hover:text-white transition-colors">Contact</button></li>
-                            </ul>
-                        </div>
-                        <div>
-                            <h5 class="text-sm font-bold text-white mb-3">Services</h5>
-                            <ul class="space-y-1.5 text-xs">
-                                <li class="text-slate-400">Software Development</li>
-                                <li class="text-slate-400">Web Development</li>
-                                <li class="text-slate-400">Cloud Solutions</li>
-                            </ul>
-                        </div>
-                        <div>
-                            <h5 class="text-sm font-bold text-white mb-3">Contact</h5>
-                            <ul class="space-y-1.5 text-xs text-slate-400">
-                                <li>📍 Makati, Philippines</li>
-                                <li>📞 +63 2 8888 7777</li>
-                                <li>📧 info@montitextile.com</li>
-                            </ul>
-                        </div>
-                    </div>
-                    <div class="border-t border-white/10 pt-4 text-center text-[8px] text-slate-500">
-                        © 2026 Monti Textile Manufacturing. All rights reserved.
-                    </div>
-                </footer>
             </div>
+        </div>
+    </div>
 
-            <!-- JOB DETAIL MODAL -->
-            <div v-if="showJobDetail && selectedJob" 
-                 class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
-                 @click.self="closeJobDetail">
-                <div class="bg-white/10 backdrop-blur-xl border border-white/20 rounded-2xl w-full max-w-3xl max-h-[90vh] overflow-y-auto shadow-2xl">
-                    
-                    <!-- Modal Header -->
-                    <div class="sticky top-0 bg-black/50 backdrop-blur-md border-b border-white/10 p-6 flex items-center justify-between rounded-t-2xl">
-                        <div>
-                            <h2 class="text-xl font-bold text-white">{{ selectedJob.title }}</h2>
-                            <div class="flex flex-wrap items-center gap-2 mt-1">
-                                <span class="text-xs text-slate-300">{{ selectedJob.department }}</span>
-                                <span class="text-xs text-slate-400">•</span>
-                                <span class="text-xs text-slate-300">{{ selectedJob.work_location || 'On-site' }}</span>
-                                <span class="text-xs text-slate-400">•</span>
-                                <span :class="getEmploymentTypeBadge(selectedJob.employment_type)" class="px-2 py-0.5 rounded-full text-[10px] border">
-                                    {{ getEmploymentTypeIcon(selectedJob.employment_type) }} {{ selectedJob.employment_type }}
-                                </span>
-                                <span v-if="selectedJob.is_urgent" class="px-2 py-0.5 bg-rose-500/20 text-rose-400 rounded-full text-[10px] font-bold border border-rose-400/30 animate-pulse">
-                                    🔴 URGENT
-                                </span>
-                            </div>
-                        </div>
-                        <button @click="closeJobDetail" class="p-2 hover:bg-white/10 rounded-xl text-slate-400 hover:text-white transition-all">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-                            </svg>
-                        </button>
+    <!-- ✅ Job Detail Modal -->
+    <div v-if="showJobDetail && selectedJob" 
+        class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
+        @click.self="closeJobDetail">
+        <div class="bg-[#1a1a2e] border border-white/20 rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl">
+            <div class="p-6">
+                <div class="flex items-start justify-between gap-4 mb-4">
+                    <div>
+                        <span class="text-[10px] font-bold uppercase tracking-widest text-blue-400">{{ selectedJob.department }}</span>
+                        <h2 class="text-2xl font-bold text-white">{{ selectedJob.title }}</h2>
                     </div>
-
-                    <!-- Modal Body -->
-                    <div class="p-6 space-y-6">
-                        
-                        <!-- Posted Date & Employment Type -->
-                        <div class="flex flex-wrap justify-between items-center text-xs text-slate-400">
-                            <span>Posted: <span class="text-white">{{ getPostedDisplay(selectedJob) }}</span></span>
-                            <span v-if="selectedJob.closing_date">Deadline: <span class="text-amber-400">{{ selectedJob.closing_date }}</span></span>
-                        </div>
-
-                        <!-- Employment Type Badge (Prominent) -->
-                        <div class="bg-white/5 rounded-xl p-4 border border-white/10 flex items-center justify-between">
-                            <div>
-                                <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider">Employment Type</h4>
-                                <p class="text-white font-medium text-lg">{{ selectedJob.employment_type }}</p>
-                            </div>
-                            <span :class="getEmploymentTypeBadge(selectedJob.employment_type)" class="px-4 py-2 rounded-full text-sm border">
-                                {{ getEmploymentTypeIcon(selectedJob.employment_type) }} {{ selectedJob.employment_type }}
-                            </span>
-                        </div>
-
-                        <!-- Position Name -->
-                        <div class="bg-white/5 rounded-xl p-4 border border-white/10">
-                            <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Position</h4>
-                            <p class="text-white font-medium">{{ selectedJob.position_name }}</p>
-                        </div>
-
-                        <!-- Job Description -->
-                        <div class="bg-white/5 rounded-xl p-4 border border-white/10">
-                            <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Job Description</h4>
-                            <p class="text-sm text-slate-300 leading-relaxed">{{ selectedJob.job_description }}</p>
-                        </div>
-
-                        <!-- Responsibilities -->
-                        <div class="bg-white/5 rounded-xl p-4 border border-white/10" v-if="selectedJob.responsibilities">
-                            <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Key Responsibilities</h4>
-                            <div class="text-sm text-slate-300 leading-relaxed whitespace-pre-wrap">{{ selectedJob.responsibilities }}</div>
-                        </div>
-
-                        <!-- Qualifications -->
-                        <div class="bg-white/5 rounded-xl p-4 border border-white/10" v-if="selectedJob.qualifications">
-                            <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Qualifications</h4>
-                            <div class="text-sm text-slate-300 leading-relaxed whitespace-pre-wrap">{{ selectedJob.qualifications }}</div>
-                        </div>
-
-                        <!-- Required Skills -->
-                        <div class="bg-white/5 rounded-xl p-4 border border-white/10" v-if="selectedJob.required_skills">
-                            <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Required Skills</h4>
-                            <div class="flex flex-wrap gap-2">
-                                <span v-for="skill in selectedJob.required_skills.split(',').map((s: string) => s.trim())" 
-                                      :key="skill"
-                                      class="px-3 py-1 bg-blue-500/20 text-blue-300 rounded-full text-xs border border-blue-400/20">
-                                    {{ skill }}
-                                </span>
-                            </div>
-                        </div>
-
-                        <!-- Work Details -->
-                        <div class="grid grid-cols-2 gap-4">
-                            <div class="bg-white/5 rounded-xl p-4 border border-white/10">
-                                <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Work Mode</h4>
-                                <p class="text-white">{{ selectedJob.work_mode || 'On-site' }}</p>
-                            </div>
-                            <div class="bg-white/5 rounded-xl p-4 border border-white/10">
-                                <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Work Schedule</h4>
-                                <p class="text-white">{{ selectedJob.work_schedule || 'Standard' }}</p>
-                            </div>
-                        </div>
-
-                        <!-- Salary -->
-                        <div class="bg-white/5 rounded-xl p-4 border border-white/10">
-                            <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Salary</h4>
-                            <p class="text-lg font-bold text-emerald-400">
-                                {{ formatSalary(selectedJob.salary_min, selectedJob.salary_max, selectedJob.salary_visibility) }}
-                            </p>
-                        </div>
-
-                        <!-- Apply Button -->
-                        <button 
-                            @click="applyForJob(selectedJob)" 
-                            class="w-full py-3 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-500 hover:to-blue-600 text-white rounded-xl text-sm font-bold transition-all duration-200 shadow-lg hover:shadow-xl hover:shadow-blue-500/25 hover:-translate-y-0.5"
-                        >
-                            Apply Now
-                        </button>
-                    </div>
+                    <button @click="closeJobDetail" class="text-slate-400 hover:text-white transition-colors p-1">
+                        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                    </button>
                 </div>
+
+                <div class="flex flex-wrap gap-2 mb-4">
+                    <span class="px-2 py-0.5 rounded-full border text-xs" :class="getEmploymentTypeBadge(selectedJob.employment_type)">
+                        {{ getEmploymentTypeIcon(selectedJob.employment_type) }} {{ selectedJob.employment_type }}
+                    </span>
+                    <span class="px-2 py-0.5 rounded-full border border-white/20 text-xs text-slate-400">
+                        📍 {{ selectedJob.work_location || 'On-site' }}
+                    </span>
+                    <span v-if="selectedJob.work_mode" class="px-2 py-0.5 rounded-full border border-white/20 text-xs text-slate-400">
+                        {{ getWorkModeIcon(selectedJob.work_mode) }} {{ selectedJob.work_mode }}
+                    </span>
+                    <span v-if="selectedJob.is_urgent" class="px-2 py-0.5 rounded-full border border-red-400/30 text-xs font-bold text-red-400 bg-red-500/20">
+                        🔥 Urgent
+                    </span>
+                </div>
+
+                <div class="text-sm text-slate-300 mb-4">
+                    <p><strong>💰 Salary:</strong> {{ formatSalary(selectedJob.salary_min, selectedJob.salary_max, selectedJob.salary_visibility) }}</p>
+                    <p><strong>📅 Posted:</strong> {{ getPostedDisplay(selectedJob) }}</p>
+                    <p v-if="selectedJob.closing_date"><strong>⏳ Closes:</strong> {{ new Date(selectedJob.closing_date).toLocaleDateString() }}</p>
+                    <p><strong>📋 Vacancies:</strong> {{ selectedJob.available_vacancies }} / {{ selectedJob.vacancies }}</p>
+                </div>
+
+                <div v-if="selectedJob.job_description" class="mb-4">
+                    <h4 class="text-sm font-bold text-white mb-1">Description</h4>
+                    <p class="text-sm text-slate-300 whitespace-pre-wrap">{{ selectedJob.job_description }}</p>
+                </div>
+
+                <div v-if="selectedJob.responsibilities" class="mb-4">
+                    <h4 class="text-sm font-bold text-white mb-1">Responsibilities</h4>
+                    <p class="text-sm text-slate-300 whitespace-pre-wrap">{{ selectedJob.responsibilities }}</p>
+                </div>
+
+                <div v-if="selectedJob.qualifications" class="mb-4">
+                    <h4 class="text-sm font-bold text-white mb-1">Qualifications</h4>
+                    <p class="text-sm text-slate-300 whitespace-pre-wrap">{{ selectedJob.qualifications }}</p>
+                </div>
+
+                <div v-if="selectedJob.required_skills" class="mb-4">
+                    <h4 class="text-sm font-bold text-white mb-1">Required Skills</h4>
+                    <p class="text-sm text-slate-300 whitespace-pre-wrap">{{ selectedJob.required_skills }}</p>
+                </div>
+
+                <button @click="applyForJob(selectedJob)" 
+                    class="w-full py-2.5 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-sm font-bold transition-all shadow-lg shadow-blue-600/30 active:scale-95">
+                    Apply Now
+                </button>
+
+                <button @click="closeJobDetail" class="w-full mt-2 py-2 text-sm text-slate-400 hover:text-white transition-colors">
+                    Close
+                </button>
             </div>
-=======
-                <nav v-if="canLogin" class="flex flex-wrap items-center gap-3 sm:gap-6">
-                    <Link v-if="$page.props.auth?.user && hasRoute('dashboard')" :href="route('dashboard')"
-                        class="text-xs sm:text-sm font-bold bg-blue-600 hover:bg-blue-500 text-white px-5 py-2.5 rounded-xl transition-all shadow-lg shadow-blue-600/30 active:scale-95">
-                        Enterprise Dashboard
-                    </Link>
-                    
-                    <Link v-else-if="($page.props.auth as any)?.supplier && hasRoute('supplier.dashboard')" :href="route('supplier.dashboard')"
-                        class="text-xs sm:text-sm font-bold bg-emerald-600 hover:bg-emerald-500 text-white px-5 py-2.5 rounded-xl transition-all shadow-lg shadow-emerald-600/30 active:scale-95">
-                        Supplier Hub
-                    </Link>
-
-                    <template v-else>
-                        <Link :href="getSafeRoute('client.login', '/login')"
-                            class="text-xs sm:text-sm font-bold text-slate-200 hover:text-white transition-colors drop-shadow">
-                            Business Login
-                        </Link>
-                        <Link v-if="canRegister" :href="getSafeRoute('client.register', '/register')"
-                            class="text-xs sm:text-sm font-bold bg-white/15 backdrop-blur-md border border-white/30 text-white px-5 py-2.5 rounded-xl hover:bg-white/25 transition-all shadow-lg active:scale-95">
-                            Be our Partner
-                        </Link>
-                    </template>
-                </nav>
-            </header>
-
-            <main class="flex-grow flex flex-col justify-center py-12 sm:py-20">
-
-                <section class="text-center max-w-4xl mx-auto mb-16 sm:mb-20">
-                    <div
-                        class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-blue-300 text-[10px] sm:text-xs font-bold uppercase tracking-widest mb-6 sm:mb-8 shadow-lg">
-                        <span class="relative flex h-2 w-2">
-                            <span
-                                class="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
-                            <span class="relative inline-flex rounded-full h-2 w-2 bg-blue-500"></span>
-                        </span>
-                        Welcome to Monti Textile
-                    </div>
-                    <h1
-                        class="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-black tracking-tight text-white leading-[1.1] mb-6 drop-shadow-xl">
-                        Let's <span
-                            class="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-indigo-400">Weave</span><br />
-                        The Future.
-                    </h1>
-                    <p
-                        class="text-base sm:text-lg md:text-xl text-slate-300 max-w-2xl mx-auto leading-relaxed drop-shadow-md">
-                        Precision management for Monti Textile's manufacturing lifecycle. From raw weaving to global
-                        distribution, keep every thread accounted for.
-                    </p>
-                </section>
-
-                <div v-if="canRegister && !$page.props.auth?.user && !($page.props.auth as any)?.supplier"
-                    class="grid md:grid-cols-2 gap-6 sm:gap-8 max-w-5xl mx-auto w-full">
-
-                    <div
-                        class="group relative bg-white/10 backdrop-blur-xl border border-white/20 rounded-[2rem] p-6 sm:p-8 md:p-10 flex flex-col justify-between overflow-hidden hover:border-blue-400/50 transition-all duration-500 hover:bg-white/15 hover:shadow-2xl hover:shadow-blue-500/20">
-                        <div
-                            class="absolute top-0 right-0 w-64 h-64 bg-blue-500/20 rounded-full blur-3xl -mr-20 -mt-20 transition-transform duration-700 group-hover:scale-150 pointer-events-none">
-                        </div>
-
-                        <div class="relative z-10">
-                            <div class="flex items-center justify-between mb-6">
-                                <div
-                                    class="h-14 w-14 rounded-2xl bg-white/10 flex items-center justify-center border border-white/20 text-blue-300 shadow-sm">
-                                    <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"
-                                        stroke-width="2">
-                                        <path stroke-linecap="round" stroke-linejoin="round"
-                                            d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-                                    </svg>
-                                </div>
-                                <span
-                                    class="px-3.5 py-1.5 text-[10px] font-black uppercase tracking-widest text-blue-300 bg-white/10 border border-white/20 rounded-full">
-                                    Careers
-                                </span>
-                            </div>
-
-                            <h4 class="text-2xl sm:text-3xl font-black text-white tracking-tight drop-shadow-md">
-                                Join Our Team
-                            </h4>
-                            <p class="text-slate-300 mt-3 text-sm leading-relaxed">
-                                Become part of the Monti Textile family. Bring your expertise to a team that is
-                                innovating the textile manufacturing industry.
-                            </p>
-
-                            <ul class="mt-6 space-y-3">
-                                <li class="flex items-center text-xs font-bold text-slate-200">
-                                    <div class="p-1 rounded-full bg-white/10 border border-white/20 mr-3">
-                                        <svg class="w-3 h-3 text-blue-400" fill="none" viewBox="0 0 24 24"
-                                            stroke="currentColor">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3"
-                                                d="M5 13l4 4L19 7" />
-                                        </svg>
-                                    </div>
-                                    Competitive Benefits & Packages
-                                </li>
-                                <li class="flex items-center text-xs font-bold text-slate-200">
-                                    <div class="p-1 rounded-full bg-white/10 border border-white/20 mr-3">
-                                        <svg class="w-3 h-3 text-blue-400" fill="none" viewBox="0 0 24 24"
-                                            stroke="currentColor">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3"
-                                                d="M5 13l4 4L19 7" />
-                                        </svg>
-                                    </div>
-                                    Accelerated Career Growth
-                                </li>
-                            </ul>
-                        </div>
-
-                        <Link :href="getSafeRoute('apply', '/apply')"
-                            class="relative z-10 mt-8 flex items-center justify-center w-full bg-blue-600 hover:bg-blue-500 text-white px-8 py-4 rounded-xl font-bold transition-all shadow-lg shadow-blue-500/30 active:scale-[0.98] group/btn">
-                            <span class="tracking-widest uppercase text-xs">Send Application Now</span>
-                            <svg class="w-4 h-4 ml-2 transform group-hover/btn:translate-x-1 transition-transform"
-                                fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" />
-                            </svg>
-                        </Link>
-                    </div>
-
-                    <div
-                        class="group relative bg-white/10 backdrop-blur-xl border border-white/20 rounded-[2rem] p-6 sm:p-8 md:p-10 flex flex-col justify-between overflow-hidden hover:border-emerald-400/50 transition-all duration-500 hover:bg-white/15 hover:shadow-2xl hover:shadow-emerald-500/20">
-                        <div
-                            class="absolute bottom-0 left-0 w-64 h-64 bg-emerald-500/20 rounded-full blur-3xl -ml-20 -mb-20 transition-transform duration-700 group-hover:scale-150 pointer-events-none">
-                        </div>
-
-                        <div class="relative z-10">
-                            <div class="flex items-center justify-between mb-6">
-                                <div
-                                    class="h-14 w-14 rounded-2xl bg-white/10 flex items-center justify-center border border-white/20 text-emerald-300 shadow-sm">
-                                    <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"
-                                        stroke-width="2">
-                                        <path stroke-linecap="round" stroke-linejoin="round"
-                                            d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-                                    </svg>
-                                </div>
-                                <span
-                                    class="px-3.5 py-1.5 text-[10px] font-black uppercase tracking-widest text-emerald-300 bg-white/10 border border-white/20 rounded-full">
-                                    Partnerships
-                                </span>
-                            </div>
-
-                            <h4 class="text-2xl sm:text-3xl font-black text-white tracking-tight drop-shadow-md">
-                                Become a Supplier
-                            </h4>
-                            <p class="text-slate-300 mt-3 text-sm leading-relaxed">
-                                Supply us with high-quality raw materials. Access requests for quotation, manage
-                                purchase orders, and scale your business with our B2B network.
-                            </p>
-
-                            <ul class="mt-6 space-y-3">
-                                <li class="flex items-center text-xs font-bold text-slate-200">
-                                    <div class="p-1 rounded-full bg-white/10 border border-white/20 mr-3">
-                                        <svg class="w-3 h-3 text-emerald-400" fill="none" viewBox="0 0 24 24"
-                                            stroke="currentColor">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3"
-                                                d="M5 13l4 4L19 7" />
-                                        </svg>
-                                    </div>
-                                    Direct B2B Integration Portal
-                                </li>
-                                <li class="flex items-center text-xs font-bold text-slate-200">
-                                    <div class="p-1 rounded-full bg-white/10 border border-white/20 mr-3">
-                                        <svg class="w-3 h-3 text-emerald-400" fill="none" viewBox="0 0 24 24"
-                                            stroke="currentColor">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3"
-                                                d="M5 13l4 4L19 7" />
-                                        </svg>
-                                    </div>
-                                    Transparent Quotation Bidding
-                                </li>
-                            </ul>
-                        </div>
-
-                        <Link :href="getSafeRoute('supplier.register', '/supplier/register')"
-                            class="relative z-10 mt-8 flex items-center justify-center w-full bg-emerald-600 hover:bg-emerald-500 text-white px-8 py-4 rounded-xl font-bold transition-all shadow-lg shadow-emerald-500/30 active:scale-[0.98] group/btn">
-                            <span class="tracking-widest uppercase text-xs">Register Business</span>
-                            <svg class="w-4 h-4 ml-2 transform group-hover/btn:translate-x-1 transition-transform"
-                                fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" />
-                            </svg>
-                        </Link>
-                    </div>
-                </div>
-            </main>
-
-            <footer
-                class="py-8 border-t border-white/10 mt-auto flex flex-col md:flex-row justify-between items-center gap-6">
-                <div class="text-xs text-slate-400 font-medium text-center md:text-left drop-shadow">
-                    © 2026 Monti Textile Manufacturing <span class="mx-2 text-slate-500">|</span>
-                    <span class="font-mono text-blue-400">Enterprise Resource Planning System</span>
-                </div>
-
-                <div class="flex flex-wrap gap-6 justify-center">
-                    <template v-if="!$page.props.auth?.user && !($page.props.auth as any)?.supplier">
-                        <Link :href="getSafeRoute('login', '/login')"
-                            class="text-[10px] font-bold text-slate-300 hover:text-white transition-colors uppercase tracking-widest">
-                            Employee Portal
-                        </Link>
-                        <Link :href="getSafeRoute('supplier.login', '/supplier/login')"
-                            class="text-[10px] font-bold text-slate-300 hover:text-white transition-colors uppercase tracking-widest">
-                            Supplier Portal
-                        </Link>
-                    </template>
-                </div>
-            </footer>
->>>>>>> master
-
         </div>
     </div>
 </template>
 
 <style scoped>
-@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&display=swap');
-
-.font-mono {
-    font-family: 'JetBrains Mono', monospace;
-}
-<<<<<<< HEAD
-
-html {
-    scroll-behavior: smooth;
-}
-
-::-webkit-scrollbar {
-    width: 6px;
-}
-::-webkit-scrollbar-track {
-    background: rgba(255, 255, 255, 0.05);
-}
-::-webkit-scrollbar-thumb {
-    background: rgba(59, 130, 246, 0.5);
-    border-radius: 3px;
-}
-::-webkit-scrollbar-thumb:hover {
-    background: rgba(59, 130, 246, 0.7);
-}
-
-.line-clamp-2 {
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-}
-=======
->>>>>>> master
+/* Any custom styles */
 </style>

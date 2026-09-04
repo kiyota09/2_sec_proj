@@ -5,41 +5,28 @@ namespace App\Models\hrm;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
-<<<<<<< HEAD
 use App\Models\User;
-=======
->>>>>>> master
 
 class Position extends Model
 {
     use SoftDeletes;
+
+    protected $table = 'positions';
 
     protected $fillable = [
         'code',
         'name',
         'description',
         'department_id',
-<<<<<<< HEAD
-=======
-        'branch',
-        'business_unit',
->>>>>>> master
         'reports_to_id',
         'management_level',
         'organization_level',
         'responsibilities',
         'qualifications',
         'required_skills',
-<<<<<<< HEAD
         'salary_min',
         'salary_max',
         'overtime_eligible', 
-=======
-        'salary_grade',
-        'salary_min',
-        'salary_max',
-        'overtime_eligible',
->>>>>>> master
         'approved_headcount',
         'filled_positions',
         'vacant_positions',
@@ -47,10 +34,7 @@ class Position extends Model
         'required_certifications',
         'required_equipment',
         'status',
-<<<<<<< HEAD
         'rank',
-=======
->>>>>>> master
         'created_by',
         'updated_by',
         'archived_at',
@@ -64,13 +48,13 @@ class Position extends Model
         'approved_headcount' => 'integer',
         'filled_positions' => 'integer',
         'vacant_positions' => 'integer',
-<<<<<<< HEAD
         'rank' => 'integer',
-=======
->>>>>>> master
     ];
 
-    // Relationships
+    // ============================================
+    // RELATIONSHIPS
+    // ============================================
+
     public function department()
     {
         return $this->belongsTo(Department::class);
@@ -101,45 +85,14 @@ class Position extends Model
         return $this->hasMany(Employee::class);
     }
 
-    // Scopes
-    public function scopeActive($query)
+    public function jobPostings()
     {
-        return $query->whereNull('archived_at');
+        return $this->hasMany(JobPosting::class, 'position_id');
     }
 
-    public function scopeArchived($query)
-    {
-        return $query->whereNotNull('archived_at');
-    }
-
-    public function scopeByDepartment($query, $departmentId)
-    {
-        return $query->where('department_id', $departmentId);
-    }
-
-    public function scopeByStatus($query, $status)
-    {
-        return $query->where('status', $status);
-    }
-
-<<<<<<< HEAD
-    public function scopeByRank($query, $rank)
-    {
-        return $query->where('rank', $rank);
-    }
-
-=======
->>>>>>> master
-    // Helper Methods
-    public function archive(): void
-    {
-        $this->update(['archived_at' => now()]);
-    }
-
-    public function reactivate(): void
-    {
-        $this->update(['archived_at' => null]);
-    }
+    // ============================================
+    // ACCESSORS
+    // ============================================
 
     public function getDepartmentNameAttribute()
     {
@@ -156,7 +109,6 @@ class Position extends Model
         return $this->subordinates()->count();
     }
 
-<<<<<<< HEAD
     public function getRankLabelAttribute()
     {
         $labels = [
@@ -174,8 +126,85 @@ class Position extends Model
         return $labels[$this->rank] ?? null;
     }
 
-=======
->>>>>>> master
+    public function getSalaryRangeAttribute()
+    {
+        if ($this->salary_min && $this->salary_max) {
+            return '₱' . number_format($this->salary_min, 2) . ' - ₱' . number_format($this->salary_max, 2);
+        }
+        if ($this->salary_min) {
+            return 'From ₱' . number_format($this->salary_min, 2);
+        }
+        if ($this->salary_max) {
+            return 'Up to ₱' . number_format($this->salary_max, 2);
+        }
+        return 'Negotiable';
+    }
+
+    public function getStatusBadgeClassAttribute()
+    {
+        $classes = [
+            'active' => 'bg-emerald-50 text-emerald-700 border-emerald-200',
+            'inactive' => 'bg-slate-50 text-slate-500 border-slate-200',
+            'draft' => 'bg-amber-50 text-amber-700 border-amber-200',
+        ];
+        return $classes[$this->status] ?? 'bg-slate-50 text-slate-700 border-slate-200';
+    }
+
+    public function getManagementLevelLabelAttribute()
+    {
+        $labels = [
+            'Individual Contributor' => 'Individual Contributor',
+            'Supervisory' => 'Supervisory',
+            'Middle Management' => 'Middle Management',
+            'Senior Management' => 'Senior Management',
+            'Executive' => 'Executive',
+        ];
+        return $labels[$this->management_level] ?? $this->management_level;
+    }
+
+    // ============================================
+    // SCOPES
+    // ============================================
+
+    public function scopeActive($query)
+    {
+        return $query->where('status', 'active')->whereNull('archived_at');
+    }
+
+    public function scopeArchived($query)
+    {
+        return $query->whereNotNull('archived_at');
+    }
+
+    public function scopeByDepartment($query, $departmentId)
+    {
+        return $query->where('department_id', $departmentId);
+    }
+
+    public function scopeByStatus($query, $status)
+    {
+        return $query->where('status', $status);
+    }
+
+    public function scopeByRank($query, $rank)
+    {
+        return $query->where('rank', $rank);
+    }
+
+    // ============================================
+    // HELPER METHODS
+    // ============================================
+
+    public function archive(): void
+    {
+        $this->update(['archived_at' => now()]);
+    }
+
+    public function reactivate(): void
+    {
+        $this->update(['archived_at' => null]);
+    }
+
     public function updateVacantPositions(): void
     {
         $this->vacant_positions = $this->approved_headcount - $this->filled_positions;

@@ -20,17 +20,33 @@ class PageController extends Controller
                 // Get position data
                 $position = $job->position;
                 
-                // FIX: Use published_date if available, otherwise use created_at
+                // Determine the posted date
                 $postedDate = $job->published_date ?? $job->created_at;
                 
                 return [
-                    'id' => $job->id,
+                    'id' => $job->id, // This is the job_posting_id
                     'posting_id' => $job->posting_id,
                     
                     // ============================================
-                    // JOB POSTING MODULE DATA
+                    // PUBLIC POSTING DATA (What applicants see)
                     // ============================================
-                    'title' => $job->title,
+                    'title' => $job->title, // Posting Title (public facing)
+                    
+                    // ============================================
+                    // INTERNAL POSITION DATA (For HR reference)
+                    // ============================================
+                    'position_name' => $position?->name ?? $job->title, // Internal position name
+                    'position_code' => $position?->code,
+                    
+                    // ============================================
+                    // OTHER JOB POSTING DATA
+                    // ============================================
+                    'department' => $job->department ?? $position?->department?->name ?? 'Various',
+                    'job_description' => $position?->description ?? $job->recruitment_notes ?? 'Join our team!',
+                    'responsibilities' => $position?->responsibilities,
+                    'qualifications' => $position?->qualifications,
+                    'required_skills' => $position?->required_skills,
+                    'employment_type' => $job->employment_type ?? 'Full-time',
                     'work_location' => $job->work_location,
                     'work_mode' => $job->work_mode,
                     'work_schedule' => $job->work_schedule,
@@ -41,24 +57,10 @@ class PageController extends Controller
                     'closing_date' => $job->closing_date?->format('M d, Y'),
                     'closing_date_raw' => $job->closing_date?->format('Y-m-d'),
                     'published_date' => $job->published_date?->format('M d, Y'),
-                    'published_date_raw' => $job->published_date?->format('Y-m-d H:i:s'),
+                    'published_date_raw' => $job->published_date?->format('Y-m-d H:i:s') ?? $job->created_at?->format('Y-m-d H:i:s'),
                     'posted' => $postedDate ? Carbon::parse($postedDate)->diffForHumans() : 'Recently',
                     'posted_timestamp' => $postedDate ? $postedDate->timestamp : null,
                     'created_at' => $job->created_at?->format('Y-m-d H:i:s'),
-                    
-                    // ============================================
-                    // POSITION MODULE DATA
-                    // ============================================
-                    'position_name' => $position?->name ?? $job->title,
-                    'position_code' => $position?->code,
-                    'department' => $job->department ?? $position?->department?->name ?? 'Various',
-                    'job_description' => $position?->description ?? $job->recruitment_notes ?? 'Join our team!',
-                    'responsibilities' => $position?->responsibilities,
-                    'qualifications' => $position?->qualifications,
-                    'required_skills' => $position?->required_skills,
-                    'employment_type' => $job->employment_type ?? 'Full-time',
-                    'reports_to' => $job->reports_to ?? $position?->reportsTo?->name,
-                    'management_level' => $position?->management_level,
                     
                     // ============================================
                     // VACANCY INFO

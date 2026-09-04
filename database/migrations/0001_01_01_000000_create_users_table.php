@@ -1,9 +1,10 @@
 <?php
+// database/migrations/0001_01_01_000000_create_users_table.php
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\DB;
 
 return new class extends Migration
 {
@@ -14,30 +15,17 @@ return new class extends Migration
     {
         Schema::create('users', function (Blueprint $table) {
             $table->id();
-            $table->string('name');
             $table->string('email')->unique();
-            $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
-
-            // Original roles – no ADMIN
-            $table->enum('role', [
-                'HRM', 'SCM', 'FIN', 'MAN',
-                'INV', 'ORD', 'WAR', 'CRM', 'ECO', 'PRO', 'PROJ', 'IT', 'CEO',
-            ])->default('HRM');
-
-            // UPDATED: Added the new hierarchy ranks and pipeline positions
-            $table->enum('position', [
-                'trainee', 'onboarding', 'staff', 'supervisor', 'manager', 'general_manager', 'secretary',
-            ])->default('staff');
-
+            $table->timestamp('email_verified_at')->nullable();
+            $table->boolean('is_active')->default(true);
+            
+            // Role and Position fields
+            $table->string('role')->nullable();
+            $table->string('position')->nullable();
+            
             $table->rememberToken();
             $table->timestamps();
-
-            // New employee columns – nullable
-            $table->string('employee_id')->nullable()->unique();
-            $table->string('department')->nullable();
-            $table->date('join_date')->nullable();
-            $table->boolean('is_active')->default(true);
         });
 
         Schema::create('password_reset_tokens', function (Blueprint $table) {
@@ -49,21 +37,20 @@ return new class extends Migration
         Schema::create('sessions', function (Blueprint $table) {
             $table->string('id')->primary();
             $table->foreignId('user_id')->nullable()->index();
-            $table->string('ip_address', 45)->nullable(); // ✅ Fixed here
+            $table->string('ip_address', 45)->nullable();
             $table->text('user_agent')->nullable();
             $table->longText('payload');
             $table->integer('last_activity')->index();
         });
 
-        // Default admin user
+        // Optional: Create a default admin user
         DB::table('users')->insert([
-            'name' => 'Boss CEO MontiTextile',
-            'email' => 'iamceo@montierp.com',
+            'email' => 'admin@monti.com',
             'password' => bcrypt('password'),
-            'role' => 'CEO',
-            'position' => 'manager',
             'email_verified_at' => now(),
             'is_active' => true,
+            'role' => 'IT',
+            'position' => 'administrator',
             'created_at' => now(),
             'updated_at' => now(),
         ]);

@@ -1,637 +1,870 @@
 <template>
     <AuthenticatedLayout>
-        <div
-            class="flex min-h-screen bg-gradient-to-br from-slate-100 via-slate-50 to-blue-50"
-        >
-            <Hrsidebar />
-
-            <div class="flex-1 p-8 text-slate-900 font-sans min-w-0 relative">
-                <!-- Subtle Background Pattern -->
-                <div
-                    class="absolute inset-0 bg-grid-slate-100 [mask-image:linear-gradient(0deg,transparent,black,transparent)] pointer-events-none"
-                ></div>
+        <div class="flex min-h-screen bg-white">
+            <div class="flex-1 p-8 text-[#1C2126] font-sans min-w-0 relative">
 
                 <!-- Professional Header -->
                 <header class="mb-8 relative">
-                    <div
-                        class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6"
-                    >
+                    <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
                         <div>
-                            <nav
-                                class="flex items-center gap-2 text-xs font-medium text-slate-500 mb-3"
-                            >
-                                <span
-                                    class="hover:text-slate-700 cursor-pointer transition-colors"
-                                    >Dashboard</span
-                                >
-                                <svg
-                                    class="w-3 h-3"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    viewBox="0 0 24 24"
-                                >
-                                    <path
-                                        stroke-linecap="round"
-                                        stroke-linejoin="round"
-                                        stroke-width="2"
-                                        d="M9 5l7 7-7 7"
-                                    />
+                            <nav class="flex items-center gap-2 text-xs font-medium text-slate-500 mb-3">
+                                <span class="hover:text-slate-700 cursor-pointer transition-colors">Dashboard</span>
+                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
                                 </svg>
-                                <span class="text-slate-800 font-semibold"
-                                    >Recruitment</span
-                                >
+                                <span class="text-slate-800 font-semibold">Recruitment</span>
                             </nav>
-                            <h1
-                                class="text-4xl font-bold tracking-tight bg-gradient-to-r from-slate-900 to-slate-700 bg-clip-text text-transparent"
-                            >
+                            <h1 class="text-4xl font-bold tracking-tight text-slate-900">
                                 Interviews
                             </h1>
                             <p class="text-sm text-slate-500 mt-1.5">
-                                Schedule, manage, and record candidate
-                                interviews throughout the hiring process.
+                                Manage candidates who have been shortlisted or scheduled for interviews.
                             </p>
                         </div>
 
                         <div class="flex flex-wrap items-center gap-3">
                             <button
-                                @click="openModal('schedule')"
-                                class="flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-500 hover:to-blue-600 text-white rounded-xl text-sm font-bold transition-all duration-200 shadow-lg hover:shadow-xl hover:shadow-blue-500/25 hover:-translate-y-0.5"
+                                @click="activeTab = 'schedule'"
+                                class="flex items-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-bold transition-all duration-200 shadow-md hover:shadow-lg"
                             >
-                                <span>📅</span> Schedule Interview
+                                📅 Schedule Interview
                             </button>
                         </div>
                     </div>
                 </header>
 
-                <!-- KPI METRICS ROW - Floating Cards -->
-                <div
-                    class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8"
-                >
+                <!-- KPI METRICS ROW -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
                     <div
-                        v-for="metric in metrics"
+                        v-for="metric in metricsData"
                         :key="metric.label"
-                        class="group bg-white rounded-2xl border border-slate-200/60 p-5 transition-all duration-300 hover:shadow-2xl hover:-translate-y-1 hover:border-blue-200/60 shadow-md backdrop-blur-sm"
+                        class="group bg-white rounded-2xl border border-slate-200 p-5 transition-all duration-300 hover:shadow-xl hover:-translate-y-1 shadow-sm"
                     >
                         <div class="flex items-center justify-between mb-3">
-                            <span
-                                class="text-xs font-semibold text-slate-500 uppercase tracking-wider"
-                                >{{ metric.label }}</span
-                            >
-                            <div
-                                class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-50 to-blue-100 flex items-center justify-center group-hover:from-blue-100 group-hover:to-blue-200 transition-all duration-300 shadow-inner"
-                            >
+                            <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">{{ metric.label }}</span>
+                            <div class="w-10 h-10 rounded-xl bg-blue-50 flex items-center justify-center group-hover:bg-blue-100 transition-all duration-300">
                                 <span class="text-xl">{{ metric.icon }}</span>
                             </div>
                         </div>
-                        <div class="text-2xl font-bold text-slate-900">
-                            {{ metric.value }}
-                        </div>
-                        <div
-                            v-if="metric.subtext"
-                            class="text-xs text-slate-400 mt-1"
+                        <div class="text-2xl font-bold text-slate-900">{{ metric.value }}</div>
+                        <div v-if="metric.subtext" class="text-xs text-slate-400 mt-1">{{ metric.subtext }}</div>
+                    </div>
+                </div>
+
+                <!-- ============================================ -->
+                <!-- TOGGLE BUTTONS                                -->
+                <!-- ============================================ -->
+                <div class="flex gap-2 mb-6">
+                    <button
+                        @click="activeTab = 'schedule'"
+                        class="px-5 py-2 rounded-lg text-sm font-semibold transition-all duration-200 flex items-center gap-2"
+                        :class="activeTab === 'schedule' 
+                            ? 'bg-blue-600 text-white shadow-md hover:bg-blue-700' 
+                            : 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-100'"
+                    >
+                        <span>📋</span> Candidates to Schedule
+                        <span 
+                            class="text-xs px-2 py-0.5 rounded-full"
+                            :class="activeTab === 'schedule' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500'"
                         >
-                            {{ metric.subtext }}
+                            {{ shortlistedCandidates.length }}
+                        </span>
+                    </button>
+                    <button
+                        @click="activeTab = 'upcoming'"
+                        class="px-5 py-2 rounded-lg text-sm font-semibold transition-all duration-200 flex items-center gap-2"
+                        :class="activeTab === 'upcoming' 
+                            ? 'bg-purple-600 text-white shadow-md hover:bg-purple-700' 
+                            : 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-100'"
+                    >
+                        <span>📅</span> Upcoming Interviews
+                        <span 
+                            class="text-xs px-2 py-0.5 rounded-full"
+                            :class="activeTab === 'upcoming' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500'"
+                        >
+                            {{ upcomingInterviews.length }}
+                        </span>
+                    </button>
+                    <button
+                        @click="activeTab = 'completed'"
+                    class="px-5 py-2 rounded-lg text-sm font-semibold transition-all duration-200 flex items-center gap-2"
+                    :class="activeTab === 'completed' ? 'bg-emerald-600 text-white shadow-md hover:bg-emerald-700' : 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-100'"
+                >
+                    <span>✅</span> Interview History
+                    <span class="text-xs px-2 py-0.5 rounded-full" :class="activeTab === 'completed' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500'">{{ completedInterviews.length }}</span>
+                    </button>
+                </div>
+
+                <!-- ============================================ -->
+                <!-- SECTION 1: CANDIDATES TO SCHEDULE             -->
+                <!-- ============================================ -->
+                <div v-show="activeTab === 'schedule'" class="mb-8">
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-lg hover:shadow-xl transition-all duration-300 overflow-hidden">
+                        <div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                            <div class="relative flex-1 min-w-[200px]">
+                                <span class="absolute inset-y-0 left-0 flex items-center pl-3">🔍</span>
+                                <input
+                                    v-model="searchQuery"
+                                    type="text"
+                                    placeholder="Search candidates..."
+                                    class="w-full pl-9 pr-4 py-2 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200"
+                                />
+                            </div>
+                            <button
+                                @click="refreshList"
+                                class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold transition-all duration-200 shadow-md hover:shadow-lg"
+                            >
+                                🔄 Refresh
+                            </button>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="bg-slate-50 border-b border-slate-200 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                                        <th class="py-3 px-5">Candidate</th>
+                                        <th class="py-3 px-5">Position</th>
+                                        <th class="py-3 px-5">Contact</th>
+                                        <th class="py-3 px-5 text-center">Status</th>
+                                        <th class="py-3 px-5 text-right">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100">
+                                    <tr
+                                        v-for="app in filteredShortlistedCandidates"
+                                        :key="app.id"
+                                        class="hover:bg-blue-50 transition-all duration-200 group"
+                                    >
+                                        <td class="py-3 px-5">
+                                            <div class="flex items-center gap-3">
+                                                <div
+                                                    class="w-8 h-8 rounded-full bg-blue-600 flex items-center justify-center text-white font-bold text-xs shadow-md"
+                                                >
+                                                    {{ getInitials(app.first_name, app.last_name) }}
+                                                </div>
+                                                <div>
+                                                    <div class="text-xs font-bold text-slate-900">{{ app.first_name }} {{ app.last_name }}</div>
+                                                    <div class="text-[10px] text-slate-400">#{{ app.id }}</div>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td class="py-3 px-5">
+                                            <span class="text-xs text-slate-700">{{ app.job_posting?.title || 'N/A' }}</span>
+                                            <div class="text-[10px] text-slate-400">{{ app.job_posting?.department || '' }}</div>
+                                        </td>
+                                        <td class="py-3 px-5">
+                                            <div class="text-xs text-slate-700">{{ app.email || 'N/A' }}</div>
+                                            <div class="text-[10px] text-slate-400">{{ app.phone || 'N/A' }}</div>
+                                        </td>
+                                        <td class="py-3 px-5 text-center">
+                                            <span class="inline-flex px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-100 text-emerald-700 border border-emerald-200 shadow-sm">
+                                                ⭐ Shortlisted
+                                            </span>
+                                        </td>
+                                        <td class="py-3 px-5 text-right">
+                                            <button
+                                                @click="openScheduleModal(app)"
+                                                class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-[10px] font-semibold transition-all duration-200 shadow-md hover:shadow-lg"
+                                            >
+                                                📅 Schedule
+                                            </button>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div v-if="filteredShortlistedCandidates.length === 0" class="text-center py-8">
+                            <p class="text-sm text-slate-500">No candidates available for scheduling.</p>
                         </div>
                     </div>
                 </div>
 
-                <!-- INTERVIEW CARDS GRID -->
-                <div
-                    class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 mb-8"
-                >
-                    <div
-                        v-for="interview in filteredInterviews"
-                        :key="interview.id"
-                        class="bg-white rounded-2xl border border-slate-200/60 shadow-lg hover:shadow-2xl transition-all duration-300 hover:-translate-y-1 backdrop-blur-sm overflow-hidden group"
-                    >
-                        <div
-                            class="p-5 border-b border-slate-100 bg-gradient-to-r from-slate-50/50 to-transparent"
-                        >
-                            <div class="flex items-start justify-between mb-3">
-                                <div class="flex items-center gap-3">
-                                    <div
-                                        :class="[
-                                            'w-12 h-12 rounded-full flex items-center justify-center text-white font-bold text-lg shadow-lg transition-all duration-300 group-hover:scale-110',
-                                            getTypeColor(interview.type),
-                                        ]"
-                                    >
-                                        {{ interview.candidate_avatar }}
-                                    </div>
-                                    <div>
-                                        <h3
-                                            class="text-sm font-bold text-slate-900"
-                                        >
-                                            {{ interview.candidate_name }}
-                                        </h3>
-                                        <span
-                                            class="text-[10px] text-slate-500"
-                                            >{{ interview.position }}</span
-                                        >
-                                    </div>
-                                </div>
-                                <span
-                                    :class="[
-                                        'inline-flex px-2.5 py-0.5 rounded-full text-[10px] font-semibold border shadow-sm',
-                                        getStatusBadge(interview.status),
-                                    ]"
-                                    >{{ interview.status }}</span
-                                >
+                <!-- ============================================ -->
+                <!-- SECTION 2: UPCOMING INTERVIEWS                -->
+                <!-- ============================================ -->
+                <div v-show="activeTab === 'upcoming'">
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-lg hover:shadow-xl transition-all duration-300 overflow-hidden">
+                        <div class="p-4 border-b border-slate-100 flex flex-wrap items-center gap-3">
+                            <div class="relative flex-1 min-w-[200px]">
+                                <span class="absolute inset-y-0 left-0 flex items-center pl-3">🔍</span>
+                                <input
+                                    v-model="interviewSearchQuery"
+                                    type="text"
+                                    placeholder="Search interviews..."
+                                    class="w-full pl-9 pr-4 py-2 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-purple-500 focus:border-transparent shadow-sm transition-all duration-200"
+                                />
                             </div>
-                            <div class="flex gap-2 text-[10px]">
-                                <span
-                                    :class="[
-                                        'px-2 py-0.5 rounded-lg font-semibold shadow-sm',
-                                        getTypeBadge(interview.type),
-                                    ]"
-                                    >{{ interview.type }}</span
-                                >
-                            </div>
-                        </div>
-
-                        <div class="p-5 space-y-3">
-                            <div class="grid grid-cols-2 gap-2 text-xs">
-                                <div
-                                    class="p-2.5 bg-gradient-to-br from-slate-50 to-slate-100/50 border border-slate-100 rounded-xl shadow-sm"
-                                >
-                                    <span class="text-slate-400 block"
-                                        >📅 Date</span
-                                    >
-                                    <span
-                                        class="font-semibold text-slate-800"
-                                        >{{ interview.date }}</span
-                                    >
-                                </div>
-                                <div
-                                    class="p-2.5 bg-gradient-to-br from-slate-50 to-slate-100/50 border border-slate-100 rounded-xl shadow-sm"
-                                >
-                                    <span class="text-slate-400 block"
-                                        >⏰ Time</span
-                                    >
-                                    <span
-                                        class="font-semibold text-slate-800"
-                                        >{{ interview.time }}</span
-                                    >
-                                </div>
-                            </div>
-                            <div class="space-y-1.5 text-xs">
-                                <div class="flex justify-between">
-                                    <span class="text-slate-500"
-                                        >📍 Location</span
-                                    ><span class="text-slate-700">{{
-                                        interview.location
-                                    }}</span>
-                                </div>
-                                <div class="flex justify-between">
-                                    <span class="text-slate-500">👥 Panel</span
-                                    ><span class="text-slate-700">{{
-                                        interview.panel.join(", ")
-                                    }}</span>
-                                </div>
-                            </div>
-                            <div
-                                v-if="interview.overall_rating"
-                                class="flex items-center gap-1 pt-2 border-t border-slate-100"
+                            <select
+                                v-model="filterStatus"
+                                class="bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-600 focus:ring-2 focus:ring-purple-500 shadow-sm transition-all duration-200 cursor-pointer"
                             >
-                                <span class="text-xs text-slate-500"
-                                    >Rating:</span
-                                >
-                                <span
-                                    v-for="i in 5"
-                                    :key="i"
-                                    :class="
-                                        i <= interview.overall_rating
-                                            ? 'text-amber-400 drop-shadow-sm'
-                                            : 'text-slate-200'
-                                    "
-                                    >★</span
-                                >
-                            </div>
-                        </div>
-
-                        <div
-                            class="px-5 py-3 border-t border-slate-100 bg-gradient-to-r from-slate-50/50 to-transparent flex items-center gap-2"
-                        >
+                                <option value="">All Statuses</option>
+                                <option value="Scheduled">Scheduled</option>
+                                <option value="Completed">Completed</option>
+                                <option value="Cancelled">Cancelled</option>
+                                <option value="No Show">No Show</option>
+                            </select>
                             <button
-                                @click="openModal('edit', interview)"
-                                class="flex-1 px-3 py-2 bg-white border border-slate-200 hover:bg-gradient-to-r hover:from-blue-50 hover:to-blue-100 hover:text-blue-700 hover:border-blue-200 text-slate-700 rounded-xl text-[11px] font-semibold transition-all duration-200 shadow-sm hover:shadow-md text-center"
+                                @click="refreshList"
+                                class="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg text-xs font-semibold transition-all duration-200 shadow-md hover:shadow-lg"
                             >
-                                ✏️ Edit
-                            </button>
-                            <button
-                                v-if="interview.status === 'Scheduled'"
-                                @click="completeInterview(interview.id)"
-                                class="flex-1 px-3 py-2 bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-500 hover:to-emerald-600 text-white rounded-xl text-[11px] font-semibold transition-all duration-200 shadow-lg hover:shadow-xl hover:shadow-emerald-500/25 text-center"
-                            >
-                                ✓ Complete
-                            </button>
-                            <button
-                                @click="cancelInterview(interview.id)"
-                                class="p-2 bg-white border border-slate-200 hover:bg-gradient-to-r hover:from-rose-50 hover:to-rose-100 hover:text-rose-600 hover:border-rose-200 text-slate-600 rounded-xl transition-all duration-200 shadow-sm hover:shadow-md"
-                            >
-                                ✕
+                                🔄 Refresh
                             </button>
                         </div>
-                    </div>
-
-                    <!-- Empty State -->
-                    <div
-                        v-if="filteredInterviews.length === 0"
-                        class="col-span-full"
-                    >
-                        <div
-                            class="text-center py-16 bg-white rounded-2xl border border-slate-200/60 shadow-lg backdrop-blur-sm"
-                        >
-                            <div
-                                class="w-20 h-20 rounded-2xl bg-gradient-to-br from-slate-100 to-slate-200 flex items-center justify-center mx-auto mb-4 shadow-inner"
-                            >
-                                <span class="text-4xl">📅</span>
-                            </div>
-                            <h3 class="text-lg font-bold text-slate-900 mb-2">
-                                No Interviews Found
-                            </h3>
-                            <p class="text-sm text-slate-500 mb-6">
-                                Schedule your first candidate interview to get
-                                started.
-                            </p>
-                            <button
-                                @click="openModal('schedule')"
-                                class="inline-flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-500 hover:to-blue-600 text-white rounded-xl text-sm font-bold transition-all duration-200 shadow-lg hover:shadow-xl hover:shadow-blue-500/25"
-                            >
-                                <span>📅</span> Schedule Interview
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- TABLE VIEW -->
-                <div
-                    class="bg-white rounded-2xl border border-slate-200/60 shadow-lg hover:shadow-2xl transition-all duration-300 backdrop-blur-sm overflow-hidden"
-                >
-                    <div class="p-4 border-b border-slate-100 flex gap-3">
-                        <div class="relative">
-                            <span
-                                class="absolute inset-y-0 left-0 flex items-center pl-3"
-                                >🔍</span
-                            >
-                            <input
-                                v-model="searchQuery"
-                                type="text"
-                                placeholder="Search interviews..."
-                                class="w-64 pl-9 pr-4 py-2 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200"
-                            />
-                        </div>
-                        <select
-                            v-model="filterType"
-                            class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-600 focus:ring-2 focus:ring-blue-500 shadow-sm transition-all duration-200 cursor-pointer"
-                        >
-                            <option value="">All Types</option>
-                            <option>HR Interview</option>
-                            <option>Technical Interview</option>
-                            <option>Manager Interview</option>
-                            <option>Final Interview</option>
-                        </select>
-                    </div>
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-left border-collapse">
-                            <thead>
-                                <tr
-                                    class="bg-gradient-to-r from-slate-50 to-transparent border-b border-slate-200 text-[10px] font-bold uppercase tracking-wider text-slate-500"
-                                >
-                                    <th class="py-3 px-5">Candidate</th>
-                                    <th class="py-3 px-5">Type</th>
-                                    <th class="py-3 px-5">Date & Time</th>
-                                    <th class="py-3 px-5">Panel</th>
-                                    <th class="py-3 px-5 text-center">
-                                        Rating
-                                    </th>
-                                    <th class="py-3 px-5 text-center">
-                                        Status
-                                    </th>
-                                    <th class="py-3 px-5 text-right">
-                                        Actions
-                                    </th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-slate-100">
-                                <tr
-                                    v-for="i in filteredInterviews"
-                                    :key="i.id"
-                                    class="hover:bg-gradient-to-r hover:from-blue-50/50 hover:to-transparent transition-all duration-200 group"
-                                >
-                                    <td class="py-3 px-5">
-                                        <div class="flex items-center gap-3">
-                                            <div
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="bg-slate-50 border-b border-slate-200 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                                        <th class="py-3 px-5">Candidate</th>
+                                        <th class="py-3 px-5">Position</th>
+                                        <th class="py-3 px-5">Date & Time</th>
+                                        <th class="py-3 px-5">Interviewer</th>
+                                        <th class="py-3 px-5 text-center">Status</th>
+                                        <th class="py-3 px-5 text-right">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100">
+                                    <tr
+                                        v-for="interview in filteredUpcomingInterviews"
+                                        :key="interview.id"
+                                        class="hover:bg-purple-50 transition-all duration-200 group"
+                                    >
+                                        <td class="py-3 px-5">
+                                            <div class="flex items-center gap-3">
+                                                <div
+                                                    class="w-8 h-8 rounded-full bg-purple-600 flex items-center justify-center text-white font-bold text-xs shadow-md"
+                                                >
+                                                    {{ getInitials(interview.candidate_name) }}
+                                                </div>
+                                                <div>
+                                                    <div class="text-xs font-bold text-slate-900">{{ interview.candidate_name }}</div>
+                                                    <div class="text-[10px] text-slate-400">#{{ interview.application_id }}</div>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td class="py-3 px-5">
+                                            <span class="text-xs text-slate-700">{{ interview.position || 'N/A' }}</span>
+                                        </td>
+                                        <td class="py-3 px-5">
+                                            <div class="text-xs font-medium text-slate-900">{{ formatDate(interview.date) }}</div>
+                                            <div class="text-[10px] text-slate-500">{{ formatTime(interview.start_time) }} - {{ formatTime(interview.end_time) }}</div>
+                                        </td>
+                                        <td class="py-3 px-5">
+                                            <span class="text-xs text-slate-700">{{ interview.interviewer?.name || 'Not assigned' }}</span>
+                                        </td>
+                                        <td class="py-3 px-5 text-center">
+                                            <span
                                                 :class="[
-                                                    'w-8 h-8 rounded-full flex items-center justify-center text-white font-bold text-xs shadow-md',
-                                                    getTypeColor(i.type),
+                                                    'inline-flex px-2 py-0.5 rounded-full text-[10px] font-semibold',
+                                                    getInterviewStatusBadge(interview.status)
                                                 ]"
-                                            >
-                                                {{ i.candidate_avatar }}
-                                            </div>
-                                            <div>
-                                                <div
-                                                    class="text-xs font-bold text-slate-900"
+                                            >{{ interview.status || 'Scheduled' }}</span>
+                                        </td>
+                                        <td class="py-3 px-5 text-right">
+                                            <div class="flex items-center justify-end gap-1">
+                                                <button
+                                                    @click="viewInterviewDetails(interview)"
+                                                    class="px-3 py-1.5 bg-white border border-slate-200 hover:bg-purple-50 hover:border-purple-300 text-slate-600 hover:text-purple-600 rounded-lg text-[10px] font-semibold transition-all duration-200"
                                                 >
-                                                    {{ i.candidate_name }}
-                                                </div>
-                                                <div
-                                                    class="text-[10px] text-slate-400"
+                                                    👁️ View
+                                                </button>
+                                                <button
+                                                    v-if="interview.meeting_link && interview.status === 'Scheduled'"
+                                                    @click="openMeeting(interview.meeting_link)"
+                                                    class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-[10px] font-semibold transition-all duration-200 shadow-md hover:shadow-lg"
                                                 >
-                                                    {{ i.position }}
-                                                </div>
+                                                    Join
+                                                </button>
                                             </div>
-                                        </div>
-                                    </td>
-                                    <td class="py-3 px-5">
-                                        <span
-                                            :class="[
-                                                'px-2 py-0.5 rounded-lg text-[10px] font-semibold shadow-sm',
-                                                getTypeBadge(i.type),
-                                            ]"
-                                            >{{ i.type }}</span
-                                        >
-                                    </td>
-                                    <td class="py-3 px-5">
-                                        <div class="text-xs text-slate-700">
-                                            {{ i.date }}
-                                        </div>
-                                        <div class="text-[10px] text-slate-400">
-                                            {{ i.time }}
-                                        </div>
-                                    </td>
-                                    <td class="py-3 px-5">
-                                        <span class="text-xs text-slate-600">{{
-                                            i.panel.join(", ")
-                                        }}</span>
-                                    </td>
-                                    <td class="py-3 px-5 text-center">
-                                        <span
-                                            v-if="i.overall_rating"
-                                            class="text-amber-400 drop-shadow-sm"
-                                            >{{
-                                                "★".repeat(i.overall_rating)
-                                            }}</span
-                                        ><span v-else class="text-slate-300"
-                                            >—</span
-                                        >
-                                    </td>
-                                    <td class="py-3 px-5 text-center">
-                                        <span
-                                            :class="[
-                                                'inline-flex px-2 py-0.5 rounded-full text-[10px] font-semibold shadow-sm',
-                                                getStatusBadge(i.status),
-                                            ]"
-                                            >{{ i.status }}</span
-                                        >
-                                    </td>
-                                    <td class="py-3 px-5">
-                                        <div class="flex justify-end gap-1">
-                                            <button
-                                                @click="openModal('edit', i)"
-                                                class="p-1.5 hover:bg-blue-50 rounded-lg text-slate-400 hover:text-blue-600 transition-all"
-                                            >
-                                                ✏️
-                                            </button>
-                                            <button
-                                                v-if="i.status === 'Scheduled'"
-                                                @click="completeInterview(i.id)"
-                                                class="p-1.5 hover:bg-emerald-50 rounded-lg text-slate-400 hover:text-emerald-600 transition-all"
-                                            >
-                                                ✓
-                                            </button>
-                                        </div>
-                                    </td>
-                                </tr>
-                            </tbody>
-                        </table>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div v-if="filteredUpcomingInterviews.length === 0" class="text-center py-8">
+                            <p class="text-sm text-slate-500">No upcoming interviews found.</p>
+                        </div>
                     </div>
                 </div>
 
-                <!-- MODAL -->
-                <div
-                    v-if="activeModal"
-                    class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
-                >
-                    <div
-                        class="bg-white rounded-2xl border border-slate-200/60 w-full max-w-2xl overflow-hidden shadow-2xl"
-                    >
-                        <div
-                            class="p-6 border-b border-slate-100 flex items-center justify-between bg-gradient-to-r from-slate-50 to-transparent"
-                        >
-                            <div>
-                                <h3 class="text-sm font-bold text-slate-900">
-                                    {{
-                                        activeModal === "schedule"
-                                            ? "Schedule Interview"
-                                            : "Edit Interview"
-                                    }}
-                                </h3>
-                                <p class="text-xs text-slate-500 mt-0.5">
-                                    Configure interview details, panel, and
-                                    evaluation criteria.
-                                </p>
+                <!-- ============================================ -->
+                <!-- SECTION 3: INTERVIEW HISTORY                  -->
+                <!-- ============================================ -->
+                <div v-show="activeTab === 'completed'">
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-lg overflow-hidden">
+                        <div class="p-4 border-b border-slate-100 flex flex-wrap items-center gap-3">
+                            <div class="relative flex-1 min-w-[200px]">
+                                <span class="absolute inset-y-0 left-0 flex items-center pl-3">🔍</span>
+                                <input v-model="interviewSearchQuery" type="text" placeholder="Search interview history..." class="w-full pl-9 pr-4 py-2 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-emerald-500 focus:border-transparent shadow-sm" />
                             </div>
-                            <button
-                                @click="closeModal"
-                                class="p-2 hover:bg-slate-100 rounded-xl text-slate-400 hover:text-slate-600 transition-all duration-200 hover:rotate-90 transform"
-                            >
-                                <svg
-                                    class="w-4 h-4"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    viewBox="0 0 24 24"
-                                >
-                                    <path
-                                        stroke-linecap="round"
-                                        stroke-linejoin="round"
-                                        stroke-width="2"
-                                        d="M6 18L18 6M6 6l12 12"
-                                    />
+                            <button @click="refreshList" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold shadow-md">🔄 Refresh</button>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead><tr class="bg-slate-50 border-b border-slate-200 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                                    <th class="py-3 px-5">Candidate</th><th class="py-3 px-5">Position</th><th class="py-3 px-5">Date</th><th class="py-3 px-5">Interviewer</th><th class="py-3 px-5 text-center">Status</th><th class="py-3 px-5 text-right">Action</th>
+                                </tr></thead>
+                                <tbody class="divide-y divide-slate-100">
+                                    <tr v-for="interview in completedInterviews.filter(i => !interviewSearchQuery || i.candidate_name?.toLowerCase().includes(interviewSearchQuery.toLowerCase()) || i.position?.toLowerCase().includes(interviewSearchQuery.toLowerCase()))" :key="'history-'+interview.id" class="hover:bg-emerald-50 transition-colors">
+                                        <td class="py-3 px-5 text-xs font-bold text-slate-900">{{ interview.candidate_name }}</td>
+                                        <td class="py-3 px-5 text-xs text-slate-700">{{ interview.position || 'N/A' }}</td>
+                                        <td class="py-3 px-5 text-xs text-slate-700">{{ formatDate(interview.date) }}<div class="text-[10px] text-slate-500">{{ formatTime(interview.start_time) }} - {{ formatTime(interview.end_time) }}</div></td>
+                                        <td class="py-3 px-5 text-xs text-slate-700">{{ interview.interviewer?.name || 'Not assigned' }}</td>
+                                        <td class="py-3 px-5 text-center"><span :class="['inline-flex px-2 py-0.5 rounded-full text-[10px] font-semibold border', getInterviewStatusBadge(interview.status)]">{{ interview.status }}</span></td>
+                                        <td class="py-3 px-5 text-right"><button @click="viewInterviewDetails(interview)" class="px-3 py-1.5 bg-white border border-slate-200 hover:bg-emerald-50 hover:border-emerald-300 text-slate-600 hover:text-emerald-600 rounded-lg text-[10px] font-semibold">👁️ View</button></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div v-if="completedInterviews.length === 0" class="text-center py-8"><p class="text-sm text-slate-500">No interview history found.</p></div>
+                    </div>
+                </div>
+
+                <!-- RESCHEDULE MODAL -->
+                <div v-if="showRescheduleModal && selectedInterview" class="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm" @click.self="closeRescheduleModal">
+                    <div class="bg-white rounded-2xl border border-slate-200 w-full max-w-2xl max-h-[90vh] overflow-hidden shadow-2xl flex flex-col animate-modalIn">
+                        <div class="p-6 border-b border-slate-100 bg-blue-50 flex items-center justify-between"><div><h3 class="text-lg font-bold text-slate-900">Reschedule Interview</h3><p class="text-xs text-slate-500 mt-1">Choose a new date and time for this interview.</p></div><button @click="closeRescheduleModal" class="p-2 hover:bg-slate-100 rounded-xl">✕</button></div>
+                        <div class="flex-1 overflow-y-auto p-6 space-y-4">
+                            <div class="p-4 bg-slate-50 rounded-xl border border-slate-200"><div class="text-sm font-bold text-slate-900">{{ selectedInterview.candidate_name }}</div><div class="text-xs text-slate-500">{{ selectedInterview.position }}</div><div class="text-xs text-slate-500 mt-1">Current: {{ formatDate(selectedInterview.date) }} · {{ formatTime(selectedInterview.start_time) }} - {{ formatTime(selectedInterview.end_time) }}</div></div>
+                            <div class="grid grid-cols-2 gap-4"><div><label class="block text-xs font-semibold text-slate-600 mb-1.5">New Date *</label><input v-model="rescheduleForm.date" type="date" :min="todayDate" class="w-full px-4 py-3 border border-slate-200 rounded-xl text-sm" /></div><div><label class="block text-xs font-semibold text-slate-600 mb-1.5">Interviewer *</label><select v-model="rescheduleForm.interviewer_id" class="w-full px-4 py-3 border border-slate-200 rounded-xl text-sm"><option value="">Select interviewer...</option><option v-for="i in interviewers" :key="i.id" :value="i.id">{{ i.name }}</option></select></div></div>
+                            <div class="grid grid-cols-2 gap-4"><div><label class="block text-xs font-semibold text-slate-600 mb-1.5">Start Time *</label><input v-model="rescheduleForm.start_time" type="time" class="w-full px-4 py-3 border border-slate-200 rounded-xl text-sm" /></div><div><label class="block text-xs font-semibold text-slate-600 mb-1.5">End Time *</label><input v-model="rescheduleForm.end_time" type="time" class="w-full px-4 py-3 border border-slate-200 rounded-xl text-sm" /></div></div>
+                            <div><label class="block text-xs font-semibold text-slate-600 mb-1.5">Interview Method *</label><div class="flex gap-5"><label class="flex items-center gap-2 text-sm"><input type="radio" value="Online" v-model="rescheduleForm.method" /> Online</label><label class="flex items-center gap-2 text-sm"><input type="radio" value="Onsite" v-model="rescheduleForm.method" /> Onsite</label></div></div>
+                            <div v-if="rescheduleForm.method === 'Online'"><label class="block text-xs font-semibold text-slate-600 mb-1.5">Meeting Link *</label><input v-model="rescheduleForm.meeting_link" type="url" class="w-full px-4 py-3 border border-slate-200 rounded-xl text-sm" placeholder="https://meet.google.com/..." /></div>
+                            <div v-else><label class="block text-xs font-semibold text-slate-600 mb-1.5">Location *</label><input v-model="rescheduleForm.location" type="text" class="w-full px-4 py-3 border border-slate-200 rounded-xl text-sm" placeholder="HR Office / Conference Room" /></div>
+                            <div><label class="block text-xs font-semibold text-slate-600 mb-1.5">Reason *</label><textarea v-model="rescheduleForm.reason" rows="3" class="w-full px-4 py-3 border border-slate-200 rounded-xl text-sm" placeholder="Reason for rescheduling..."></textarea></div>
+                        </div>
+                        <div class="p-4 border-t border-slate-100 bg-slate-50 flex justify-end gap-3"><button @click="closeRescheduleModal" class="px-5 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-semibold">Back</button><button @click="rescheduleInterview" :disabled="isSubmitting" class="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-bold disabled:opacity-50">↻ Confirm Reschedule</button></div>
+                    </div>
+                </div>
+
+                <!-- CANCEL MODAL -->
+                <div v-if="showCancelModal && selectedInterview" class="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm" @click.self="closeCancelModal">
+                    <div class="bg-white rounded-2xl w-full max-w-md shadow-2xl animate-modalIn"><div class="p-6 border-b border-slate-100 bg-rose-50"><h3 class="text-lg font-bold text-slate-900">Cancel Interview</h3><p class="text-xs text-slate-500 mt-1">This will return the application to Shortlisted.</p></div><div class="p-6"><label class="block text-xs font-semibold text-slate-600 mb-1.5">Reason *</label><textarea v-model="cancelForm.reason" rows="4" class="w-full px-4 py-3 border border-slate-200 rounded-xl text-sm" placeholder="Why is the interview being cancelled?"></textarea></div><div class="p-4 border-t border-slate-100 bg-slate-50 flex justify-end gap-3"><button @click="closeCancelModal" class="px-5 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-semibold">Keep Interview</button><button @click="cancelInterview" :disabled="isSubmitting" class="px-5 py-2.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-sm font-bold disabled:opacity-50">Cancel Interview</button></div></div>
+                </div>
+
+                <!-- EVALUATION MODAL -->
+                <div v-if="showEvaluationModal && selectedInterview" class="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm" @click.self="closeEvaluationModal">
+                    <div class="bg-white rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-hidden shadow-2xl flex flex-col animate-modalIn"><div class="p-6 border-b border-slate-100 bg-purple-50"><h3 class="text-lg font-bold text-slate-900">Complete Interview</h3><p class="text-xs text-slate-500 mt-1">Record the interview result and evaluation.</p></div><div class="flex-1 overflow-y-auto p-6 space-y-4"><div class="p-4 bg-slate-50 rounded-xl"><div class="text-sm font-bold text-slate-900">{{ selectedInterview.candidate_name }}</div><div class="text-xs text-slate-500">{{ selectedInterview.position }}</div></div><div><label class="block text-xs font-semibold text-slate-600 mb-1.5">Interview Result *</label><div class="flex gap-5"><label class="flex items-center gap-2 text-sm"><input type="radio" value="Passed" v-model="evaluationForm.result" /> Passed</label><label class="flex items-center gap-2 text-sm"><input type="radio" value="Failed" v-model="evaluationForm.result" /> Failed</label></div></div><div><label class="block text-xs font-semibold text-slate-600 mb-1.5">Evaluation / Notes *</label><textarea v-model="evaluationForm.evaluation" rows="7" class="w-full px-4 py-3 border border-slate-200 rounded-xl text-sm" placeholder="Record the interviewer's assessment, strengths, concerns, and recommendation..."></textarea></div></div><div class="p-4 border-t border-slate-100 bg-slate-50 flex justify-end gap-3"><button @click="closeEvaluationModal" class="px-5 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-semibold">Back</button><button @click="completeInterview" :disabled="isSubmitting" class="px-5 py-2.5 bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-sm font-bold disabled:opacity-50">✓ Save Interview Result</button></div></div>
+                </div>
+
+                <!-- SELECT CANDIDATE MODAL -->
+                <div v-if="showSelectModal && selectedInterview" class="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm" @click.self="closeSelectModal">
+                    <div class="bg-white rounded-2xl w-full max-w-md shadow-2xl animate-modalIn"><div class="p-6 border-b border-slate-100 bg-emerald-50"><h3 class="text-lg font-bold text-slate-900">Select Candidate</h3><p class="text-xs text-slate-500 mt-1">Move this applicant to the Selected stage.</p></div><div class="p-6 space-y-3"><div class="p-4 bg-slate-50 rounded-xl"><div class="text-sm font-bold text-slate-900">{{ selectedInterview.candidate_name }}</div><div class="text-xs text-slate-500">{{ selectedInterview.position }}</div></div><p class="text-sm text-slate-600">The interview result is <strong class="text-emerald-600">Passed</strong>. Are you sure you want to select this candidate?</p></div><div class="p-4 border-t border-slate-100 bg-slate-50 flex justify-end gap-3"><button @click="closeSelectModal" class="px-5 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-semibold">Cancel</button><button @click="selectCandidate" :disabled="isSubmitting" class="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-bold disabled:opacity-50">⭐ Confirm Selection</button></div></div>
+                </div>
+
+                <!-- ============================================ -->
+                <!-- ✅ VIEW PROFILE MODAL - SCROLLABLE            -->
+                <!-- ============================================ -->
+                <div
+                    v-if="showProfileModal"
+                    class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+                    @click.self="closeProfileModal"
+                >
+                    <div class="bg-white rounded-2xl border border-slate-200 w-full max-w-4xl max-h-[90vh] overflow-hidden shadow-2xl flex flex-col">
+                        <div class="p-6 border-b border-slate-100 flex items-center justify-between bg-slate-50 shrink-0">
+                            <div>
+                                <h3 class="text-sm font-bold text-slate-900">Applicant Profile</h3>
+                                <p class="text-xs text-slate-500 mt-0.5">Full details of the candidate</p>
+                            </div>
+                            <button @click="closeProfileModal" class="p-2 hover:bg-slate-100 rounded-xl text-slate-400 hover:text-slate-600 transition-all duration-200 hover:rotate-90 transform">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
                                 </svg>
                             </button>
                         </div>
-
-                        <div class="p-6 space-y-4">
-                            <div class="grid grid-cols-2 gap-4">
-                                <div>
-                                    <label
-                                        class="block text-xs font-semibold text-slate-600 mb-1.5"
-                                        >Candidate</label
-                                    ><input
-                                        v-model="form.candidate_name"
-                                        type="text"
-                                        class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200"
-                                    />
-                                </div>
-                                <div>
-                                    <label
-                                        class="block text-xs font-semibold text-slate-600 mb-1.5"
-                                        >Position</label
-                                    ><input
-                                        v-model="form.position"
-                                        type="text"
-                                        class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200"
-                                    />
-                                </div>
-                                <div>
-                                    <label
-                                        class="block text-xs font-semibold text-slate-600 mb-1.5"
-                                        >Interview Type</label
-                                    ><select
-                                        v-model="form.type"
-                                        class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs text-slate-600 focus:ring-2 focus:ring-blue-500 shadow-sm transition-all duration-200 cursor-pointer"
-                                    >
-                                        <option>HR Interview</option>
-                                        <option>Technical</option>
-                                        <option>Manager</option>
-                                        <option>Final</option>
-                                    </select>
-                                </div>
-                                <div>
-                                    <label
-                                        class="block text-xs font-semibold text-slate-600 mb-1.5"
-                                        >Date</label
-                                    ><input
-                                        v-model="form.date"
-                                        type="date"
-                                        class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 shadow-sm transition-all duration-200"
-                                    />
-                                </div>
-                                <div>
-                                    <label
-                                        class="block text-xs font-semibold text-slate-600 mb-1.5"
-                                        >Time</label
-                                    ><input
-                                        v-model="form.time"
-                                        type="time"
-                                        class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 shadow-sm transition-all duration-200"
-                                    />
-                                </div>
-                                <div>
-                                    <label
-                                        class="block text-xs font-semibold text-slate-600 mb-1.5"
-                                        >Location</label
-                                    ><input
-                                        v-model="form.location"
-                                        type="text"
-                                        class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 shadow-sm transition-all duration-200"
-                                    />
-                                </div>
+                        <div class="flex-1 overflow-y-auto p-6">
+                            <div v-if="isLoadingProfile" class="flex items-center justify-center py-12">
+                                <svg class="animate-spin h-8 w-8 text-blue-600" fill="none" viewBox="0 0 24 24">
+                                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                </svg>
+                                <span class="ml-3 text-sm text-slate-500">Loading profile...</span>
                             </div>
-                            <div>
-                                <label
-                                    class="block text-xs font-semibold text-slate-600 mb-1.5"
-                                    >Interview Panel</label
-                                ><input
-                                    v-model="form.panelStr"
-                                    type="text"
-                                    placeholder="e.g., Sarah, Mark, John"
-                                    class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 shadow-sm transition-all duration-200"
-                                />
-                            </div>
-                            <div
-                                v-if="activeModal === 'edit'"
-                                class="border-t border-slate-100 pt-5"
-                            >
-                                <h4
-                                    class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3 flex items-center gap-2"
-                                >
-                                    <span
-                                        class="w-1 h-4 bg-blue-500 rounded-full"
-                                    ></span
-                                    >Evaluation
-                                </h4>
-                                <div class="grid grid-cols-2 gap-4">
-                                    <div>
-                                        <label
-                                            class="block text-xs text-slate-600 mb-1.5"
-                                            >Technical Score</label
-                                        ><input
-                                            v-model="form.technical_score"
-                                            type="number"
-                                            min="1"
-                                            max="5"
-                                            class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 shadow-sm transition-all duration-200"
-                                        />
-                                    </div>
-                                    <div>
-                                        <label
-                                            class="block text-xs text-slate-600 mb-1.5"
-                                            >Communication</label
-                                        ><input
-                                            v-model="form.communication_score"
-                                            type="number"
-                                            min="1"
-                                            max="5"
-                                            class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 shadow-sm transition-all duration-200"
-                                        />
-                                    </div>
-                                    <div>
-                                        <label
-                                            class="block text-xs text-slate-600 mb-1.5"
-                                            >Problem Solving</label
-                                        ><input
-                                            v-model="form.problem_solving"
-                                            type="number"
-                                            min="1"
-                                            max="5"
-                                            class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 shadow-sm transition-all duration-200"
-                                        />
-                                    </div>
-                                    <div>
-                                        <label
-                                            class="block text-xs text-slate-600 mb-1.5"
-                                            >Culture Fit</label
-                                        ><input
-                                            v-model="form.culture_fit"
-                                            type="number"
-                                            min="1"
-                                            max="5"
-                                            class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 shadow-sm transition-all duration-200"
-                                        />
+                            <div v-else-if="profileData" class="space-y-6">
+                                <!-- Personal Info -->
+                                <div>
+                                    <h4 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3 flex items-center gap-2">
+                                        <span class="w-1 h-4 bg-blue-500 rounded-full"></span>
+                                        Personal Information
+                                    </h4>
+                                    <div class="grid grid-cols-2 md:grid-cols-3 gap-4 bg-slate-50 rounded-xl p-4">
+                                        <div><span class="text-[10px] text-slate-400 block">Full Name</span><span class="text-sm font-semibold text-slate-900">{{ profileData.personal?.first_name }} {{ profileData.personal?.last_name }}</span></div>
+                                        <div><span class="text-[10px] text-slate-400 block">Email</span><span class="text-sm font-semibold text-slate-900">{{ profileData.personal?.email || 'N/A' }}</span></div>
+                                        <div><span class="text-[10px] text-slate-400 block">Phone</span><span class="text-sm font-semibold text-slate-900">{{ profileData.personal?.phone || 'N/A' }}</span></div>
+                                        <div><span class="text-[10px] text-slate-400 block">Gender</span><span class="text-sm font-semibold text-slate-900">{{ profileData.personal?.gender || 'N/A' }}</span></div>
+                                        <div><span class="text-[10px] text-slate-400 block">Civil Status</span><span class="text-sm font-semibold text-slate-900">{{ profileData.personal?.civil_status || 'N/A' }}</span></div>
+                                        <div><span class="text-[10px] text-slate-400 block">Date of Birth</span><span class="text-sm font-semibold text-slate-900">{{ formatDate(profileData.personal?.birth_date) }}</span></div>
+                                        <div><span class="text-[10px] text-slate-400 block">Place of Birth</span><span class="text-sm font-semibold text-slate-900">{{ profileData.personal?.place_of_birth || 'N/A' }}</span></div>
+                                        <div><span class="text-[10px] text-slate-400 block">Citizenship</span><span class="text-sm font-semibold text-slate-900">{{ profileData.personal?.citizenship || 'N/A' }}</span></div>
+                                        <div><span class="text-[10px] text-slate-400 block">Religion</span><span class="text-sm font-semibold text-slate-900">{{ profileData.personal?.religion || 'N/A' }}</span></div>
                                     </div>
                                 </div>
-                                <div class="mt-3">
-                                    <label
-                                        class="block text-xs text-slate-600 mb-1.5"
-                                        >Comments</label
-                                    ><textarea
-                                        v-model="form.comments"
-                                        rows="2"
-                                        class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 shadow-sm transition-all duration-200 resize-none"
-                                    ></textarea>
+                                <div>
+                                    <h4 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3 flex items-center gap-2">
+                                        <span class="w-1 h-4 bg-blue-500 rounded-full"></span>
+                                        Address
+                                    </h4>
+                                    <div class="bg-slate-50 rounded-xl p-4">
+                                        <span class="text-sm text-slate-900">
+                                            {{ profileData.address?.street || '' }}
+                                            {{ profileData.address?.barangay ? ', ' + profileData.address.barangay : '' }}
+                                            {{ profileData.address?.city ? ', ' + profileData.address.city : '' }}
+                                            {{ profileData.address?.province ? ', ' + profileData.address.province : '' }}
+                                            {{ profileData.address?.zip_code ? ' ' + profileData.address.zip_code : '' }}
+                                        </span>
+                                    </div>
                                 </div>
-                                <div class="mt-3">
-                                    <label
-                                        class="block text-xs text-slate-600 mb-1.5"
-                                        >Decision</label
-                                    ><select
-                                        v-model="form.decision"
-                                        class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs text-slate-600 focus:ring-2 focus:ring-blue-500 shadow-sm transition-all duration-200 cursor-pointer"
-                                    >
-                                        <option>Passed</option>
-                                        <option>Failed</option>
-                                        <option>Hold</option>
-                                        <option>Proceed to Next Round</option>
-                                    </select>
+                                <div>
+                                    <h4 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3 flex items-center gap-2">
+                                        <span class="w-1 h-4 bg-blue-500 rounded-full"></span>
+                                        Education
+                                    </h4>
+                                    <div class="bg-slate-50 rounded-xl p-4 space-y-2">
+                                        <div><span class="text-[10px] text-slate-400">Highest Education:</span> <span class="text-sm font-semibold text-slate-900">{{ profileData.education?.highest_education || 'N/A' }}</span></div>
+                                        <div><span class="text-[10px] text-slate-400">School/University:</span> <span class="text-sm font-semibold text-slate-900">{{ profileData.education?.school || 'N/A' }}</span></div>
+                                        <div><span class="text-[10px] text-slate-400">Course/Program:</span> <span class="text-sm font-semibold text-slate-900">{{ profileData.education?.course || 'N/A' }}</span></div>
+                                        <div><span class="text-[10px] text-slate-400">Graduation Year:</span> <span class="text-sm font-semibold text-slate-900">{{ profileData.education?.graduation_year || 'N/A' }}</span></div>
+                                        <div><span class="text-[10px] text-slate-400">Special Skills:</span> <span class="text-sm font-semibold text-slate-900">{{ profileData.education?.special_skills || 'N/A' }}</span></div>
+                                    </div>
+                                </div>
+                                <div>
+                                    <h4 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3 flex items-center gap-2">
+                                        <span class="w-1 h-4 bg-blue-500 rounded-full"></span>
+                                        Work Experience
+                                    </h4>
+                                    <div v-if="profileData.employment?.work_experience?.length > 0" class="space-y-3">
+                                        <div v-for="(exp, idx) in profileData.employment.work_experience" :key="idx" class="bg-slate-50 rounded-xl p-4">
+                                            <div class="font-semibold text-slate-900">{{ exp.position }} at {{ exp.company }}</div>
+                                            <div class="text-xs text-slate-500">{{ formatDate(exp.start_date) }} - {{ exp.end_date ? formatDate(exp.end_date) : 'Present' }}</div>
+                                            <div v-if="exp.responsibilities" class="text-sm text-slate-600 mt-1">{{ exp.responsibilities }}</div>
+                                        </div>
+                                    </div>
+                                    <div v-else class="bg-slate-50 rounded-xl p-4 text-sm text-slate-500">No work experience recorded.</div>
+                                </div>
+                                <div>
+                                    <h4 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3 flex items-center gap-2">
+                                        <span class="w-1 h-4 bg-blue-500 rounded-full"></span>
+                                        Emergency Contact
+                                    </h4>
+                                    <div class="bg-slate-50 rounded-xl p-4 grid grid-cols-2 gap-4">
+                                        <div><span class="text-[10px] text-slate-400 block">Name</span><span class="text-sm font-semibold text-slate-900">{{ profileData.emergency?.name || 'N/A' }}</span></div>
+                                        <div><span class="text-[10px] text-slate-400 block">Relationship</span><span class="text-sm font-semibold text-slate-900">{{ profileData.emergency?.relationship || 'N/A' }}</span></div>
+                                        <div><span class="text-[10px] text-slate-400 block">Phone</span><span class="text-sm font-semibold text-slate-900">{{ profileData.emergency?.phone || 'N/A' }}</span></div>
+                                        <div><span class="text-[10px] text-slate-400 block">Address</span><span class="text-sm font-semibold text-slate-900">{{ profileData.emergency?.address || 'N/A' }}</span></div>
+                                    </div>
+                                </div>
+                                <div>
+                                    <h4 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3 flex items-center gap-2">
+                                        <span class="w-1 h-4 bg-blue-500 rounded-full"></span>
+                                        Notes
+                                    </h4>
+                                    <div class="bg-slate-50 rounded-xl p-4">
+                                        <p class="text-sm text-slate-700">{{ profileData.application?.notes || 'No notes available.' }}</p>
+                                    </div>
+                                </div>
+                                <div>
+                                    <h4 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3 flex items-center gap-2">
+                                        <span class="w-1 h-4 bg-blue-500 rounded-full"></span>
+                                        Screening Result
+                                    </h4>
+                                    <div class="bg-slate-50 rounded-xl p-4">
+                                        <div class="flex items-center gap-2">
+                                            <span class="inline-flex px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700 border border-emerald-200">✅ Passed</span>
+                                            <span class="text-sm text-slate-600">- Shortlisted for interview</span>
+                                        </div>
+                                        <div v-if="profileData.screening?.notes" class="mt-2 text-sm text-slate-600">
+                                            <span class="text-[10px] text-slate-400">Screening Notes:</span>
+                                            <p class="mt-1">{{ profileData.screening.notes }}</p>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
                         </div>
-
-                        <div
-                            class="p-4 border-t border-slate-100 bg-gradient-to-r from-slate-50 to-transparent flex items-center justify-end gap-3"
-                        >
+                        <div class="p-4 border-t border-slate-100 bg-slate-50 flex items-center justify-end gap-3 shrink-0">
                             <button
-                                @click="closeModal"
-                                class="px-5 py-2.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-xl text-sm font-semibold transition-all duration-200 shadow-sm hover:shadow-md"
+                                v-if="profileData?.application?.id && profileData?.application?.status === 'Shortlisted'"
+                                @click="openScheduleModal(profileData.application)"
+                                class="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-bold transition-all duration-200 shadow-md hover:shadow-md"
                             >
-                                Cancel
+                                📅 Schedule Interview
                             </button>
-                            <button
-                                @click="submitForm"
-                                class="px-5 py-2.5 bg-gradient-to-r from-slate-800 to-slate-900 hover:from-slate-700 hover:to-slate-800 text-white rounded-xl text-sm font-bold transition-all duration-200 shadow-lg hover:shadow-xl hover:shadow-slate-500/25 hover:-translate-y-0.5"
+                            <span
+                                v-else-if="profileData?.application?.status === 'Interview Scheduled'"
+                                class="px-5 py-2.5 bg-slate-200 text-slate-600 rounded-xl text-sm font-semibold"
                             >
-                                Save
+                                Interview Scheduled
+                            </span>
+                            <button @click="closeProfileModal" class="px-5 py-2.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-xl text-sm font-semibold transition-all duration-200 shadow-sm hover:shadow-md">Close</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ============================================ -->
+                <!-- ✅ SCHEDULE INTERVIEW MODAL                   -->
+                <!-- ============================================ -->
+                <div
+                    v-if="showScheduleModal"
+                    class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+                    @click.self="closeScheduleModal"
+                >
+                    <div class="bg-white rounded-2xl border border-slate-200 w-full max-w-2xl max-h-[90vh] overflow-hidden shadow-2xl flex flex-col">
+                        <div class="p-6 border-b border-slate-100 flex items-center justify-between bg-slate-50 shrink-0">
+                            <div>
+                                <h3 class="text-sm font-bold text-slate-900">Schedule Interview</h3>
+                                <p class="text-xs text-slate-500 mt-0.5">Schedule an interview for the selected candidate</p>
+                            </div>
+                            <button @click="closeScheduleModal" class="p-2 hover:bg-slate-100 rounded-xl text-slate-400 hover:text-slate-600 transition-all duration-200 hover:rotate-90 transform">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                                </svg>
+                            </button>
+                        </div>
+                        <div class="flex-1 overflow-y-auto p-6 space-y-5">
+                            <!-- Selected Applicant Display -->
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1.5">Applicant</label>
+                                <div v-if="scheduleForm.candidate_name" class="p-3 bg-slate-50 rounded-xl border border-slate-200">
+                                    <div class="flex items-center gap-3">
+                                        <div class="w-10 h-10 rounded-full bg-blue-600 flex items-center justify-center text-white font-bold text-sm">
+                                            {{ getInitials(scheduleForm.candidate_name) }}
+                                        </div>
+                                        <div>
+                                            <div class="text-sm font-semibold text-slate-900">{{ scheduleForm.candidate_name }}</div>
+                                            <div class="text-xs text-slate-500">{{ scheduleForm.position }}</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div v-else class="p-3 bg-amber-50 rounded-xl border border-amber-200 text-amber-700 text-sm">
+                                    ⚠️ No applicant selected. Please go back and select a candidate.
+                                </div>
+                            </div>
+
+                            <!-- Interview Type -->
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1.5">Interview Type</label>
+                                <div class="relative">
+                                    <select v-model="scheduleForm.type" class="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-sm text-slate-700 focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200 cursor-pointer appearance-none">
+                                        <option>Initial Interview</option>
+                                        <option>Technical Interview</option>
+                                        <option>Final Interview</option>
+                                    </select>
+                                    <div class="absolute inset-y-0 right-0 flex items-center px-3 pointer-events-none">
+                                        <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                                        </svg>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Interviewer -->
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1.5">Interviewer</label>
+                                <div class="relative">
+                                    <select v-model="scheduleForm.interviewer_id" class="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-sm text-slate-700 focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200 cursor-pointer appearance-none">
+                                        <option value="">Select interviewer...</option>
+                                        <option v-for="interviewer in interviewers" :key="interviewer.id" :value="interviewer.id">{{ interviewer.name }}</option>
+                                    </select>
+                                    <div class="absolute inset-y-0 right-0 flex items-center px-3 pointer-events-none">
+                                        <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                                        </svg>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Date - UPDATED: min attribute to prevent past dates -->
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1.5">Date</label>
+                                <div class="relative">
+                                    <input 
+                                        v-model="scheduleForm.date" 
+                                        type="date" 
+                                        :min="todayDate"
+                                        class="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-sm text-slate-700 focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200" 
+                                    />
+                                    <div class="absolute inset-y-0 right-0 flex items-center px-3 pointer-events-none">
+                                        <span class="text-slate-400">📅</span>
+                                    </div>
+                                </div>
+                                <p v-if="validationErrors.includes('Please select a date.')" class="text-xs text-red-500 mt-1">Please select a valid future date.</p>
+                            </div>
+
+                            <!-- Start Time & End Time -->
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">Start Time</label>
+                                    <div class="relative">
+                                        <select v-model="scheduleForm.start_time" class="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-sm text-slate-700 focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200 cursor-pointer appearance-none">
+                                            <option value="08:00">8:00 AM</option>
+                                            <option value="08:30">8:30 AM</option>
+                                            <option value="09:00">9:00 AM</option>
+                                            <option value="09:30">9:30 AM</option>
+                                            <option value="10:00">10:00 AM</option>
+                                            <option value="10:30">10:30 AM</option>
+                                            <option value="11:00">11:00 AM</option>
+                                            <option value="11:30">11:30 AM</option>
+                                            <option value="12:00">12:00 PM</option>
+                                            <option value="13:00">1:00 PM</option>
+                                            <option value="13:30">1:30 PM</option>
+                                            <option value="14:00">2:00 PM</option>
+                                            <option value="14:30">2:30 PM</option>
+                                            <option value="15:00">3:00 PM</option>
+                                            <option value="15:30">3:30 PM</option>
+                                            <option value="16:00">4:00 PM</option>
+                                            <option value="16:30">4:30 PM</option>
+                                            <option value="17:00">5:00 PM</option>
+                                        </select>
+                                        <div class="absolute inset-y-0 right-0 flex items-center px-3 pointer-events-none">
+                                            <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                                            </svg>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">End Time</label>
+                                    <div class="relative">
+                                        <select v-model="scheduleForm.end_time" class="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-sm text-slate-700 focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200 cursor-pointer appearance-none">
+                                            <option value="08:30">8:30 AM</option>
+                                            <option value="09:00">9:00 AM</option>
+                                            <option value="09:30">9:30 AM</option>
+                                            <option value="10:00">10:00 AM</option>
+                                            <option value="10:30">10:30 AM</option>
+                                            <option value="11:00">11:00 AM</option>
+                                            <option value="11:30">11:30 AM</option>
+                                            <option value="12:00">12:00 PM</option>
+                                            <option value="12:30">12:30 PM</option>
+                                            <option value="13:00">1:00 PM</option>
+                                            <option value="13:30">1:30 PM</option>
+                                            <option value="14:00">2:00 PM</option>
+                                            <option value="14:30">2:30 PM</option>
+                                            <option value="15:00">3:00 PM</option>
+                                            <option value="15:30">3:30 PM</option>
+                                            <option value="16:00">4:00 PM</option>
+                                            <option value="16:30">4:30 PM</option>
+                                            <option value="17:00">5:00 PM</option>
+                                            <option value="17:30">5:30 PM</option>
+                                            <option value="18:00">6:00 PM</option>
+                                        </select>
+                                        <div class="absolute inset-y-0 right-0 flex items-center px-3 pointer-events-none">
+                                            <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                                            </svg>
+                                        </div>
+                                    </div>
+                                    <p v-if="validationErrors.includes('End time must be after start time.')" class="text-xs text-red-500 mt-1">End time must be after start time.</p>
+                                </div>
+                            </div>
+
+                            <!-- Interview Method -->
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1.5">Interview Method</label>
+                                <div class="flex gap-4 mt-1">
+                                    <label class="flex items-center gap-2 cursor-pointer">
+                                        <input type="radio" value="Online" v-model="scheduleForm.method" class="w-4 h-4 text-blue-600 border-slate-300 focus:ring-blue-500" />
+                                        <span class="text-sm text-slate-700">💻 Online</span>
+                                    </label>
+                                    <label class="flex items-center gap-2 cursor-pointer">
+                                        <input type="radio" value="Onsite" v-model="scheduleForm.method" class="w-4 h-4 text-blue-600 border-slate-300 focus:ring-blue-500" />
+                                        <span class="text-sm text-slate-700">📍 Onsite</span>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <!-- Meeting Link (Online) -->
+                            <div v-if="scheduleForm.method === 'Online'">
+                                <label class="block text-xs font-semibold text-slate-600 mb-1.5">Meeting Link <span class="text-red-500">*</span></label>
+                                <input v-model="scheduleForm.meeting_link" type="url" placeholder="https://meet.google.com/..." class="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-sm text-slate-700 focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200" />
+                                <p v-if="validationErrors.includes('Please provide a meeting link for the online interview.')" class="text-xs text-red-500 mt-1">Please provide a meeting link for the online interview.</p>
+                            </div>
+
+                            <!-- Location (Onsite) -->
+                            <div v-if="scheduleForm.method === 'Onsite'">
+                                <label class="block text-xs font-semibold text-slate-600 mb-1.5">Location <span class="text-red-500">*</span></label>
+                                <input v-model="scheduleForm.location" type="text" placeholder="e.g., HR Office, Conference Room A" class="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-sm text-slate-700 focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200" />
+                                <p v-if="validationErrors.includes('Please provide a location for the onsite interview.')" class="text-xs text-red-500 mt-1">Please provide a location for the onsite interview.</p>
+                            </div>
+
+                            <!-- Notes -->
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1.5">Notes / Instructions</label>
+                                <textarea v-model="scheduleForm.notes" rows="3" class="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-sm text-slate-700 focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200 resize-none" placeholder="Add any notes or instructions for the candidate..."></textarea>
+                            </div>
+                        </div>
+
+                        <!-- Modal Footer -->
+                        <div class="p-4 border-t border-slate-100 bg-slate-50 flex items-center justify-end gap-3 shrink-0">
+                            <button @click="closeScheduleModal" class="px-5 py-2.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-xl text-sm font-semibold transition-all duration-200 shadow-sm hover:shadow-md">Cancel</button>
+                            <button @click="openConfirmationModal" class="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-bold transition-all duration-200 shadow-md hover:shadow-md">📅 Schedule Interview</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ============================================ -->
+                <!-- ✅ CONFIRMATION MODAL                        -->
+                <!-- ============================================ -->
+                <div
+                    v-if="showConfirmationModal"
+                    class="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+                    @click.self="closeConfirmationModal"
+                >
+                    <div class="bg-white rounded-2xl border border-slate-200 w-full max-w-md max-h-[90vh] overflow-hidden shadow-2xl flex flex-col animate-modalIn">
+                        <div class="p-6 border-b border-slate-100 bg-emerald-50 flex items-center justify-between shrink-0">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-full bg-emerald-100 flex items-center justify-center flex-shrink-0">
+                                    <svg class="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                    </svg>
+                                </div>
+                                <div>
+                                    <h3 class="font-display text-lg font-bold text-slate-900">Confirm Interview Schedule</h3>
+                                    <p class="text-xs text-slate-500 mt-0.5">Please review the interview details before confirming</p>
+                                </div>
+                            </div>
+                            <button @click="closeConfirmationModal" class="p-2 hover:bg-slate-100 rounded-xl text-slate-400 hover:text-slate-600 transition-all duration-200 hover:rotate-90 transform">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                                </svg>
+                            </button>
+                        </div>
+                        <div class="flex-1 overflow-y-auto p-6 space-y-4">
+                            <div class="bg-slate-50 rounded-xl p-4 space-y-3">
+                                <div class="flex justify-between text-sm"><span class="text-slate-500">Candidate</span><span class="font-semibold text-slate-900">{{ scheduleForm.candidate_name || 'Not selected' }}</span></div>
+                                <div class="flex justify-between text-sm"><span class="text-slate-500">Position</span><span class="font-semibold text-slate-900">{{ scheduleForm.position || 'N/A' }}</span></div>
+                                <div class="flex justify-between text-sm"><span class="text-slate-500">Interview Type</span><span class="font-semibold text-slate-900">{{ scheduleForm.type }}</span></div>
+                                <div class="flex justify-between text-sm"><span class="text-slate-500">Interviewer</span><span class="font-semibold text-slate-900">{{ getInterviewerName(scheduleForm.interviewer_id) }}</span></div>
+                                <div class="flex justify-between text-sm"><span class="text-slate-500">Date</span><span class="font-semibold text-slate-900">{{ formatDateDisplay(scheduleForm.date) }}</span></div>
+                                <div class="flex justify-between text-sm"><span class="text-slate-500">Time</span><span class="font-semibold text-slate-900">{{ formatTimeDisplay(scheduleForm.start_time) }} - {{ formatTimeDisplay(scheduleForm.end_time) }}</span></div>
+                                <div class="flex justify-between text-sm"><span class="text-slate-500">Method</span><span class="font-semibold text-slate-900">{{ scheduleForm.method }}</span></div>
+                                <div v-if="scheduleForm.method === 'Online' && scheduleForm.meeting_link" class="flex justify-between text-sm"><span class="text-slate-500">Meeting Link</span><a :href="scheduleForm.meeting_link" target="_blank" class="font-semibold text-blue-600 hover:underline truncate max-w-[200px]">{{ scheduleForm.meeting_link }}</a></div>
+                                <div v-if="scheduleForm.method === 'Onsite' && scheduleForm.location" class="flex justify-between text-sm"><span class="text-slate-500">Location</span><span class="font-semibold text-slate-900">{{ scheduleForm.location }}</span></div>
+                                <div v-if="scheduleForm.notes" class="text-sm"><span class="text-slate-500 block mb-1">Notes:</span><p class="text-slate-700 bg-white rounded-lg p-2 border border-slate-200">{{ scheduleForm.notes }}</p></div>
+                            </div>
+                            <p class="text-xs text-slate-500 text-center">The interview details will be saved to the applicant's recruitment record.</p>
+                            <div v-if="validationErrors.length > 0" class="bg-red-50 border border-red-200 rounded-xl p-3">
+                                <p class="text-xs text-red-600 font-semibold mb-1">Please fix the following:</p>
+                                <ul class="list-disc list-inside text-xs text-red-600 space-y-0.5">
+                                    <li v-for="error in validationErrors" :key="error">{{ error }}</li>
+                                </ul>
+                            </div>
+                        </div>
+                        <div class="p-4 border-t border-slate-100 bg-slate-50 flex items-center justify-end gap-3 shrink-0">
+                            <button @click="closeConfirmationModal" class="px-5 py-2.5 bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 rounded-xl text-sm font-semibold transition-all duration-200 shadow-sm hover:shadow-md">Cancel</button>
+                            <button @click="confirmSchedule" :disabled="isSubmitting" class="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-bold transition-all duration-200 shadow-md hover:shadow-md disabled:opacity-50 disabled:cursor-not-allowed">
+                                <span v-if="isSubmitting" class="flex items-center gap-2">
+                                    <svg class="animate-spin h-4 w-4" fill="none" viewBox="0 0 24 24">
+                                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                    </svg>
+                                    Confirming...
+                                </span>
+                                <span v-else>✅ Confirm Schedule</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ============================================ -->
+                <!-- ✅ TOAST NOTIFICATION                         -->
+                <!-- ============================================ -->
+                <div
+                    v-if="showToast"
+                    class="fixed top-4 right-4 z-[70] max-w-sm w-full bg-white rounded-2xl border shadow-2xl animate-slideIn"
+                    :class="toastType === 'success' ? 'border-emerald-200' : 'border-red-200'"
+                >
+                    <div class="flex items-start gap-3 p-4">
+                        <div
+                            class="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0"
+                            :class="toastType === 'success' ? 'bg-emerald-100' : 'bg-red-100'"
+                        >
+                            <span class="text-lg">{{ toastType === 'success' ? '✅' : '❌' }}</span>
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <p class="text-sm font-semibold text-slate-900">{{ toastTitle }}</p>
+                            <p class="text-xs text-slate-600 mt-0.5">{{ toastMessage }}</p>
+                        </div>
+                        <button @click="showToast = false" class="p-1 hover:bg-slate-100 rounded-lg text-slate-400 hover:text-slate-600 transition-colors">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- ============================================ -->
+                <!-- ✅ INTERVIEW DETAILS MODAL                   -->
+                <!-- ============================================ -->
+                <div
+                    v-if="showDetailModal && selectedInterview"
+                    class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+                    @click.self="closeDetailModal"
+                >
+                    <div class="bg-white rounded-2xl border border-slate-200 w-full max-w-2xl max-h-[90vh] overflow-hidden shadow-2xl flex flex-col animate-modalIn">
+                        <div class="p-6 border-b border-slate-100 bg-purple-50 flex items-start justify-between shrink-0">
+                            <div class="flex items-center gap-3">
+                                <div class="w-12 h-12 rounded-full bg-purple-600 flex items-center justify-center text-white font-display font-bold text-lg shadow-sm">
+                                    {{ getInitials(selectedInterview.candidate_name) }}
+                                </div>
+                                <div>
+                                    <h3 class="font-display text-lg font-bold text-slate-900">Interview Details</h3>
+                                    <p class="text-xs text-slate-500">{{ selectedInterview.position }}</p>
+                                </div>
+                            </div>
+                            <button @click="closeDetailModal" class="p-2 hover:bg-slate-100 rounded-xl text-slate-400 hover:text-slate-600 transition-all duration-200 hover:rotate-90 transform">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                                </svg>
+                            </button>
+                        </div>
+                        <div class="flex-1 overflow-y-auto p-6 space-y-5">
+                            <div class="flex items-center justify-between">
+                                <span :class="['inline-flex px-2.5 py-1 rounded-full text-xs font-semibold', getInterviewStatusBadge(selectedInterview.status)]">{{ selectedInterview.status || 'Scheduled' }}</span>
+                                <span class="text-xs text-slate-400">#{{ selectedInterview.id }}</span>
+                            </div>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div class="p-3 bg-slate-50 rounded-xl border border-slate-200"><span class="text-[10px] text-slate-400 block">Type</span><span class="text-sm font-semibold text-slate-900">{{ selectedInterview.type || 'N/A' }}</span></div>
+                                <div class="p-3 bg-slate-50 rounded-xl border border-slate-200"><span class="text-[10px] text-slate-400 block">Method</span><span class="text-sm font-semibold text-slate-900">{{ selectedInterview.method || 'N/A' }}</span></div>
+                                <div class="p-3 bg-slate-50 rounded-xl border border-slate-200"><span class="text-[10px] text-slate-400 block">Date</span><span class="text-sm font-semibold text-slate-900">{{ formatDate(selectedInterview.date) }}</span></div>
+                                <div class="p-3 bg-slate-50 rounded-xl border border-slate-200"><span class="text-[10px] text-slate-400 block">Time</span><span class="text-sm font-semibold text-slate-900">{{ formatTime(selectedInterview.start_time) }} - {{ formatTime(selectedInterview.end_time) }}</span></div>
+                            </div>
+                            <div v-if="selectedInterview.interviewer">
+                                <h4 class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">Interviewer</h4>
+                                <div class="text-sm text-slate-700 bg-slate-50 p-2.5 rounded-xl border border-slate-200">{{ selectedInterview.interviewer?.name || 'Not assigned' }}</div>
+                            </div>
+                            <div v-if="selectedInterview.method === 'Online' && selectedInterview.meeting_link">
+                                <h4 class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">Meeting Link</h4>
+                                <div class="bg-blue-50 p-2.5 rounded-xl border border-blue-200">
+                                    <a :href="selectedInterview.meeting_link" target="_blank" class="text-sm text-blue-600 hover:underline font-medium break-all">{{ selectedInterview.meeting_link }}</a>
+                                </div>
+                            </div>
+                            <div v-if="selectedInterview.method === 'Onsite' && selectedInterview.location">
+                                <h4 class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">Location</h4>
+                                <div class="text-sm text-slate-700 bg-slate-50 p-2.5 rounded-xl border border-slate-200">{{ selectedInterview.location }}</div>
+                            </div>
+                            <div v-if="selectedInterview.notes">
+                                <h4 class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">Notes</h4>
+                                <div class="text-sm text-slate-700 bg-slate-50 p-2.5 rounded-xl border border-slate-200 whitespace-pre-wrap">{{ selectedInterview.notes }}</div>
+                            </div>
+                            <div v-if="selectedInterview.status === 'Completed'" class="border-t border-slate-200 pt-4">
+                                <h4 class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Result</h4>
+                                <div class="grid grid-cols-2 gap-4">
+                                    <div class="p-3 bg-slate-50 rounded-xl border border-slate-200"><span class="text-[10px] text-slate-400 block">Result</span><span :class="['inline-flex px-2 py-0.5 rounded-full text-xs font-semibold mt-1', getInterviewResultBadge(selectedInterview.result)]">{{ selectedInterview.result || 'Pending' }}</span></div>
+                                    <div class="p-3 bg-slate-50 rounded-xl border border-slate-200"><span class="text-[10px] text-slate-400 block">Application Status</span><span class="text-sm font-semibold text-slate-900">{{ selectedInterview.application?.status || 'N/A' }}</span></div>
+                                </div>
+                                <div v-if="selectedInterview.evaluation" class="mt-3"><span class="text-[10px] text-slate-400 block mb-1">Evaluation</span><div class="text-sm text-slate-700 bg-slate-50 p-2.5 rounded-xl border border-slate-200 whitespace-pre-wrap">{{ selectedInterview.evaluation }}</div></div>
+                            </div>
+                        </div>
+                        <div class="p-4 border-t border-slate-100 bg-slate-50 flex flex-wrap items-center justify-end gap-2 shrink-0">
+                            <button v-if="selectedInterview.status === 'Scheduled'" @click="openRescheduleModal(selectedInterview)" class="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold shadow-md">↻ Reschedule</button>
+                            <button v-if="selectedInterview.status === 'Scheduled'" @click="openCancelModal(selectedInterview)" class="px-4 py-2.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold shadow-md">✕ Cancel</button>
+                            <button v-if="['Scheduled','No Show'].includes(selectedInterview.status)" @click="markNoShow(selectedInterview)" class="px-4 py-2.5 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-xs font-bold shadow-md">⚠ No Show</button>
+                            <button v-if="selectedInterview.status === 'Scheduled'" @click="openEvaluationModal(selectedInterview)" class="px-4 py-2.5 bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-xs font-bold shadow-md">✓ Complete Interview</button>
+                            <button v-if="selectedInterview.status === 'Completed' && selectedInterview.result === 'Passed' && selectedInterview.application?.status === 'Interviewed'" @click="openSelectModal(selectedInterview)" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-md">⭐ Select Candidate</button>
+                            <button @click="closeDetailModal" class="px-5 py-2.5 bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 rounded-xl text-sm font-semibold transition-all duration-200 shadow-sm hover:shadow-md">Close</button>
+                            <button v-if="selectedInterview.meeting_link && selectedInterview.status === 'Scheduled'" @click="openMeeting(selectedInterview.meeting_link)" class="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-bold transition-all duration-200 shadow-md hover:shadow-md">
+                                <svg class="w-4 h-4 inline mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.75">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M13.19 8.688a4.5 4.5 0 0 1 1.242 7.244l-4.5 4.5a4.5 4.5 0 0 1-6.364-6.364l1.757-1.757m13.35-.622 1.357-1.357a4.5 4.5 0 0 0-6.364-6.364l-1.757 1.757"/>
+                                </svg>
+                                Join Meeting
                             </button>
                         </div>
                     </div>
@@ -642,231 +875,665 @@
 </template>
 
 <script setup>
-import { ref, computed } from "vue";
-import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout.vue";
+import { ref, computed, onMounted } from 'vue';
+import axios from 'axios';
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 
-const activeModal = ref(null);
-const searchQuery = ref("");
-const filterType = ref("");
-
-const interviews = ref([
-    {
-        id: 1,
-        candidate_name: "John Smith",
-        candidate_avatar: "JS",
-        position: "Senior Software Engineer",
-        type: "Technical Interview",
-        date: "2026-07-16",
-        time: "10:00 AM",
-        location: "Conference Room A",
-        panel: ["Sarah Connor", "Alan Turing"],
-        status: "Scheduled",
-        overall_rating: null,
-        technical_score: null,
-        communication_score: null,
-        problem_solving: null,
-        culture_fit: null,
-        comments: "",
-        decision: "",
+// ============================================
+// PROPS
+// ============================================
+const props = defineProps({
+    applicants: {
+        type: Array,
+        default: () => []
     },
-    {
-        id: 2,
-        candidate_name: "Maria Garcia",
-        candidate_avatar: "MG",
-        position: "Product Manager",
-        type: "Manager Interview",
-        date: "2026-07-18",
-        time: "2:00 PM",
-        location: "Virtual - Zoom",
-        panel: ["Mark Rivera"],
-        status: "Scheduled",
-        overall_rating: null,
-    },
-    {
-        id: 3,
-        candidate_name: "Alex Chen",
-        candidate_avatar: "AC",
-        position: "Senior Software Engineer",
-        type: "HR Interview",
-        date: "2026-07-14",
-        time: "11:00 AM",
-        location: "HR Office",
-        panel: ["Emily Parker"],
-        status: "Completed",
-        overall_rating: 4,
-        technical_score: 4,
-        communication_score: 5,
-        problem_solving: 4,
-        culture_fit: 4,
-        comments: "Strong candidate",
-        decision: "Passed",
-    },
-]);
-
-const form = ref({
-    id: null,
-    candidate_name: "",
-    position: "",
-    type: "HR Interview",
-    date: "",
-    time: "",
-    location: "",
-    panelStr: "",
-    technical_score: null,
-    communication_score: null,
-    problem_solving: null,
-    culture_fit: null,
-    comments: "",
-    decision: "",
+    metrics: {
+        type: Object,
+        default: () => ({
+            total: 0,
+            shortlisted: 0,
+            interview_scheduled: 0,
+            interviewed: 0
+        })
+    }
 });
 
-const metrics = computed(() => {
-    const scheduled = interviews.value.filter(
-        (i) => i.status === "Scheduled",
-    ).length;
-    const completed = interviews.value.filter(
-        (i) => i.status === "Completed",
-    ).length;
-    const passed = interviews.value.filter(
-        (i) => i.decision === "Passed",
-    ).length;
+// ============================================
+// STATE
+// ============================================
+const activeTab = ref('schedule');
+const searchQuery = ref('');
+const interviewSearchQuery = ref('');
+const filterStatus = ref('');
+const showProfileModal = ref(false);
+const showScheduleModal = ref(false);
+const showConfirmationModal = ref(false);
+const showDetailModal = ref(false);
+const showRescheduleModal = ref(false);
+const showCancelModal = ref(false);
+const showEvaluationModal = ref(false);
+const showSelectModal = ref(false);
+const showToast = ref(false);
+const toastTitle = ref('');
+const toastMessage = ref('');
+const toastType = ref('success');
+const isLoadingProfile = ref(false);
+const isSubmitting = ref(false);
+const profileData = ref(null);
+const selectedInterview = ref(null);
+const applicants = ref(props.applicants || []);
+const interviews = ref([]);
+const interviewers = ref([]);
+const validationErrors = ref([]);
+
+// Get today's date for min attribute
+const todayDate = ref('');
+
+// Schedule Form
+const scheduleForm = ref({
+    application_id: null,
+    candidate_name: '',
+    position: '',
+    type: 'Initial Interview',
+    interviewer_id: null,
+    date: '',
+    start_time: '09:00',
+    end_time: '10:00',
+    method: 'Online',
+    location: '',
+    meeting_link: '',
+    notes: '',
+});
+
+const rescheduleForm = ref({
+    interview_id: null,
+    candidate_name: '',
+    date: '',
+    start_time: '09:00',
+    end_time: '10:00',
+    interviewer_id: null,
+    method: 'Online',
+    location: '',
+    meeting_link: '',
+    reason: '',
+});
+
+const cancelForm = ref({
+    interview_id: null,
+    reason: '',
+});
+
+const evaluationForm = ref({
+    interview_id: null,
+    result: 'Passed',
+    evaluation: '',
+});
+
+// ============================================
+// COMPUTED
+// ============================================
+const metricsData = computed(() => {
+    const shortlisted = props.metrics?.shortlisted || 0;
+    const interviewScheduled = props.metrics?.interview_scheduled || 0;
+    const interviewed = props.metrics?.interviewed || 0;
+    const total = props.metrics?.total || 0;
+    
     return [
         {
-            label: "Scheduled",
-            value: scheduled,
-            icon: "📅",
-            subtext: "Upcoming interviews",
+            label: 'Shortlisted',
+            value: shortlisted,
+            icon: '⭐',
+            subtext: 'Ready for interview'
         },
         {
-            label: "Completed",
-            value: completed,
-            icon: "✅",
-            subtext: "Finished interviews",
+            label: 'Interview Scheduled',
+            value: interviewScheduled,
+            icon: '📅',
+            subtext: 'Upcoming interviews'
         },
         {
-            label: "Pass Rate",
-            value: completed
-                ? Math.round((passed / completed) * 100) + "%"
-                : "N/A",
-            icon: "📈",
-            subtext: "Success rate",
+            label: 'Interviewed',
+            value: interviewed,
+            icon: '✅',
+            subtext: 'Completed interviews'
         },
         {
-            label: "Avg Rating",
-            value: "4.2",
-            icon: "⭐",
-            subtext: "Average score",
-        },
+            label: 'Total',
+            value: total,
+            icon: '📊',
+            subtext: 'All candidates'
+        }
     ];
 });
 
-const filteredInterviews = computed(() => {
-    return interviews.value.filter((i) => {
-        const matchesSearch =
-            !searchQuery.value ||
-            i.candidate_name
-                .toLowerCase()
-                .includes(searchQuery.value.toLowerCase());
-        const matchesType = !filterType.value || i.type === filterType.value;
-        return matchesSearch && matchesType;
-    });
+const shortlistedCandidates = computed(() => {
+    return applicants.value.filter(app => app.status === 'Shortlisted');
 });
 
-const getTypeColor = (t) =>
-    ({
-        "HR Interview": "bg-gradient-to-br from-blue-500 to-blue-600",
-        "Technical Interview":
-            "bg-gradient-to-br from-purple-500 to-purple-600",
-        "Manager Interview": "bg-gradient-to-br from-indigo-500 to-indigo-600",
-        "Final Interview": "bg-gradient-to-br from-emerald-500 to-emerald-600",
-    })[t] || "bg-gradient-to-br from-slate-400 to-slate-500";
-const getTypeBadge = (t) =>
-    ({
-        "HR Interview": "bg-blue-50 text-blue-700 border-blue-100",
-        "Technical Interview": "bg-purple-50 text-purple-700 border-purple-100",
-        "Manager Interview": "bg-indigo-50 text-indigo-700 border-indigo-100",
-        "Final Interview": "bg-emerald-50 text-emerald-700 border-emerald-100",
-    })[t] || "";
-const getStatusBadge = (s) =>
-    ({
-        Scheduled: "bg-amber-50 text-amber-700 border-amber-200",
-        Completed: "bg-emerald-50 text-emerald-700 border-emerald-200",
-        Cancelled: "bg-rose-50 text-rose-700 border-rose-200",
-    })[s] || "";
+const filteredShortlistedCandidates = computed(() => {
+    if (!searchQuery.value) return shortlistedCandidates.value;
+    const query = searchQuery.value.toLowerCase();
+    return shortlistedCandidates.value.filter(app => 
+        `${app.first_name} ${app.last_name}`.toLowerCase().includes(query) ||
+        app.email?.toLowerCase().includes(query) ||
+        app.job_posting?.title?.toLowerCase().includes(query)
+    );
+});
 
-const openModal = (type, data = null) => {
-    activeModal.value = type;
-    if (type === "edit" && data) {
-        form.value = { ...data, panelStr: data.panel.join(", ") };
+const upcomingInterviews = computed(() => {
+    return interviews.value.filter(interview => interview.status === 'Scheduled');
+});
+
+const completedInterviews = computed(() => {
+    return interviews.value.filter(interview => ['Completed', 'Cancelled', 'No Show'].includes(interview.status));
+});
+
+const filteredUpcomingInterviews = computed(() => {
+    let filtered = upcomingInterviews.value;
+    
+    if (interviewSearchQuery.value) {
+        const query = interviewSearchQuery.value.toLowerCase();
+        filtered = filtered.filter(i => 
+            i.candidate_name?.toLowerCase().includes(query) ||
+            i.position?.toLowerCase().includes(query)
+        );
+    }
+    
+    if (filterStatus.value) {
+        filtered = filtered.filter(i => i.status === filterStatus.value);
+    }
+    
+    return filtered;
+});
+
+// ============================================
+// METHODS
+// ============================================
+const getInitials = (name) => {
+    if (!name) return '?';
+    return name.split(' ')
+        .map(word => word.charAt(0))
+        .join('')
+        .toUpperCase()
+        .substring(0, 2);
+};
+
+const formatDate = (date) => {
+    if (!date) return 'N/A';
+    return new Date(date).toLocaleDateString('en-US', {
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric'
+    });
+};
+
+const formatDateDisplay = (date) => {
+    if (!date) return 'N/A';
+    return new Date(date + 'T00:00:00').toLocaleDateString('en-US', {
+        weekday: 'long',
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric'
+    });
+};
+
+const formatTime = (time) => {
+    if (!time) return 'N/A';
+    const [hours, minutes] = time.split(':');
+    const h = parseInt(hours);
+    const ampm = h >= 12 ? 'PM' : 'AM';
+    const h12 = h % 12 || 12;
+    return `${h12}:${minutes} ${ampm}`;
+};
+
+const formatTimeDisplay = (time) => {
+    if (!time) return 'N/A';
+    const [hours, minutes] = time.split(':');
+    const h = parseInt(hours);
+    const ampm = h >= 12 ? 'PM' : 'AM';
+    const h12 = h % 12 || 12;
+    return `${h12}:${minutes} ${ampm}`;
+};
+
+const getInterviewStatusBadge = (status) => {
+    const classes = {
+        'Scheduled': 'bg-amber-100 text-amber-700 border-amber-200',
+        'Completed': 'bg-emerald-100 text-emerald-700 border-emerald-200',
+        'Cancelled': 'bg-rose-100 text-rose-700 border-rose-200',
+        'No Show': 'bg-red-100 text-red-700 border-red-200',
+            };
+    return classes[status] || 'bg-slate-100 text-slate-600 border-slate-200';
+};
+
+const getInterviewResultBadge = (result) => {
+    const classes = {
+        'Passed': 'bg-emerald-100 text-emerald-700 border-emerald-200',
+        'Failed': 'bg-rose-100 text-rose-700 border-rose-200',
+        'Pending': 'bg-amber-100 text-amber-700 border-amber-200',
+    };
+    return classes[result] || 'bg-slate-100 text-slate-600 border-slate-200';
+};
+
+const getInterviewerName = (id) => {
+    const interviewer = interviewers.value.find(i => i.id === id);
+    return interviewer?.name || 'Not assigned';
+};
+
+const showToastMessage = (title, message, type = 'success') => {
+    toastTitle.value = title;
+    toastMessage.value = message;
+    toastType.value = type;
+    showToast.value = true;
+    setTimeout(() => {
+        showToast.value = false;
+    }, 5000);
+};
+
+const validateScheduleForm = () => {
+    const errors = [];
+    
+    if (!scheduleForm.value.application_id) {
+        errors.push('Please select a candidate.');
+    }
+    if (!scheduleForm.value.date) {
+        errors.push('Please select a date.');
+    }
+    // Check if date is in the past
+    if (scheduleForm.value.date) {
+        const selectedDate = new Date(scheduleForm.value.date);
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        if (selectedDate < today) {
+            errors.push('Please select a future date (today or later).');
+        }
+    }
+    if (!scheduleForm.value.start_time) {
+        errors.push('Please select a start time.');
+    }
+    if (!scheduleForm.value.end_time) {
+        errors.push('Please select an end time.');
+    }
+    if (!scheduleForm.value.interviewer_id) {
+        errors.push('Please select an interviewer.');
+    }
+    if (scheduleForm.value.method === 'Online' && !scheduleForm.value.meeting_link) {
+        errors.push('Please provide a meeting link for the online interview.');
+    }
+    if (scheduleForm.value.method === 'Onsite' && !scheduleForm.value.location) {
+        errors.push('Please provide a location for the onsite interview.');
+    }
+    if (scheduleForm.value.start_time && scheduleForm.value.end_time && 
+        scheduleForm.value.start_time >= scheduleForm.value.end_time) {
+        errors.push('End time must be after start time.');
+    }
+    
+    validationErrors.value = errors;
+    return errors.length === 0;
+};
+
+const viewApplicantProfile = async (applicationId) => {
+    isLoadingProfile.value = true;
+    showProfileModal.value = true;
+    
+    try {
+        const response = await axios.get(`/hrm/recruitment/applications/${applicationId}/profile`);
+        profileData.value = response.data;
+    } catch (error) {
+        console.error('Failed to load profile:', error);
+        showToastMessage('Error', 'Failed to load applicant profile.', 'error');
+    } finally {
+        isLoadingProfile.value = false;
+    }
+};
+
+const closeProfileModal = () => {
+    showProfileModal.value = false;
+    profileData.value = null;
+};
+
+const openScheduleModal = (applicant = null) => {
+    const today = new Date().toISOString().split('T')[0];
+    todayDate.value = today;
+    validationErrors.value = [];
+    
+    if (applicant) {
+        scheduleForm.value = {
+            application_id: applicant.id,
+            candidate_name: applicant.first_name ? `${applicant.first_name} ${applicant.last_name}` : applicant.candidate_name || '',
+            position: applicant.job_posting?.title || applicant.position || '',
+            type: 'Initial Interview',
+            interviewer_id: null,
+            date: today,
+            start_time: '09:00',
+            end_time: '10:00',
+            method: 'Online',
+            location: '',
+            meeting_link: '',
+            notes: '',
+        };
     } else {
-        form.value = {
-            id: null,
-            candidate_name: "",
-            position: "",
-            type: "HR Interview",
-            date: "",
-            time: "",
-            location: "",
-            panelStr: "",
-            technical_score: null,
-            communication_score: null,
-            problem_solving: null,
-            culture_fit: null,
-            comments: "",
-            decision: "",
+        scheduleForm.value = {
+            application_id: null,
+            candidate_name: '',
+            position: '',
+            type: 'Initial Interview',
+            interviewer_id: null,
+            date: today,
+            start_time: '09:00',
+            end_time: '10:00',
+            method: 'Online',
+            location: '',
+            meeting_link: '',
+            notes: '',
         };
     }
+    
+    showScheduleModal.value = true;
 };
-const closeModal = () => {
-    activeModal.value = null;
+
+const closeScheduleModal = () => {
+    showScheduleModal.value = false;
+    validationErrors.value = [];
 };
-const submitForm = () => {
-    const panel = form.value.panelStr
-        ? form.value.panelStr.split(",").map((s) => s.trim())
-        : [];
-    if (activeModal.value === "schedule") {
-        interviews.value.push({
-            ...form.value,
-            id: interviews.value.length + 1,
-            candidate_avatar: form.value.candidate_name
-                .split(" ")
-                .map((n) => n[0])
-                .join("")
-                .toUpperCase(),
-            panel,
-            status: "Scheduled",
-        });
-    } else {
-        const idx = interviews.value.findIndex((i) => i.id === form.value.id);
-        if (idx !== -1)
-            interviews.value[idx] = {
-                ...interviews.value[idx],
-                ...form.value,
-                panel,
-            };
+
+const openConfirmationModal = () => {
+    if (!validateScheduleForm()) {
+        return;
     }
-    closeModal();
+    showConfirmationModal.value = true;
 };
-const completeInterview = (id) => {
-    const i = interviews.value.find((i) => i.id === id);
-    if (i) i.status = "Completed";
+
+const closeConfirmationModal = () => {
+    showConfirmationModal.value = false;
+    validationErrors.value = [];
 };
-const cancelInterview = (id) => {
-    const i = interviews.value.find((i) => i.id === id);
-    if (i) i.status = "Cancelled";
+
+const confirmSchedule = async () => {
+    isSubmitting.value = true;
+
+    try {
+        const payload = {
+            application_id: scheduleForm.value.application_id,
+            candidate_name: scheduleForm.value.candidate_name,
+            position: scheduleForm.value.position,
+            type: scheduleForm.value.type,
+            interviewer_id: scheduleForm.value.interviewer_id,
+            date: scheduleForm.value.date,
+            start_time: scheduleForm.value.start_time,
+            end_time: scheduleForm.value.end_time,
+            method: scheduleForm.value.method,
+            location: scheduleForm.value.location,
+            meeting_link: scheduleForm.value.meeting_link || null,
+            notes: scheduleForm.value.notes || null,
+            status: 'Scheduled'
+        };
+
+        const response = await axios.post('/hrm/recruitment/interviews', payload);
+        
+        closeConfirmationModal();
+        closeScheduleModal();
+        
+        showToastMessage(
+            'Interview Scheduled!',
+            `Interview scheduled successfully for ${scheduleForm.value.candidate_name}.`,
+            'success'
+        );
+        
+        refreshList();
+
+    } catch (error) {
+        console.error('❌ Failed to schedule interview:', error);
+        const errorMsg = error.response?.data?.message || 'Failed to schedule interview. Please try again.';
+        showToastMessage('Error', errorMsg, 'error');
+    } finally {
+        isSubmitting.value = false;
+    }
 };
+
+const viewInterviewDetails = (interview) => {
+    selectedInterview.value = interview;
+    showDetailModal.value = true;
+    document.body.style.overflow = 'hidden';
+};
+
+const closeDetailModal = () => {
+    showDetailModal.value = false;
+    selectedInterview.value = null;
+    document.body.style.overflow = '';
+};
+
+const openMeeting = (link) => {
+    if (link) {
+        window.open(link, '_blank');
+    }
+};
+
+const openRescheduleModal = (interview) => {
+    selectedInterview.value = interview;
+    rescheduleForm.value = {
+        interview_id: interview.id,
+        candidate_name: interview.candidate_name || '',
+        date: interview.date || todayDate.value,
+        start_time: interview.start_time || '09:00',
+        end_time: interview.end_time || '10:00',
+        interviewer_id: interview.interviewer_id || interview.interviewer?.id || null,
+        method: interview.method || 'Online',
+        location: interview.location || '',
+        meeting_link: interview.meeting_link || '',
+        reason: '',
+    };
+    showRescheduleModal.value = true;
+    showDetailModal.value = false;
+};
+
+const closeRescheduleModal = () => { showRescheduleModal.value = false; };
+
+const rescheduleInterview = async () => {
+    if (!rescheduleForm.value.date || !rescheduleForm.value.start_time || !rescheduleForm.value.end_time || !rescheduleForm.value.interviewer_id || !rescheduleForm.value.reason) {
+        showToastMessage('Validation Error', 'Please complete the new schedule, interviewer, and reason.', 'error'); return;
+    }
+    if (rescheduleForm.value.start_time >= rescheduleForm.value.end_time) {
+        showToastMessage('Validation Error', 'End time must be after start time.', 'error'); return;
+    }
+    if (rescheduleForm.value.method === 'Online' && !rescheduleForm.value.meeting_link) {
+        showToastMessage('Validation Error', 'Please provide a meeting link.', 'error'); return;
+    }
+    if (rescheduleForm.value.method === 'Onsite' && !rescheduleForm.value.location) {
+        showToastMessage('Validation Error', 'Please provide a location.', 'error'); return;
+    }
+    isSubmitting.value = true;
+    try {
+        await axios.put(`/hrm/recruitment/interviews/${rescheduleForm.value.interview_id}/reschedule`, rescheduleForm.value);
+        showRescheduleModal.value = false;
+        showToastMessage('Interview Rescheduled', 'The interview schedule was updated successfully.', 'success');
+        await refreshList();
+    } catch (error) { showToastMessage('Error', error.response?.data?.message || 'Failed to reschedule interview.', 'error'); }
+    finally { isSubmitting.value = false; }
+};
+
+const openCancelModal = (interview) => {
+    selectedInterview.value = interview;
+    cancelForm.value = { interview_id: interview.id, reason: '' };
+    showCancelModal.value = true;
+    showDetailModal.value = false;
+};
+const closeCancelModal = () => { showCancelModal.value = false; };
+
+const cancelInterview = async () => {
+    if (!cancelForm.value.reason) { showToastMessage('Validation Error', 'Please provide a cancellation reason.', 'error'); return; }
+    isSubmitting.value = true;
+    try {
+        await axios.patch(`/hrm/recruitment/interviews/${cancelForm.value.interview_id}/cancel`, { reason: cancelForm.value.reason });
+        showCancelModal.value = false;
+        showToastMessage('Interview Cancelled', 'The interview was cancelled and the applicant returned to Shortlisted.', 'success');
+        await refreshList();
+    } catch (error) { showToastMessage('Error', error.response?.data?.message || 'Failed to cancel interview.', 'error'); }
+    finally { isSubmitting.value = false; }
+};
+
+const markNoShow = async (interview) => {
+    if (!confirm(`Mark ${interview.candidate_name} as No Show?`)) return;
+    isSubmitting.value = true;
+    try {
+        await axios.patch(`/hrm/recruitment/interviews/${interview.id}/no-show`);
+        showDetailModal.value = false;
+        showToastMessage('Marked as No Show', 'The interview was marked as No Show. You can reschedule it later.', 'success');
+        await refreshList();
+    } catch (error) { showToastMessage('Error', error.response?.data?.message || 'Failed to mark No Show.', 'error'); }
+    finally { isSubmitting.value = false; }
+};
+
+const openEvaluationModal = (interview) => {
+    selectedInterview.value = interview;
+    evaluationForm.value = { interview_id: interview.id, result: 'Passed', evaluation: '' };
+    showEvaluationModal.value = true;
+    showDetailModal.value = false;
+};
+const closeEvaluationModal = () => { showEvaluationModal.value = false; };
+
+const completeInterview = async () => {
+    if (!evaluationForm.value.evaluation.trim()) { showToastMessage('Validation Error', 'Please enter the interview evaluation.', 'error'); return; }
+    isSubmitting.value = true;
+    try {
+        await axios.patch(`/hrm/recruitment/interviews/${evaluationForm.value.interview_id}/complete`, evaluationForm.value);
+        showEvaluationModal.value = false;
+        showToastMessage('Interview Completed', evaluationForm.value.result === 'Passed' ? 'Interview passed. HR can now select the candidate.' : 'Interview failed. The applicant has been rejected.', 'success');
+        await refreshList();
+    } catch (error) { showToastMessage('Error', error.response?.data?.message || 'Failed to complete interview.', 'error'); }
+    finally { isSubmitting.value = false; }
+};
+
+const openSelectModal = (interview) => { selectedInterview.value = interview; showSelectModal.value = true; showDetailModal.value = false; };
+const closeSelectModal = () => { showSelectModal.value = false; };
+const selectCandidate = async () => {
+    isSubmitting.value = true;
+    try {
+        await axios.patch(`/hrm/recruitment/interviews/${selectedInterview.value.id}/select`);
+        showSelectModal.value = false;
+        showToastMessage('Candidate Selected', `${selectedInterview.value.candidate_name} has been moved to Selected.`, 'success');
+        await refreshList();
+    } catch (error) { showToastMessage('Error', error.response?.data?.message || 'Failed to select candidate.', 'error'); }
+    finally { isSubmitting.value = false; }
+};
+
+const fetchInterviewers = async () => {
+    try {
+        const response = await axios.get('/hrm/recruitment/interviewers');
+        interviewers.value = response.data;
+    } catch (error) {
+        console.error('Failed to fetch interviewers:', error);
+    }
+};
+
+const fetchInterviews = async () => {
+    try {
+        const response = await axios.get('/hrm/recruitment/interviews/list');
+        interviews.value = response.data;
+    } catch (error) {
+        console.error('Failed to fetch interviews:', error);
+    }
+};
+
+const refreshList = async () => {
+    await Promise.all([fetchInterviews(), axios.get('/hrm/recruitment/interviews').then(response => {
+        if (response.data.applicants) applicants.value = response.data.applicants;
+    })]);
+};
+
+// ============================================
+// LIFECYCLE
+// ============================================
+onMounted(() => {
+    // Set today's date for min attribute
+    todayDate.value = new Date().toISOString().split('T')[0];
+    
+    if (props.applicants && props.applicants.length > 0) {
+        applicants.value = props.applicants;
+    }
+    fetchInterviewers();
+    fetchInterviews();
+});
 </script>
 
 <style scoped>
-.bg-grid-slate-100 {
-    background-image: radial-gradient(circle, #cbd5e1 1px, transparent 1px);
-    background-size: 24px 24px;
-}
 .bg-clip-text {
     -webkit-background-clip: text;
     background-clip: text;
 }
 .backdrop-blur-sm {
     backdrop-filter: blur(8px);
+}
+
+.overflow-x-auto::-webkit-scrollbar {
+    height: 6px;
+}
+.overflow-x-auto::-webkit-scrollbar-track {
+    background: #f1f1f1;
+    border-radius: 10px;
+}
+.overflow-x-auto::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 10px;
+}
+.overflow-x-auto::-webkit-scrollbar-thumb:hover {
+    background: #94a3b8;
+}
+
+.overflow-y-auto::-webkit-scrollbar {
+    width: 6px;
+}
+.overflow-y-auto::-webkit-scrollbar-track {
+    background: #f1f1f1;
+    border-radius: 10px;
+}
+.overflow-y-auto::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 10px;
+}
+.overflow-y-auto::-webkit-scrollbar-thumb:hover {
+    background: #94a3b8;
+}
+
+select {
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    appearance: none;
+}
+
+.animate-modalIn {
+    animation: modalIn 0.25s ease-out;
+}
+@keyframes modalIn {
+    from {
+        opacity: 0;
+        transform: scale(0.95) translateY(15px);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+    }
+}
+
+.animate-slideIn {
+    animation: slideIn 0.3s ease-out;
+}
+@keyframes slideIn {
+    from {
+        opacity: 0;
+        transform: translateX(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+.animate-spin {
+    animation: spin 1s linear infinite;
+}
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
 }
 </style>

@@ -1,24 +1,26 @@
 <?php
+// ============================================
+// FILE LOCATION: app/Models/hrm/Applicant.php
+// PURPOSE: Applicant Model for HRM Recruitment
+// ============================================
 
 namespace App\Models\hrm;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Illuminate\Database\Eloquent\Relations\HasOne;
+use App\Models\User;
 
 class Applicant extends Model
 {
     use SoftDeletes;
 
-    /**
-     * The attributes that are mass assignable.
-     */
+    protected $table = 'applicants';
+
     protected $fillable = [
-        // Personal & Contact
+        // Personal Information
         'first_name',
         'middle_name',
         'last_name',
-        'image',
         'email',
         'phone_country',
         'phone_raw',
@@ -27,14 +29,13 @@ class Applicant extends Model
         'city',
         'state_province',
         'postal_zip_code',
-        'position_applied',
+        'job_posting_id', // This links to the job posting
         'notice_period',
         'status',
-        'sss_file',
-        'philhealth_file',
-        'pagibig_file',
-
-        // New personal fields
+        'image',
+        'cover_letter',
+        
+        // Personal Details
         'date_of_birth',
         'place_of_birth',
         'citizenship',
@@ -43,30 +44,35 @@ class Applicant extends Model
         'civil_status',
         'sex',
         'religion',
-        'contact_number',
+        
+        // Government IDs
         'sss_number',
         'philhealth_number',
         'pagibig_number',
-
+        'tin_number',
+        'sss_file',
+        'philhealth_file',
+        'pagibig_file',
+        
         // Family
         'spouse_name',
         'spouse_occupation',
         'spouse_address',
         'number_of_children',
-        'children',
         'mother_name',
         'mother_address',
         'father_name',
         'father_address',
         'languages',
-
+        'children',
+        
         // Emergency
         'emergency_name',
         'emergency_relationship',
         'emergency_phone',
         'emergency_address',
-
-        // Education & Skills
+        
+        // Education
         'elementary_school',
         'elementary_year',
         'high_school',
@@ -76,104 +82,144 @@ class Applicant extends Model
         'vocational',
         'vocational_year',
         'special_skills',
+        
+        // Employment
         'has_employment_record',
         'employment_records',
         'machine_operation',
         'referred_by',
         'referred_by_address',
-
-        // Previous employment details
         'previous_employment_company',
         'previous_employment_when',
         'previous_employment_position',
         'previous_employment_department',
-
         'related_employees',
-
-        // Workflow & Admin
-        'admin_notes',
-        'ip_address',
-        'user_agent',
+        
+        // Meta
+        'created_by',
+        'updated_by',
+        'notes',
     ];
 
-    /**
-     * The attributes that should be cast.
-     */
     protected $casts = [
         'weight' => 'decimal:2',
         'height' => 'decimal:2',
-        'number_of_children' => 'integer',
         'children' => 'array',
-        'has_employment_record' => 'boolean',
         'employment_records' => 'array',
-        'related_employees' => 'array',
-        'archived' => 'boolean',
         'date_of_birth' => 'date',
-        'created_at' => 'datetime',
-        'updated_at' => 'datetime',
         'deleted_at' => 'datetime',
+        'has_employment_record' => 'boolean',
+        'number_of_children' => 'integer',
     ];
 
-    /**
-     * The attributes that should be hidden for serialization.
-     */
-    protected $hidden = [
-        'deleted_at',
-    ];
+    // ============================================
+    // RELATIONSHIPS
+    // ============================================
 
-    /**
-     * Get the applicant's full name.
-     */
-    public function getFullNameAttribute(): string
+    public function jobPosting()
     {
-        $middle = $this->middle_name ? ' ' . $this->middle_name . ' ' : ' ';
-        return trim($this->first_name . $middle . $this->last_name);
+        return $this->belongsTo(JobPosting::class, 'job_posting_id');
     }
 
-    /**
-     * Get the applicant's full name (short version).
-     */
-    public function getNameAttribute(): string
+    public function creator()
     {
-        return $this->first_name . ' ' . $this->last_name;
+        return $this->belongsTo(User::class, 'created_by');
     }
 
-    /**
-     * Accessor for profile image URL.
-     */
-    public function getImageUrlAttribute(): ?string
+    public function updater()
     {
-        return $this->image ? asset('storage/' . $this->image) : null;
+        return $this->belongsTo(User::class, 'updated_by');
     }
 
-    /**
-     * Accessor for SSS file URL.
-     */
-    public function getSssFileUrlAttribute(): ?string
+    // ============================================
+    // ACCESSORS
+    // ============================================
+
+    public function getFullNameAttribute()
     {
-        return $this->sss_file ? asset('storage/' . $this->sss_file) : null;
+        return $this->first_name . ' ' . ($this->middle_name ? $this->middle_name . ' ' : '') . $this->last_name;
     }
 
-    /**
-     * Accessor for PhilHealth file URL.
-     */
-    public function getPhilhealthFileUrlAttribute(): ?string
+    public function getInitialsAttribute()
     {
-        return $this->philhealth_file ? asset('storage/' . $this->philhealth_file) : null;
+        $initials = strtoupper(substr($this->first_name, 0, 1));
+        if ($this->last_name) {
+            $initials .= strtoupper(substr($this->last_name, 0, 1));
+        }
+        return $initials;
     }
 
-    /**
-     * Accessor for Pag-IBIG file URL.
-     */
-    public function getPagibigFileUrlAttribute(): ?string
+    public function getApplyingForAttribute()
     {
-        return $this->pagibig_file ? asset('storage/' . $this->pagibig_file) : null;
+        return $this->jobPosting?->title ?? 'Not specified';
+    }
+    
+    public function getInternalPositionAttribute()
+    {
+        return $this->jobPosting?->position?->name ?? $this->jobPosting?->title ?? 'Not specified';
     }
 
-    /**
-     * Get the full address.
-     */
-    public function getFullAddressAttribute(): string
+    public function getStatusLabelAttribute()
+    {
+        return match($this->status) {
+            'pending' => 'Pending',
+            'reviewed' => 'Reviewed',
+            'shortlisted' => 'Shortlisted',
+            'rejected' => 'Rejected',
+            'hired' => 'Hired',
+            'withdrawn' => 'Withdrawn',
+            default => ucfirst($this->status ?? 'Unknown'),
+        };
+    }
+
+    public function getStatusBadgeClassAttribute()
+    {
+        return match($this->status) {
+            'pending' => 'bg-[#FBF3E3] text-[#8A6116] border-[#EFD9AA]',
+            'reviewed' => 'bg-[#EAF1F8] text-[#1F4E79] border-[#C6DAEC]',
+            'shortlisted' => 'bg-[#F1EDF8] text-[#5B4590] border-[#D9CDEF]',
+            'rejected' => 'bg-[#FBEAE8] text-[#9C3B2E] border-[#F0CAC4]',
+            'hired' => 'bg-[#EAF4EE] text-[#2F6B45] border-[#BFE0CB]',
+            'withdrawn' => 'bg-[#F1EFEA] text-[#6B6559] border-[#E1DCCF]',
+            default => 'bg-[#F1EFEA] text-[#6B6559] border-[#E1DCCF]',
+        };
+    }
+
+    public function getStatusColorClassAttribute()
+    {
+        return match($this->status) {
+            'pending' => 'bg-[#FBF3E3]',
+            'reviewed' => 'bg-[#EAF1F8]',
+            'shortlisted' => 'bg-[#F1EDF8]',
+            'rejected' => 'bg-[#FBEAE8]',
+            'hired' => 'bg-[#EAF4EE]',
+            'withdrawn' => 'bg-[#F1EFEA]',
+            default => 'bg-[#F1EFEA]',
+        };
+    }
+
+    public function getStatusTextColorClassAttribute()
+    {
+        return match($this->status) {
+            'pending' => 'text-[#8A6116]',
+            'reviewed' => 'text-[#1F4E79]',
+            'shortlisted' => 'text-[#5B4590]',
+            'rejected' => 'text-[#9C3B2E]',
+            'hired' => 'text-[#2F6B45]',
+            'withdrawn' => 'text-[#6B6559]',
+            default => 'text-[#6B6559]',
+        };
+    }
+
+    public function getAvatarUrlAttribute()
+    {
+        if ($this->image) {
+            return asset('storage/' . $this->image);
+        }
+        return null;
+    }
+
+    public function getFullAddressAttribute()
     {
         $parts = array_filter([
             $this->street_address,
@@ -181,102 +227,106 @@ class Applicant extends Model
             $this->state_province,
             $this->postal_zip_code,
         ]);
-
         return implode(', ', $parts);
     }
 
-    /**
-     * Get the full phone number with country code.
-     */
-    public function getFullPhoneAttribute(): string
-    {
-        return ($this->phone_country ?? '+63') . ($this->phone_raw ?? $this->phone_number ?? '');
-    }
+    // ============================================
+    // SCOPES
+    // ============================================
 
-    /**
-     * Get the status badge color.
-     */
-    public function getStatusBadgeAttribute(): string
-    {
-        return match ($this->status) {
-            'pending' => 'bg-yellow-100 text-yellow-800',
-            'reviewed' => 'bg-blue-100 text-blue-800',
-            'shortlisted' => 'bg-purple-100 text-purple-800',
-            'hired' => 'bg-green-100 text-green-800',
-            'rejected' => 'bg-red-100 text-red-800',
-            default => 'bg-gray-100 text-gray-800',
-        };
-    }
-
-    /**
-     * Get the status icon.
-     */
-    public function getStatusIconAttribute(): string
-    {
-        return match ($this->status) {
-            'pending' => '⏳',
-            'reviewed' => '📋',
-            'shortlisted' => '⭐',
-            'hired' => '✅',
-            'rejected' => '❌',
-            default => '📌',
-        };
-    }
-
-    /**
-     * Relationship: An applicant has one interview schedule.
-     */
-    public function interview(): HasOne
-    {
-        return $this->hasOne(Interview::class);
-    }
-
-    /**
-     * Scope a query to only include applicants of a given status.
-     */
-    public function scopeWithStatus($query, $status)
-    {
-        return $query->where('status', $status);
-    }
-
-    /**
-     * Scope a query to only include pending applicants.
-     */
     public function scopePending($query)
     {
         return $query->where('status', 'pending');
     }
 
-    /**
-     * Scope a query to only include reviewed applicants.
-     */
     public function scopeReviewed($query)
     {
         return $query->where('status', 'reviewed');
     }
 
-    /**
-     * Scope a query to only include hired applicants.
-     */
+    public function scopeShortlisted($query)
+    {
+        return $query->where('status', 'shortlisted');
+    }
+
+    public function scopeRejected($query)
+    {
+        return $query->where('status', 'rejected');
+    }
+
     public function scopeHired($query)
     {
         return $query->where('status', 'hired');
     }
 
-    /**
-     * Scope a query to search by name or email.
-     */
+    public function scopeWithdrawn($query)
+    {
+        return $query->where('status', 'withdrawn');
+    }
+
+    public function scopeActive($query)
+    {
+        return $query->whereIn('status', ['pending', 'reviewed', 'shortlisted']);
+    }
+
     public function scopeSearch($query, $search)
     {
-        if (empty($search)) {
-            return $query;
-        }
-
         return $query->where(function ($q) use ($search) {
-            $q->where('first_name', 'LIKE', "%{$search}%")
-                ->orWhere('last_name', 'LIKE', "%{$search}%")
-                ->orWhere('email', 'LIKE', "%{$search}%")
-                ->orWhere('position_applied', 'LIKE', "%{$search}%");
+            $q->where('first_name', 'like', "%{$search}%")
+                ->orWhere('last_name', 'like', "%{$search}%")
+                ->orWhere('email', 'like', "%{$search}%")
+                ->orWhere('phone_number', 'like', "%{$search}%")
+                ->orWhereHas('jobPosting', function ($subQuery) use ($search) {
+                    $subQuery->where('title', 'like', "%{$search}%");
+                });
         });
+    }
+
+    // ============================================
+    // HELPER METHODS
+    // ============================================
+
+    /**
+     * Check if applicant is in a specific status
+     */
+    public function isStatus($status): bool
+    {
+        return $this->status === $status;
+    }
+
+    /**
+     * Check if applicant can be advanced to next stage
+     */
+    public function canAdvance(): bool
+    {
+        $stages = ['pending', 'reviewed', 'shortlisted', 'hired'];
+        $currentIndex = array_search($this->status, $stages);
+        return $currentIndex !== false && $currentIndex < count($stages) - 1;
+    }
+
+    /**
+     * Get next stage for advancement
+     */
+    public function getNextStage(): ?string
+    {
+        $stages = ['pending', 'reviewed', 'shortlisted', 'hired'];
+        $currentIndex = array_search($this->status, $stages);
+        if ($currentIndex !== false && $currentIndex < count($stages) - 1) {
+            return $stages[$currentIndex + 1];
+        }
+        return null;
+    }
+
+    /**
+     * Advance applicant to next stage
+     */
+    public function advance(): bool
+    {
+        $nextStage = $this->getNextStage();
+        if ($nextStage) {
+            $this->status = $nextStage;
+            return $this->save();
+        }
+        return false;
     }
 }

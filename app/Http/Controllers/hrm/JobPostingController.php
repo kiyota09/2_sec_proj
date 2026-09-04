@@ -1,13 +1,9 @@
 <?php
-<<<<<<< HEAD
 // app/Http/Controllers/hrm/JobPostingController.php
-=======
->>>>>>> master
 
 namespace App\Http\Controllers\hrm;
 
 use App\Http\Controllers\Controller;
-<<<<<<< HEAD
 use App\Models\hrm\JobPosting;
 use App\Models\hrm\Position;
 use Illuminate\Http\Request;
@@ -18,6 +14,16 @@ use Illuminate\Support\Facades\DB;
 
 class JobPostingController extends Controller
 {
+    /**
+     * Define employment types constant
+     */
+    const EMPLOYMENT_TYPES = ['Full-time', 'Part-time', 'Contract', 'Temporary', 'Internship', 'Freelance'];
+
+    /**
+     * Define work location constant - Single location
+     */
+    const WORK_LOCATION = "Km 22 Emilio Aguinaldo Hwy, Anabu 1B, Imus, 4103 Cavite";
+
     /**
      * Generate a unique posting ID.
      */
@@ -75,7 +81,7 @@ class JobPostingController extends Controller
 
         $departments = JobPosting::whereNull('archived_at')->distinct()->pluck('department')->filter();
         $statuses = ['Draft', 'Published', 'Closed', 'Filled', 'Cancelled'];
-        $employmentTypes = JobPosting::EMPLOYMENT_TYPES;
+        $employmentTypes = self::EMPLOYMENT_TYPES;
 
         $metrics = [
             'active' => JobPosting::whereNull('archived_at')->where('status', 'Published')->count(),
@@ -183,7 +189,7 @@ class JobPostingController extends Controller
             'metrics' => $metrics,
             'positions' => $positionsData,
             'highRankPositionsByDepartment' => $highRankPositionsByDepartment,
-            'workLocation' => JobPosting::WORK_LOCATION,
+            'workLocation' => self::WORK_LOCATION,
         ]);
     }
 
@@ -204,7 +210,7 @@ class JobPostingController extends Controller
             'status' => 'nullable|string|in:Draft,Published,Closed,Filled,Cancelled',
             'recruiter' => 'nullable|string|max:255',
             'hiring_manager' => 'nullable|string|max:255',
-            'employment_type' => 'nullable|string|in:Full-time,Part-time,Contract,Temporary,Internship,Freelance',
+            'employment_type' => 'nullable|string|in:' . implode(',', self::EMPLOYMENT_TYPES),
             'work_mode' => 'nullable|string|in:On-site,Remote,Hybrid',
             'work_schedule' => 'nullable|string|max:255',
             'salary_visibility' => 'nullable|string|in:Show Range,Hide,Show on Application',
@@ -224,7 +230,7 @@ class JobPostingController extends Controller
         $validated['hired_count'] = 0;
         $validated['rejected'] = 0;
         $validated['status'] = $validated['status'] ?? 'Draft';
-        $validated['work_location'] = JobPosting::WORK_LOCATION;
+        $validated['work_location'] = self::WORK_LOCATION; // ✅ Use constant
         $validated['employment_type'] = $validated['employment_type'] ?? 'Full-time';
 
         // FIX: Use full timestamp instead of just date
@@ -256,7 +262,7 @@ class JobPostingController extends Controller
             'status' => 'nullable|string|in:Draft,Published,Closed,Filled,Cancelled',
             'recruiter' => 'nullable|string|max:255',
             'hiring_manager' => 'nullable|string|max:255',
-            'employment_type' => 'nullable|string|in:Full-time,Part-time,Contract,Temporary,Internship,Freelance',
+            'employment_type' => 'nullable|string|in:' . implode(',', self::EMPLOYMENT_TYPES),
             'work_mode' => 'nullable|string|in:On-site,Remote,Hybrid',
             'work_schedule' => 'nullable|string|max:255',
             'salary_visibility' => 'nullable|string|in:Show Range,Hide,Show on Application',
@@ -267,7 +273,7 @@ class JobPostingController extends Controller
         ]);
 
         $validated['updated_by'] = Auth::id();
-        $validated['work_location'] = JobPosting::WORK_LOCATION;
+        $validated['work_location'] = self::WORK_LOCATION; // ✅ Use constant
 
         // FIX: Use full timestamp instead of just date
         if ($validated['status'] === 'Published' && $jobPosting->status !== 'Published') {
@@ -474,16 +480,3 @@ class JobPostingController extends Controller
         return response()->json($stats);
     }
 }
-=======
-use Illuminate\Http\Request;
-use Inertia\Inertia;
-use Inertia\Response;
-
-class JobPostingController extends Controller
-{
-    public function index(): Response
-    {
-        return Inertia::render('Dashboard/HRM/JobPosting');
-    }
-}
->>>>>>> master
