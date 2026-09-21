@@ -12,6 +12,7 @@ import InputError from '@/Components/InputError.vue';
 import InputLabel from '@/Components/InputLabel.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import TextInput from '@/Components/TextInput.vue';
+import { Lock, Mail } from 'lucide-vue-next';
 
 const page = usePage();
 const form = useForm({
@@ -162,7 +163,7 @@ const startLockoutCountdown = () => {
                         <!-- Lockout Warning -->
                         <div v-if="isLocked" 
                             class="mb-4 bg-red-500/20 border border-red-500/30 rounded-xl p-4 text-center">
-                            <div class="text-2xl mb-1">🔒</div>
+                            <div class="mb-1 flex justify-center"><Lock class="w-6 h-6 text-red-400" /></div>
                             <p class="text-sm font-medium text-red-400">
                                 Account is temporarily locked
                             </p>
@@ -236,7 +237,7 @@ const startLockoutCountdown = () => {
 
                             <div class="bg-blue-900/20 p-3 rounded-lg border border-blue-400/20 backdrop-blur-sm">
                                 <p class="text-[11px] text-blue-200/80 font-medium">
-                                    <span class="font-bold uppercase tracking-wider block mb-0.5 text-blue-300">📧 Email Verification Required</span>
+                                    <span class="font-bold uppercase tracking-wider block mb-0.5 text-blue-300 flex items-center gap-1"><Mail class="w-4 h-4" /> Email Verification Required</span>
                                     You will receive a verification code to confirm your email address.
                                 </p>
                             </div>
@@ -257,7 +258,7 @@ const startLockoutCountdown = () => {
                                     class="w-full sm:w-auto px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl shadow-lg shadow-blue-700/30 transition-all duration-200 tracking-wider font-mono uppercase text-sm font-bold"
                                     :class="{ 'opacity-60 cursor-wait': form.processing || isLocked }" 
                                     :disabled="form.processing || isLocked">
-                                    <span v-if="isLocked">🔒 Locked</span>
+                                    <span v-if="isLocked" class="inline-flex items-center gap-1"><Lock class="w-4 h-4" /> Locked</span>
                                     <span v-else-if="form.processing">Processing...</span>
                                     <span v-else>Sign Up</span>
                                 </PrimaryButton>

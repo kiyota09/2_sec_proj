@@ -7,21 +7,29 @@
 namespace App\Http\Controllers\hrm;
 
 use App\Http\Controllers\Controller;
+use App\Enums\ApplicationStatus;
 use App\Models\applicant\ApplicantApplication;
 use App\Models\applicant\ApplicantProfile;
+use App\Models\hrm\ApplicantAccount;
 use App\Models\hrm\JobPosting;
 use App\Models\hrm\ApplicationRejection;
 use App\Models\hrm\ApplicationScreening;
 use App\Models\hrm\Position;
 use App\Notifications\ApplicationRejectedNotification;
+use App\Services\Recruitment\ApplicationWorkflowService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
 class ApplicantController extends Controller
 {
+    public function __construct(private ApplicationWorkflowService $workflow)
+    {
+    }
+
     /**
      * Display a listing of all applicant applications (HRM View).
      * GET /hrm/recruitment/applications
@@ -176,7 +184,7 @@ class ApplicantController extends Controller
         });
 
         // Get filter options
-        $statuses = ['Submitted', 'Screening', 'Shortlisted', 'Interview', 'Selected', 'Job Offer', 'Offer Accepted', 'Pre-employment', 'Onboarding', 'Hired', 'Rejected', 'Withdrawn'];
+        $statuses = ApplicationStatus::values();
 
         // Calculate metrics
         $metrics = [
@@ -214,7 +222,7 @@ public function getShortlistedApplicants()
         'interviews',
         'interviews.interviewer'
     ])
-    ->whereIn('status', ['Shortlisted', 'Interview Scheduled', 'Interviewed'])
+    ->whereIn('status', ['Shortlisted', 'Interview Scheduled', 'Initial Interview', 'Final Interview', 'Interviewed'])
     ->orderBy('created_at', 'desc')
     ->get();
 
@@ -335,7 +343,9 @@ public function getShortlistedApplicants()
     $metrics = [
         'total' => $transformedApplicants->count(),
         'shortlisted' => $transformedApplicants->where('status', 'Shortlisted')->count(),
-        'interview_scheduled' => $transformedApplicants->where('status', 'Interview Scheduled')->count(),
+        'interview_scheduled' => $transformedApplicants->where('status', 'Interview Scheduled')->count()
+            + $transformedApplicants->where('status', 'Initial Interview')->count()
+            + $transformedApplicants->where('status', 'Final Interview')->count(),
         'interviewed' => $transformedApplicants->where('status', 'Interviewed')->count(),
     ];
 
@@ -524,15 +534,24 @@ public function getShortlistedApplicants()
         $application = ApplicantApplication::findOrFail($id);
 
         $validated = $request->validate([
-            'status' => 'required|in:Submitted,Screening,Shortlisted,Interview,Selected,Job Offer,Offer Accepted,Pre-employment,Onboarding,Hired,Rejected,Withdrawn',
+            'status' => ['required', 'string', Rule::in(ApplicationStatus::values())],
             'notes' => 'nullable|string|max:1000',
         ]);
 
-        $application->status = $validated['status'];
+        if ($application->status !== $validated['status']) {
+            try {
+                $this->workflow->transitionTo($application, $validated['status']);
+            } catch (\Throwable $exception) {
+                return redirect()
+                    ->back()
+                    ->withErrors(['status' => $exception->getMessage()]);
+            }
+        }
+
         if ($request->has('notes')) {
             $application->notes = $validated['notes'];
+            $application->save();
         }
-        $application->save();
 
         return redirect()
             ->route('hrm.recruitment.applications.index')
@@ -547,37 +566,8 @@ public function getShortlistedApplicants()
     {
         $application = ApplicantApplication::findOrFail($id);
 
-        // Only allow if status is Submitted
-        if ($application->status !== 'Submitted') {
-            return response()->json([
-                'success' => false,
-                'message' => 'Application must be in "Submitted" status to start screening.'
-            ], 400);
-        }
-
-        DB::beginTransaction();
-
         try {
-            // Update application status to Screening
-            $application->status = 'Screening';
-            $application->reviewed_by = Auth::id();
-            $application->reviewed_at = now();
-            $application->save();
-
-            // Create screening record
-            ApplicationScreening::create([
-                'application_id' => $application->id,
-                'screened_by' => 1,// ✅ TEMPORARY: Default to user ID 1
-                'resume_reviewed' => false,
-                'education_verified' => false,
-                'work_experience_reviewed' => false,
-                'skills_reviewed' => false,
-                'qualifications_met' => false,
-                'applicant_info_reviewed' => false,
-                'screened_at' => now(),
-            ]);
-
-            DB::commit();
+            $this->workflow->startScreening($application);
 
             return response()->json([
                 'success' => true,
@@ -586,7 +576,6 @@ public function getShortlistedApplicants()
             ]);
 
         } catch (\Exception $e) {
-            DB::rollBack();
             Log::error('Failed to start screening: ' . $e->getMessage());
             
             return response()->json([
@@ -638,7 +627,7 @@ public function getShortlistedApplicants()
             ]);
 
             $screening->fill([
-                'screened_by' => 1, // ✅ TEMPORARY: Default to user ID 1
+                'screened_by' => Auth::id() ?: 1,
                 'resume_reviewed' => $validated['resume_reviewed'] ?? false,
                 'education_verified' => $validated['education_verified'] ?? false,
                 'work_experience_reviewed' => $validated['work_experience_reviewed'] ?? false,
@@ -657,12 +646,9 @@ public function getShortlistedApplicants()
                 'application_id' => $application->id
             ]);
 
-            // If result is passed, update status to Shortlisted
+            // If result is passed, transition through the workflow service.
             if (isset($validated['result']) && $validated['result'] === 'passed') {
-                $application->status = 'Shortlisted';
-                $application->reviewed_by = Auth::id();
-                $application->reviewed_at = now();
-                $application->save();
+                $this->workflow->shortlist($application);
 
                 DB::commit();
                 Log::info('✅ Applicant shortlisted', ['application_id' => $application->id]);
@@ -738,10 +724,13 @@ public function getShortlistedApplicants()
                 ->with('error', 'Application must be in screening to shortlist.');
         }
 
-        $application->status = 'Shortlisted';
-        $application->reviewed_by = Auth::id();
-        $application->reviewed_at = now();
-        $application->save();
+        try {
+            $this->workflow->shortlist($application);
+        } catch (\Throwable $exception) {
+            return redirect()
+                ->back()
+                ->withErrors(['status' => $exception->getMessage()]);
+        }
 
         Log::info('Applicant shortlisted', [
             'application_id' => $application->id,
@@ -973,6 +962,88 @@ public function getShortlistedApplicants()
     }
 
     /**
+     * Store a newly created application (manual HR entry).
+     * POST /hrm/recruitment/applications
+     */
+    public function store(Request $request)
+    {
+        $validated = $request->validate([
+            'applicant_account_id' => 'nullable|exists:applicant_accounts,id',
+            'job_posting_id' => 'required|exists:job_postings,id',
+            'first_name' => 'required|string|max:255',
+            'middle_name' => 'nullable|string|max:255',
+            'last_name' => 'required|string|max:255',
+            'email' => 'required|email|max:255',
+            'phone' => 'nullable|string|max:20',
+            'cover_letter' => 'nullable|string',
+            'expected_salary' => 'nullable|numeric|min:0',
+            'availability_date' => 'nullable|date',
+            'notice_period' => 'nullable|string|max:50',
+            'notes' => 'nullable|string',
+        ]);
+
+        if ($request->hasFile('resume')) {
+            $validated['resume_path'] = $request->file('resume')->store('resumes', 'public');
+        }
+
+        $validated['status'] = ApplicationStatus::Submitted->value;
+        $validated['application_date'] = now();
+
+        $application = ApplicantApplication::create($validated);
+
+        JobPosting::whereKey($validated['job_posting_id'])->increment('total_applications');
+
+        return redirect()
+            ->route('hrm.recruitment.applications.index')
+            ->with('success', 'Application created successfully.');
+    }
+
+    /**
+     * Display the specified application (single-page CRUD, so redirect to the
+     * applications index which contains the full detail table/profile panel).
+     * GET /hrm/recruitment/applications/{application}
+     */
+    public function show($id)
+    {
+        return redirect()->route('hrm.recruitment.applications.index');
+    }
+
+    /**
+     * Bulk update applications.
+     * POST /hrm/recruitment/applications/bulk-update
+     */
+    public function bulkUpdate(Request $request)
+    {
+        $validated = $request->validate([
+            'ids' => 'required|array|min:1',
+            'ids.*' => 'integer|exists:applicant_applications,id',
+            'status' => ['required', 'string', Rule::in(ApplicationStatus::values())],
+        ]);
+
+        $applications = ApplicantApplication::whereIn('id', $validated['ids'])->get();
+        $updatedCount = 0;
+
+        foreach ($applications as $application) {
+            if ($application->status === $validated['status']) {
+                continue;
+            }
+
+            try {
+                $this->workflow->transitionTo($application, $validated['status']);
+            } catch (\Throwable $exception) {
+                $application->status = $validated['status'];
+                $application->save();
+            }
+
+            $updatedCount++;
+        }
+
+        return redirect()
+            ->route('hrm.recruitment.applications.index')
+            ->with('success', "{$updatedCount} application(s) updated to {$validated['status']}.");
+    }
+
+    /**
      * Get active positions for dropdown.
      * GET /active-positions
      */
@@ -1019,11 +1090,16 @@ public function getShortlistedApplicants()
             'Screening' => 'Under Review',
             'Shortlisted' => 'Shortlisted',
             'Interview' => 'Interview',
+            'Interview Scheduled' => 'Interview Scheduled',
+            'Initial Interview' => 'Initial Interview',
+            'Final Interview' => 'Final Interview',
+            'Interviewed' => 'Interview Completed',
             'Selected' => 'Selected',
             'Job Offer' => 'Job Offer',
             'Offer Accepted' => 'Offer Accepted',
             'Pre-employment' => 'Completing Requirements',
             'Onboarding' => 'Onboarding',
+            'Onboard' => 'Onboard',
             'Hired' => 'Hired',
             'Rejected' => 'Not Selected',
             'Withdrawn' => 'Withdrawn',
@@ -1061,5 +1137,121 @@ public function getShortlistedApplicants()
             'application_date' => $application->application_date,
             'notes' => $application->notes,
         ]);
+    }
+
+    /**
+     * Store a public (unauthenticated) job application.
+     * POST /apply
+     *
+     * Handles the PDS-style application form. If the email matches an
+     * existing applicant account the record is linked to it and the extended
+     * personal data is written to that account's profile.
+     */
+    public function storePublic(Request $request)
+    {
+        $validated = $request->validate([
+            'job_posting_id' => 'required|exists:job_postings,id',
+            'first_name' => 'required|string|max:255',
+            'middle_name' => 'nullable|string|max:255',
+            'last_name' => 'required|string|max:255',
+            'email' => 'required|email|max:255',
+            'phone_number' => 'nullable|string|max:20',
+            'street_address' => 'nullable|string|max:255',
+            'city' => 'nullable|string|max:255',
+            'state_province' => 'nullable|string|max:255',
+            'postal_zip_code' => 'nullable|string|max:10',
+            'date_of_birth' => 'nullable|date|before:today',
+            'place_of_birth' => 'nullable|string|max:255',
+            'citizenship' => 'nullable|string|max:255',
+            'civil_status' => 'nullable|string|max:50',
+            'sex' => 'nullable|string|max:20',
+            'religion' => 'nullable|string|max:255',
+            'notice_period' => 'nullable|string|max:50',
+            'special_skills' => 'nullable|string|max:1000',
+            'elementary_school' => 'nullable|string|max:255',
+            'elementary_year' => 'nullable|string|max:10',
+            'high_school' => 'nullable|string|max:255',
+            'high_year' => 'nullable|string|max:10',
+            'college' => 'nullable|string|max:255',
+            'college_year' => 'nullable|string|max:10',
+            'vocational' => 'nullable|string|max:255',
+            'vocational_year' => 'nullable|string|max:10',
+            'emergency_name' => 'nullable|string|max:255',
+            'emergency_relationship' => 'nullable|string|max:255',
+            'emergency_phone' => 'nullable|string|max:20',
+            'emergency_address' => 'nullable|string|max:255',
+        ]);
+
+        $account = null;
+        if ($validated['email']) {
+            $account = ApplicantAccount::where('email', $validated['email'])->first();
+        }
+
+        $resumePath = null;
+        if ($request->hasFile('resume')) {
+            $resumePath = $request->file('resume')->store('resumes', 'public');
+        }
+
+        $application = ApplicantApplication::create([
+            'applicant_account_id' => $account?->id,
+            'job_posting_id' => $validated['job_posting_id'],
+            'first_name' => $validated['first_name'],
+            'middle_name' => $validated['middle_name'] ?? null,
+            'last_name' => $validated['last_name'],
+            'email' => $validated['email'],
+            'phone' => $validated['phone_number'] ?? null,
+            'resume_path' => $resumePath,
+            'notice_period' => $validated['notice_period'] ?? null,
+            'status' => ApplicationStatus::Submitted->value,
+            'application_date' => now(),
+        ]);
+
+        JobPosting::whereKey($validated['job_posting_id'])->increment('total_applications');
+
+        if ($account) {
+            $profile = $account->profile ?? $account->profile()->create(['email' => $account->email]);
+
+            $profile->fill([
+                'first_name' => $validated['first_name'] ?? $profile->first_name,
+                'middle_name' => $validated['middle_name'] ?? $profile->middle_name,
+                'last_name' => $validated['last_name'] ?? $profile->last_name,
+                'birth_date' => $validated['date_of_birth'] ?? $profile->birth_date,
+                'gender' => $validated['sex'] ?? $profile->gender,
+                'civil_status' => $validated['civil_status'] ?? $profile->civil_status,
+                'citizenship' => $validated['citizenship'] ?? $profile->citizenship,
+                'religion' => $validated['religion'] ?? $profile->religion,
+                'street' => $validated['street_address'] ?? $profile->street,
+                'city' => $validated['city'] ?? $profile->city,
+                'province' => $validated['state_province'] ?? $profile->province,
+                'zip_code' => $validated['postal_zip_code'] ?? $profile->zip_code,
+                'elementary_school' => $validated['elementary_school'] ?? $profile->elementary_school,
+                'elementary_year' => $validated['elementary_year'] ?? $profile->elementary_year,
+                'high_school' => $validated['high_school'] ?? $profile->high_school,
+                'high_year' => $validated['high_year'] ?? $profile->high_year,
+                'college' => $validated['college'] ?? $profile->college,
+                'college_year' => $validated['college_year'] ?? $profile->college_year,
+                'vocational' => $validated['vocational'] ?? $profile->vocational,
+                'vocational_year' => $validated['vocational_year'] ?? $profile->vocational_year,
+                'special_skills' => $validated['special_skills'] ?? $profile->special_skills,
+                'emergency_name' => $validated['emergency_name'] ?? $profile->emergency_name,
+                'emergency_relationship' => $validated['emergency_relationship'] ?? $profile->emergency_relationship,
+                'emergency_phone' => $validated['emergency_phone'] ?? $profile->emergency_phone,
+                'emergency_address' => $validated['emergency_address'] ?? $profile->emergency_address,
+            ]);
+
+            if ($request->hasFile('image')) {
+                $profile->profile_photo_path = $request->file('image')->store('profile_photos', 'public');
+            }
+
+            if ($resumePath) {
+                $resumes = is_array($profile->resumes) ? $profile->resumes : (json_decode((string) $profile->resumes, true) ?? []);
+                $resumes[] = $resumePath;
+                $profile->resumes = array_values($resumes);
+            }
+
+            $profile->save();
+        }
+
+        return back()->with('success', 'Application submitted successfully. We will review your application and contact you.');
     }
 }

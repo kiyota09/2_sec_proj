@@ -23,6 +23,8 @@ class Employee extends Model
         'department_id',
         'position_id',
         'employment_type_id',
+        'applicant_account_id',
+        'applicant_application_id',
         'hire_date',
         'status',
         'created_by',
@@ -66,6 +68,16 @@ class Employee extends Model
     public function user()
     {
         return $this->hasOne(User::class, 'employee_id', 'employee_id');
+    }
+
+    public function applicantAccount()
+    {
+        return $this->belongsTo(ApplicantAccount::class, 'applicant_account_id');
+    }
+
+    public function application()
+    {
+        return $this->belongsTo(\App\Models\applicant\ApplicantApplication::class, 'applicant_application_id');
     }
 
     // ============================================

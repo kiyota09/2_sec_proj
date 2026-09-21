@@ -4,7 +4,9 @@
 namespace App\Http\Controllers\hrm;
 
 use App\Http\Controllers\Controller;
+use App\Enums\DepartmentCategory;
 use App\Models\hrm\Department;
+use App\Models\hrm\Employee;
 use App\Models\hrm\Position;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -80,6 +82,8 @@ class DepartmentController extends Controller
                 'id' => $department->id,
                 'code' => $department->code,
                 'name' => $department->name,
+                'category' => $department->category,
+                'category_label' => $department->category?->label(),
                 'description' => $department->description,
                 'head_id' => $department->head_id,
                 'head_name' => $department->head?->name,
@@ -106,6 +110,7 @@ class DepartmentController extends Controller
                 'archived' => $archivedCount,
             ],
             'positions' => $positions, // Pass positions instead of users
+            'categories' => DepartmentCategory::values(),
         ]);
     }
 
@@ -116,6 +121,7 @@ class DepartmentController extends Controller
     {
         $validated = $request->validate([
             'name' => 'required|string|max:255',
+            'category' => 'nullable|string|in:' . implode(',', array_column(DepartmentCategory::values(), 'value')),
             'description' => 'nullable|string',
             'head_id' => 'nullable|exists:positions,id',
             'status' => 'nullable|string|in:active,inactive',
@@ -155,6 +161,7 @@ class DepartmentController extends Controller
     {
         $validated = $request->validate([
             'name' => 'required|string|max:255',
+            'category' => 'nullable|string|in:' . implode(',', array_column(DepartmentCategory::values(), 'value')),
             'description' => 'nullable|string',
             'head_id' => 'nullable|exists:positions,id',
             'status' => 'nullable|string|in:active,inactive',
@@ -210,6 +217,122 @@ class DepartmentController extends Controller
         return redirect()
             ->route('hrm.workforce.departments.index')
             ->with('success', 'Department reactivated successfully.');
+    }
+
+    /**
+     * Merge one or more departments into a target department.
+     *
+     * Reassigns all employees and positions to the target department,
+     * combines its counters, then archives the source departments.
+     */
+    public function merge(Request $request)
+    {
+        $validated = $request->validate([
+            'target_department_id' => 'required|integer|exists:departments,id',
+            'department_ids' => 'required|array|min:1',
+            'department_ids.*' => 'integer|exists:departments,id',
+        ]);
+
+        $targetDepartment = Department::whereNull('archived_at')->findOrFail($validated['target_department_id']);
+
+        $sourceIds = array_values(array_filter(
+            $validated['department_ids'],
+            fn ($id) => (int) $id !== (int) $targetDepartment->id
+        ));
+
+        if (empty($sourceIds)) {
+            return back()->with('error', 'Select at least one department to merge into the target.');
+        }
+
+        DB::transaction(function () use ($targetDepartment, $sourceIds) {
+            $sources = Department::whereIn('id', $sourceIds)->get();
+
+            foreach ($sources as $source) {
+                $source->employees()->update(['department_id' => $targetDepartment->id]);
+                $source->positions()->update(['department_id' => $targetDepartment->id]);
+
+                $targetDepartment->employee_count += $source->employee_count;
+                $targetDepartment->open_positions += $source->open_positions;
+                $targetDepartment->active_projects += $source->active_projects;
+
+                $source->employee_count = 0;
+                $source->open_positions = 0;
+                $source->active_projects = 0;
+                $source->archive();
+            }
+
+            $targetDepartment->updated_by = Auth::id();
+            $targetDepartment->save();
+        });
+
+        return redirect()
+            ->route('hrm.workforce.departments.index')
+            ->with('success', count($sourceIds) . ' department(s) merged into ' . $targetDepartment->name . '.');
+    }
+
+    /**
+     * Split a department by creating a new department from it and moving
+     * the selected employees (and their assigned positions) over.
+     */
+    public function split(Request $request)
+    {
+        $validated = $request->validate([
+            'source_department_id' => 'required|integer|exists:departments,id',
+            'name' => 'required|string|max:255',
+            'category' => 'nullable|string|in:' . implode(',', array_column(DepartmentCategory::values(), 'value')),
+            'description' => 'nullable|string',
+            'employee_ids' => 'nullable|array',
+            'employee_ids.*' => 'integer|exists:employees,id',
+        ]);
+
+        $sourceDepartment = Department::whereNull('archived_at')->findOrFail($validated['source_department_id']);
+
+        $newDepartment = DB::transaction(function () use ($sourceDepartment, $validated) {
+            $department = Department::create([
+                'code' => $this->generateDepartmentCode(),
+                'name' => $validated['name'],
+                'category' => $validated['category'] ?? $sourceDepartment->category,
+                'description' => $validated['description'] ?? null,
+                'status' => 'active',
+                'employee_count' => 0,
+                'open_positions' => 0,
+                'active_projects' => 0,
+                'created_by' => Auth::id(),
+            ]);
+
+            $employeeIds = array_values(array_filter($validated['employee_ids'] ?? []));
+
+            if ($employeeIds) {
+                $moved = Employee::whereIn('id', $employeeIds)->update(['department_id' => $department->id]);
+                $department->employee_count = $moved;
+
+                // Move the positions held by the moved employees as well
+                $movedPositionIds = Employee::where('department_id', $department->id)
+                    ->whereNotNull('position_id')
+                    ->pluck('position_id')
+                    ->unique();
+
+                if ($movedPositionIds->isNotEmpty()) {
+                    Position::whereIn('id', $movedPositionIds)->update(['department_id' => $department->id]);
+                    $department->open_positions = $movedPositionIds->count();
+                }
+
+                $department->save();
+            }
+
+            // Recompute the source counters (the column values may have drifted
+            // or been manually maintained, so recompute from the real relations).
+            $sourceDepartment->employee_count = $sourceDepartment->employees()->count();
+            $sourceDepartment->open_positions = $sourceDepartment->positions()->count();
+            $sourceDepartment->updated_by = Auth::id();
+            $sourceDepartment->save();
+
+            return $department;
+        });
+
+        return redirect()
+            ->route('hrm.workforce.departments.index')
+            ->with('success', 'New department "' . $newDepartment->name . '" created from split.');
     }
 
     /**

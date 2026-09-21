@@ -34,7 +34,7 @@
                 </div>
                 <div class="bg-white dark:bg-gray-900 p-7 rounded-[2.5rem] border border-gray-100 dark:border-gray-800 shadow-sm">
                     <p class="text-[10px] font-black text-gray-400 uppercase tracking-widest">Average Rating</p>
-                    <p class="text-3xl font-black text-amber-600 mt-1">{{ avgRating }} ★</p>
+                    <p class="text-3xl font-black text-amber-600 mt-1">{{ avgRating }} <Star class="w-5 h-5 inline-block fill-amber-600 text-amber-600" /></p>
                 </div>
             </div>
 

@@ -3,7 +3,7 @@ import { onMounted, ref, watch, nextTick } from 'vue';
 import { Head, Link, useForm, router } from '@inertiajs/vue3';
 import {
     FileCheck, Upload, Trash2, ShieldCheck, Save, CheckCircle2, Plus, X,
-    ChevronLeft, ChevronRight, Briefcase
+    ChevronLeft, ChevronRight, Briefcase, Info
 } from 'lucide-vue-next';
 import InputError from '@/Components/InputError.vue';
 import InputLabel from '@/Components/InputLabel.vue';
@@ -623,8 +623,9 @@ onMounted(async () => {
                                                 <Briefcase class="h-4 w-4 text-blue-300" />
                                                 <span>{{ form.applying_for || 'Not specified' }}</span>
                                             </div>
-                                            <p class="text-xs text-blue-400/70 mt-1">
-                                                ℹ️ Position auto-filled from job posting
+                                            <p class="text-xs text-blue-400/70 mt-1 flex items-center gap-1">
+                                                <Info class="h-3 w-3" />
+                                                <span>Position auto-filled from job posting</span>
                                             </p>
                                         </div>
                                     </div>

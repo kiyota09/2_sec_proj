@@ -42,6 +42,22 @@ class ProfileController extends Controller
             $resumes = json_decode($resumes, true) ?? [];
         }
 
+        // Get emergency contact - ensure it's an array
+        $emergencyContact = $profile->emergencyContact;
+        $emergencyContactData = $emergencyContact
+            ? [
+                'name' => $emergencyContact->name ?? '',
+                'relationship' => $emergencyContact->relationship ?? '',
+                'phone' => $emergencyContact->phone ?? '',
+                'address' => $emergencyContact->address ?? '',
+            ]
+            : [
+                'name' => '',
+                'relationship' => '',
+                'phone' => '',
+                'address' => '',
+            ];
+
         return inertia('Dashboard/APPLICANTS/Profile/index', [
             'applicant' => [
                 'id' => $profile->id,
@@ -78,6 +94,7 @@ class ProfileController extends Controller
                 'resumes' => $resumes,
                 'resume_path' => $profile->resume_path ?? null,
                 'profile_photo_path' => $profile->profile_photo_path ?? null,
+                'emergency_contact' => $emergencyContactData,
             ],
         ]);
     }
@@ -144,7 +161,16 @@ class ProfileController extends Controller
             'profile_photo' => 'nullable|image|max:2048',
             'resumes' => 'nullable|array',
             'resumes.*' => 'nullable|file|max:5120|mimes:pdf,doc,docx',
+            'emergency_contact' => 'nullable|array',
+            'emergency_contact.name' => 'nullable|string|max:255',
+            'emergency_contact.relationship' => 'nullable|string|max:255',
+            'emergency_contact.phone' => 'nullable|string|max:20',
+            'emergency_contact.address' => 'nullable|string|max:255',
         ]);
+
+        // Emergency contact is stored in its own table, not on the profile itself
+        $emergencyContact = $validated['emergency_contact'] ?? [];
+        unset($validated['emergency_contact']);
 
         // ============================================
         // HANDLE PROFILE PHOTO
@@ -202,6 +228,31 @@ class ProfileController extends Controller
         // UPDATE PROFILE
         // ============================================
         $profile->update($validated);
+
+        // ============================================
+        // HANDLE EMERGENCY CONTACT (OPTIONAL - one-to-one)
+        // ============================================
+        $emergencyData = [
+            'name' => $emergencyContact['name'] ?? null,
+            'relationship' => $emergencyContact['relationship'] ?? null,
+            'phone' => $emergencyContact['phone'] ?? null,
+            'address' => $emergencyContact['address'] ?? null,
+        ];
+
+        $hasEmergencyData = collect($emergencyData)->contains(function ($value) {
+            return $value !== null && trim((string) $value) !== '';
+        });
+
+        if (!$hasEmergencyData) {
+            // No emergency contact provided - remove any existing record
+            optional($profile->emergencyContact)->delete();
+        } else {
+            // Create or update (never duplicates thanks to the unique FK + updateOrCreate)
+            $profile->emergencyContact()->updateOrCreate(
+                ['applicant_profile_id' => $profile->id],
+                $emergencyData
+            );
+        }
 
         // Sync email with applicant account if changed
         if (isset($validated['email']) && $validated['email'] !== $applicant->email) {
@@ -347,5 +398,184 @@ class ProfileController extends Controller
         }
 
         return response()->json($profile->getWorkExperienceList());
+    }
+
+    /**
+     * Get the personal information data of the applicant.
+     */
+    public function personal()
+    {
+        $applicant = Auth::guard('applicant')->user();
+
+        if (!$applicant) {
+            return response()->json(['error' => 'Unauthorized'], 401);
+        }
+
+        $profile = ApplicantProfile::where('applicant_account_id', $applicant->id)->first();
+
+        if (!$profile) {
+            return response()->json(['error' => 'Profile not found'], 404);
+        }
+
+        return response()->json([
+            'first_name' => $profile->first_name,
+            'middle_name' => $profile->middle_name,
+            'last_name' => $profile->last_name,
+            'suffix' => $profile->suffix,
+            'birth_date' => $profile->birth_date ? date('Y-m-d', strtotime($profile->birth_date)) : null,
+            'gender' => $profile->gender,
+            'civil_status' => $profile->civil_status,
+            'citizenship' => $profile->citizenship,
+            'religion' => $profile->religion,
+        ]);
+    }
+
+    /**
+     * Get the contact information data of the applicant.
+     */
+    public function contact()
+    {
+        $applicant = Auth::guard('applicant')->user();
+
+        if (!$applicant) {
+            return response()->json(['error' => 'Unauthorized'], 401);
+        }
+
+        $profile = ApplicantProfile::where('applicant_account_id', $applicant->id)->first();
+
+        if (!$profile) {
+            return response()->json(['error' => 'Profile not found'], 404);
+        }
+
+        return response()->json([
+            'email' => $profile->email ?? $applicant->email,
+            'phone' => $profile->phone,
+            'street' => $profile->street,
+            'barangay' => $profile->barangay,
+            'city' => $profile->city,
+            'province' => $profile->province,
+            'zip_code' => $profile->zip_code,
+            'is_complete' => (bool) ($profile->email || $applicant->email) && $profile->phone && $profile->street && $profile->city && $profile->province && $profile->zip_code,
+        ]);
+    }
+
+    /**
+     * Get the resume(s) of the applicant.
+     */
+    public function resume()
+    {
+        $applicant = Auth::guard('applicant')->user();
+
+        if (!$applicant) {
+            return response()->json(['error' => 'Unauthorized'], 401);
+        }
+
+        $profile = ApplicantProfile::where('applicant_account_id', $applicant->id)->first();
+
+        if (!$profile) {
+            return response()->json(['error' => 'Profile not found'], 404);
+        }
+
+        $resumes = $profile->resumes ?? [];
+        if (is_string($resumes)) {
+            $resumes = json_decode($resumes, true) ?? [];
+        }
+
+        return response()->json([
+            'resumes' => $resumes,
+            'primary_path' => $profile->resume_path,
+        ]);
+    }
+
+    /**
+     * Upload a new resume for the applicant.
+     */
+    public function uploadResume(Request $request)
+    {
+        $applicant = Auth::guard('applicant')->user();
+
+        if (!$applicant) {
+            return response()->json(['error' => 'Unauthorized'], 401);
+        }
+
+        $request->validate([
+            'resume' => 'required|file|mimes:pdf,doc,docx|max:5120',
+        ]);
+
+        $profile = ApplicantProfile::where('applicant_account_id', $applicant->id)->first();
+
+        if (!$profile) {
+            $profile = ApplicantProfile::create([
+                'applicant_account_id' => $applicant->id,
+                'email' => $applicant->email,
+            ]);
+        }
+
+        $path = $this->uploadFile($request->file('resume'), 'resumes');
+
+        $resumes = $profile->resumes ?? [];
+        if (is_string($resumes)) {
+            $resumes = json_decode($resumes, true) ?? [];
+        }
+        $resumes[] = $path;
+
+        $profile->update([
+            'resumes' => array_values($resumes),
+            'resume_path' => $profile->resume_path ?? $path,
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Resume uploaded successfully.',
+            'resumes' => array_values($resumes),
+            'primary_path' => $profile->resume_path,
+        ]);
+    }
+
+    /**
+     * Delete a resume of the applicant.
+     */
+    public function deleteResume(Request $request)
+    {
+        $applicant = Auth::guard('applicant')->user();
+
+        if (!$applicant) {
+            return response()->json(['error' => 'Unauthorized'], 401);
+        }
+
+        $request->validate([
+            'path' => 'required|string',
+        ]);
+
+        $profile = ApplicantProfile::where('applicant_account_id', $applicant->id)->first();
+
+        if (!$profile) {
+            return response()->json(['error' => 'Profile not found'], 404);
+        }
+
+        $resumes = $profile->resumes ?? [];
+        if (is_string($resumes)) {
+            $resumes = json_decode($resumes, true) ?? [];
+        }
+
+        $without = array_values(array_filter($resumes, fn ($r) => $r !== $request->path));
+
+        if (count($without) === count($resumes)) {
+            return response()->json(['error' => 'Resume not found in profile.'], 404);
+        }
+
+        $this->deleteFile($request->path);
+
+        $profile->update([
+            'resumes' => $without,
+            'resume_path' => $profile->resume_path === $request->path ? ($without[0] ?? null) : $profile->resume_path,
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Resume deleted successfully.',
+            'resumes' => $without,
+            'primary_path' => $profile->resume_path,
+        ]);
     }
 }

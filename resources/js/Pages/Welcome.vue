@@ -2,6 +2,7 @@
 <script setup lang="ts">
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
+import { BarChart3, Banknote, Briefcase, Building2, Calendar, ClipboardList, Clock, Cloud, Eye, FileText, Flame, Gem, Globe, GraduationCap, Handshake, Home, Hourglass, Lightbulb, LockKeyhole, Mail, MapPin, MessageSquare, Microscope, Monitor, Phone, RefreshCw, Smartphone, Sprout, Star, Target, Trophy } from 'lucide-vue-next';
 
 const page = usePage();
 
@@ -223,54 +224,54 @@ const getEmploymentTypeBadge = (type: string): string => {
     return map[type] || 'bg-slate-500/20 text-slate-400 border-slate-400/30';
 };
 
-const getEmploymentTypeIcon = (type: string): string => {
-    const map: Record<string, string> = {
-        'Full-time': '💼',
-        'Part-time': '⏰',
-        'Contract': '📄',
-        'Temporary': '📅',
-        'Internship': '🎓',
-        'Freelance': '💻',
+const getEmploymentTypeIcon = (type: string): any => {
+    const map: Record<string, any> = {
+        'Full-time': Briefcase,
+        'Part-time': Clock,
+        'Contract': FileText,
+        'Temporary': Calendar,
+        'Internship': GraduationCap,
+        'Freelance': Monitor,
     };
-    return map[type] || '📋';
+    return map[type] || ClipboardList;
 };
 
-const getWorkModeIcon = (mode: string): string => {
-    const map: Record<string, string> = {
-        'On-site': '🏢',
-        'Remote': '🏠',
-        'Hybrid': '🔄',
+const getWorkModeIcon = (mode: string): any => {
+    const map: Record<string, any> = {
+        'On-site': Building2,
+        'Remote': Home,
+        'Hybrid': RefreshCw,
     };
-    return map[mode] || '📍';
+    return map[mode] || MapPin;
 };
 
 const services = [
     {
-        icon: '💻',
+        icon: Monitor,
         title: 'Software Development',
         description: 'Custom enterprise software solutions tailored to your business needs.',
         features: ['ERP Systems', 'Manufacturing Software', 'Custom Applications']
     },
     {
-        icon: '🌐',
+        icon: Globe,
         title: 'Web Development',
         description: 'Modern, responsive web applications with cutting-edge technology stacks.',
         features: ['React/Vue.js', 'Laravel/PHP', 'Responsive Design']
     },
     {
-        icon: '📱',
+        icon: Smartphone,
         title: 'Mobile Apps',
         description: 'Native and cross-platform mobile applications for iOS and Android.',
         features: ['React Native', 'Flutter', 'iOS/Android']
     },
     {
-        icon: '☁️',
+        icon: Cloud,
         title: 'Cloud Solutions',
         description: 'Scalable cloud infrastructure and migration services.',
         features: ['AWS/Azure/GCP', 'Cloud Migration', 'DevOps']
     },
     {
-        icon: '📊',
+        icon: BarChart3,
         title: 'IT Consulting',
         description: 'Strategic technology consulting to drive digital transformation.',
         features: ['Strategy', 'Digital Transformation', 'IT Advisory']
@@ -299,10 +300,10 @@ const leadership = [
 ];
 
 const coreValues = [
-    { title: 'Innovation', icon: '💡', description: 'Pushing boundaries in textile manufacturing technology.' },
-    { title: 'Quality', icon: '⭐', description: 'Uncompromising commitment to excellence.' },
-    { title: 'Integrity', icon: '🤝', description: 'Honest and transparent partnerships.' },
-    { title: 'Sustainability', icon: '🌱', description: 'Eco-friendly manufacturing practices.' }
+    { title: 'Innovation', icon: Lightbulb, description: 'Pushing boundaries in textile manufacturing technology.' },
+    { title: 'Quality', icon: Star, description: 'Uncompromising commitment to excellence.' },
+    { title: 'Integrity', icon: Handshake, description: 'Honest and transparent partnerships.' },
+    { title: 'Sustainability', icon: Sprout, description: 'Eco-friendly manufacturing practices.' }
 ];
 </script>
 
@@ -476,22 +477,22 @@ const coreValues = [
                     </div>
                     <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
                         <div class="bg-white/5 backdrop-blur-sm border border-white/10 rounded-xl p-5 text-center hover:bg-white/10 transition-all hover:border-blue-400/30">
-                            <div class="text-3xl mb-3">🏆</div>
+                            <div class="text-3xl mb-3"><Trophy class="w-7 h-7 inline-block" /></div>
                             <h4 class="text-sm font-bold text-white">Quality First</h4>
                             <p class="text-xs text-slate-400 mt-1">Uncompromising quality standards</p>
                         </div>
                         <div class="bg-white/5 backdrop-blur-sm border border-white/10 rounded-xl p-5 text-center hover:bg-white/10 transition-all hover:border-blue-400/30">
-                            <div class="text-3xl mb-3">🔬</div>
+                            <div class="text-3xl mb-3"><Microscope class="w-7 h-7 inline-block" /></div>
                             <h4 class="text-sm font-bold text-white">Innovation</h4>
                             <p class="text-xs text-slate-400 mt-1">Cutting-edge technology</p>
                         </div>
                         <div class="bg-white/5 backdrop-blur-sm border border-white/10 rounded-xl p-5 text-center hover:bg-white/10 transition-all hover:border-blue-400/30">
-                            <div class="text-3xl mb-3">🌱</div>
+                            <div class="text-3xl mb-3"><Sprout class="w-7 h-7 inline-block" /></div>
                             <h4 class="text-sm font-bold text-white">Sustainability</h4>
                             <p class="text-xs text-slate-400 mt-1">Eco-friendly practices</p>
                         </div>
                         <div class="bg-white/5 backdrop-blur-sm border border-white/10 rounded-xl p-5 text-center hover:bg-white/10 transition-all hover:border-blue-400/30">
-                            <div class="text-3xl mb-3">🤝</div>
+                            <div class="text-3xl mb-3"><Handshake class="w-7 h-7 inline-block" /></div>
                             <h4 class="text-sm font-bold text-white">Partnership</h4>
                             <p class="text-xs text-slate-400 mt-1">Long-term relationships</p>
                         </div>
@@ -505,7 +506,7 @@ const coreValues = [
                     </div>
                     <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
                         <div v-for="service in services.slice(0, 3)" :key="service.title" class="bg-white/5 backdrop-blur-sm border border-white/10 rounded-xl p-5 hover:bg-white/10 transition-all hover:border-blue-400/30">
-                            <div class="text-2xl mb-2">{{ service.icon }}</div>
+                            <div class="text-2xl mb-2"><component :is="service.icon" class="w-6 h-6" /></div>
                             <h4 class="text-sm font-bold text-white">{{ service.title }}</h4>
                             <p class="text-xs text-slate-400 mt-1">{{ service.description }}</p>
                         </div>
@@ -531,8 +532,8 @@ const coreValues = [
                                     <span>•</span>
                                     <span>{{ job.work_location || 'On-site' }}</span>
                                     <span>•</span>
-                                    <span :class="getEmploymentTypeBadge(job.employment_type)" class="px-2 py-0.5 rounded-full border">
-                                        {{ getEmploymentTypeIcon(job.employment_type) }} {{ job.employment_type }}
+                                    <span :class="getEmploymentTypeBadge(job.employment_type)" class="px-2 py-0.5 rounded-full border inline-flex items-center gap-1">
+                                        <component :is="getEmploymentTypeIcon(job.employment_type)" class="w-3.5 h-3.5" /> {{ job.employment_type }}
                                     </span>
                                 </div>
                             </div>
@@ -567,7 +568,7 @@ const coreValues = [
                             <div class="mt-3">
                                 <Link :href="route('login')"
                                     class="text-[9px] sm:text-xs text-slate-500 hover:text-blue-400 transition-colors inline-flex items-center gap-1">
-                                    🔐 Employee Login
+                                    <LockKeyhole class="w-3.5 h-3.5" /> Employee Login
                                 </Link>
                             </div>
                         </div>
@@ -591,9 +592,9 @@ const coreValues = [
                         <div>
                             <h5 class="text-sm font-bold text-white mb-3">Contact</h5>
                             <ul class="space-y-1.5 text-xs text-slate-400">
-                                <li>📍 Makati, Philippines</li>
-                                <li>📞 +63 2 8888 7777</li>
-                                <li>📧 info@montitextile.com</li>
+                                <li class="flex items-center gap-1.5"><MapPin class="w-3.5 h-3.5 flex-shrink-0" /> Makati, Philippines</li>
+                                <li class="flex items-center gap-1.5"><Phone class="w-3.5 h-3.5 flex-shrink-0" /> +63 2 8888 7777</li>
+                                <li class="flex items-center gap-1.5"><Mail class="w-3.5 h-3.5 flex-shrink-0" /> info@montitextile.com</li>
                             </ul>
                         </div>
                     </div>
@@ -628,17 +629,17 @@ const coreValues = [
 
                     <div class="grid md:grid-cols-3 gap-4 mb-6">
                         <div class="bg-white/5 backdrop-blur-sm border border-white/10 rounded-xl p-5 text-center">
-                            <div class="text-3xl mb-2">🎯</div>
+                            <div class="text-3xl mb-2"><Target class="w-7 h-7 inline-block" /></div>
                             <h4 class="text-sm font-bold text-white">Mission</h4>
                             <p class="text-xs text-slate-400 mt-1">To deliver innovative textile solutions that exceed expectations.</p>
                         </div>
                         <div class="bg-white/5 backdrop-blur-sm border border-white/10 rounded-xl p-5 text-center">
-                            <div class="text-3xl mb-2">👁️</div>
+                            <div class="text-3xl mb-2"><Eye class="w-7 h-7 inline-block" /></div>
                             <h4 class="text-sm font-bold text-white">Vision</h4>
                             <p class="text-xs text-slate-400 mt-1">To be the global leader in sustainable textile manufacturing.</p>
                         </div>
                         <div class="bg-white/5 backdrop-blur-sm border border-white/10 rounded-xl p-5 text-center">
-                            <div class="text-3xl mb-2">💎</div>
+                            <div class="text-3xl mb-2"><Gem class="w-7 h-7 inline-block" /></div>
                             <h4 class="text-sm font-bold text-white">Core Values</h4>
                             <p class="text-xs text-slate-400 mt-1">Innovation, Quality, Integrity, Sustainability.</p>
                         </div>
@@ -646,7 +647,7 @@ const coreValues = [
 
                     <div class="grid sm:grid-cols-2 gap-4 mb-6">
                         <div v-for="value in coreValues" :key="value.title" class="bg-white/5 backdrop-blur-sm border border-white/10 rounded-xl p-5 hover:bg-white/10 transition-all">
-                            <div class="text-2xl mb-2">{{ value.icon }}</div>
+                            <div class="text-2xl mb-2"><component :is="value.icon" class="w-6 h-6" /></div>
                             <h4 class="text-sm font-bold text-white">{{ value.title }}</h4>
                             <p class="text-xs text-slate-400 mt-1">{{ value.description }}</p>
                         </div>
@@ -685,7 +686,7 @@ const coreValues = [
 
                     <div class="grid sm:grid-cols-2 gap-4 mb-6">
                         <div v-for="service in services" :key="service.title" class="bg-white/5 backdrop-blur-sm border border-white/10 rounded-xl p-6 hover:bg-white/10 transition-all hover:border-blue-400/30">
-                            <div class="text-3xl mb-3">{{ service.icon }}</div>
+                            <div class="text-3xl mb-3"><component :is="service.icon" class="w-6 h-6" /></div>
                             <h4 class="text-base font-bold text-white">{{ service.title }}</h4>
                             <p class="text-sm text-slate-400 mt-2">{{ service.description }}</p>
                             <ul class="mt-3 space-y-1">
@@ -739,17 +740,17 @@ const coreValues = [
                                 <div class="flex-1">
                                     <h4 class="text-sm font-bold text-white">{{ job.title }}</h4>
                                     <div class="flex flex-wrap gap-3 text-xs text-slate-400 mt-1">
-                                        <span>🏢 {{ job.department }}</span>
-                                        <span>📍 {{ job.work_location || 'On-site' }}</span>
-                                        <span :class="getEmploymentTypeBadge(job.employment_type)" class="px-2 py-0.5 rounded-full border">
-                                            {{ getEmploymentTypeIcon(job.employment_type) }} {{ job.employment_type }}
+                                        <span class="inline-flex items-center gap-1"><Building2 class="w-3.5 h-3.5" /> {{ job.department }}</span>
+                                        <span class="inline-flex items-center gap-1"><MapPin class="w-3.5 h-3.5" /> {{ job.work_location || 'On-site' }}</span>
+                                        <span :class="getEmploymentTypeBadge(job.employment_type)" class="px-2 py-0.5 rounded-full border inline-flex items-center gap-1">
+                                            <component :is="getEmploymentTypeIcon(job.employment_type)" class="w-3.5 h-3.5" /> {{ job.employment_type }}
                                         </span>
-                                        <span v-if="job.work_mode">🔄 {{ job.work_mode }}</span>
+                                        <span v-if="job.work_mode" class="inline-flex items-center gap-1"><RefreshCw class="w-3.5 h-3.5" /> {{ job.work_mode }}</span>
                                     </div>
                                     <div class="flex flex-wrap gap-3 text-xs text-slate-400 mt-1">
-                                        <span>💰 {{ formatSalary(job.salary_min, job.salary_max, job.salary_visibility) }}</span>
-                                        <span>📅 Posted: {{ getPostedDisplay(job) }}</span>
-                                        <span v-if="job.closing_date">⏳ Closes: {{ new Date(job.closing_date).toLocaleDateString() }}</span>
+                                        <span class="inline-flex items-center gap-1"><Banknote class="w-3.5 h-3.5" /> {{ formatSalary(job.salary_min, job.salary_max, job.salary_visibility) }}</span>
+                                        <span class="inline-flex items-center gap-1"><Calendar class="w-3.5 h-3.5" /> Posted: {{ getPostedDisplay(job) }}</span>
+                                        <span v-if="job.closing_date" class="inline-flex items-center gap-1"><Hourglass class="w-3.5 h-3.5" /> Closes: {{ new Date(job.closing_date).toLocaleDateString() }}</span>
                                     </div>
                                 </div>
                                 <div class="flex flex-col sm:flex-row items-end sm:items-center gap-2">
@@ -785,7 +786,7 @@ const coreValues = [
                     <div class="grid md:grid-cols-2 gap-6 mb-8">
                         <div class="bg-white/5 backdrop-blur-sm border border-white/10 rounded-xl p-6">
                             <div class="flex items-center gap-3 mb-4">
-                                <div class="text-2xl">📍</div>
+                                <div class="text-2xl"><MapPin class="w-6 h-6 inline-block" /></div>
                                 <div>
                                     <h4 class="text-sm font-bold text-white">Visit Us</h4>
                                     <p class="text-xs text-slate-400">Makati City, Philippines</p>
@@ -796,7 +797,7 @@ const coreValues = [
 
                         <div class="bg-white/5 backdrop-blur-sm border border-white/10 rounded-xl p-6">
                             <div class="flex items-center gap-3 mb-4">
-                                <div class="text-2xl">📞</div>
+                                <div class="text-2xl"><Phone class="w-6 h-6 inline-block" /></div>
                                 <div>
                                     <h4 class="text-sm font-bold text-white">Call Us</h4>
                                     <p class="text-xs text-slate-400">Mon-Fri 8AM-6PM</p>
@@ -807,7 +808,7 @@ const coreValues = [
 
                         <div class="bg-white/5 backdrop-blur-sm border border-white/10 rounded-xl p-6">
                             <div class="flex items-center gap-3 mb-4">
-                                <div class="text-2xl">📧</div>
+                                <div class="text-2xl"><Mail class="w-6 h-6 inline-block" /></div>
                                 <div>
                                     <h4 class="text-sm font-bold text-white">Email Us</h4>
                                     <p class="text-xs text-slate-400">We respond within 24 hours</p>
@@ -818,7 +819,7 @@ const coreValues = [
 
                         <div class="bg-white/5 backdrop-blur-sm border border-white/10 rounded-xl p-6">
                             <div class="flex items-center gap-3 mb-4">
-                                <div class="text-2xl">💬</div>
+                                <div class="text-2xl"><MessageSquare class="w-6 h-6 inline-block" /></div>
                                 <div>
                                     <h4 class="text-sm font-bold text-white">Social Media</h4>
                                     <p class="text-xs text-slate-400">Follow us</p>
@@ -881,25 +882,25 @@ const coreValues = [
                 </div>
 
                 <div class="flex flex-wrap gap-2 mb-4">
-                    <span class="px-2 py-0.5 rounded-full border text-xs" :class="getEmploymentTypeBadge(selectedJob.employment_type)">
-                        {{ getEmploymentTypeIcon(selectedJob.employment_type) }} {{ selectedJob.employment_type }}
+                    <span class="px-2 py-0.5 rounded-full border text-xs inline-flex items-center gap-1" :class="getEmploymentTypeBadge(selectedJob.employment_type)">
+                        <component :is="getEmploymentTypeIcon(selectedJob.employment_type)" class="w-3.5 h-3.5" /> {{ selectedJob.employment_type }}
                     </span>
-                    <span class="px-2 py-0.5 rounded-full border border-white/20 text-xs text-slate-400">
-                        📍 {{ selectedJob.work_location || 'On-site' }}
+                    <span class="px-2 py-0.5 rounded-full border border-white/20 text-xs text-slate-400 inline-flex items-center gap-1">
+                        <MapPin class="w-3.5 h-3.5" /> {{ selectedJob.work_location || 'On-site' }}
                     </span>
-                    <span v-if="selectedJob.work_mode" class="px-2 py-0.5 rounded-full border border-white/20 text-xs text-slate-400">
-                        {{ getWorkModeIcon(selectedJob.work_mode) }} {{ selectedJob.work_mode }}
+                    <span v-if="selectedJob.work_mode" class="px-2 py-0.5 rounded-full border border-white/20 text-xs text-slate-400 inline-flex items-center gap-1">
+                        <component :is="getWorkModeIcon(selectedJob.work_mode)" class="w-3.5 h-3.5" /> {{ selectedJob.work_mode }}
                     </span>
-                    <span v-if="selectedJob.is_urgent" class="px-2 py-0.5 rounded-full border border-red-400/30 text-xs font-bold text-red-400 bg-red-500/20">
-                        🔥 Urgent
+                    <span v-if="selectedJob.is_urgent" class="px-2 py-0.5 rounded-full border border-red-400/30 text-xs font-bold text-red-400 bg-red-500/20 inline-flex items-center gap-1">
+                        <Flame class="w-3.5 h-3.5" /> Urgent
                     </span>
                 </div>
 
                 <div class="text-sm text-slate-300 mb-4">
-                    <p><strong>💰 Salary:</strong> {{ formatSalary(selectedJob.salary_min, selectedJob.salary_max, selectedJob.salary_visibility) }}</p>
-                    <p><strong>📅 Posted:</strong> {{ getPostedDisplay(selectedJob) }}</p>
-                    <p v-if="selectedJob.closing_date"><strong>⏳ Closes:</strong> {{ new Date(selectedJob.closing_date).toLocaleDateString() }}</p>
-                    <p><strong>📋 Vacancies:</strong> {{ selectedJob.available_vacancies }} / {{ selectedJob.vacancies }}</p>
+                    <p><strong class="inline-flex items-center gap-1"><Banknote class="w-3.5 h-3.5" /> Salary:</strong> {{ formatSalary(selectedJob.salary_min, selectedJob.salary_max, selectedJob.salary_visibility) }}</p>
+                    <p><strong class="inline-flex items-center gap-1"><Calendar class="w-3.5 h-3.5" /> Posted:</strong> {{ getPostedDisplay(selectedJob) }}</p>
+                    <p v-if="selectedJob.closing_date"><strong class="inline-flex items-center gap-1"><Hourglass class="w-3.5 h-3.5" /> Closes:</strong> {{ new Date(selectedJob.closing_date).toLocaleDateString() }}</p>
+                    <p><strong class="inline-flex items-center gap-1"><ClipboardList class="w-3.5 h-3.5" /> Vacancies:</strong> {{ selectedJob.available_vacancies }} / {{ selectedJob.vacancies }}</p>
                 </div>
 
                 <div v-if="selectedJob.job_description" class="mb-4">

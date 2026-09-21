@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use App\Models\applicant\ApplicantApplication;
 use App\Models\User;
+use App\Models\hrm\InterviewEvaluation;
 
 class Interview extends Model
 {
@@ -65,6 +66,18 @@ class Interview extends Model
     public function updatedBy()
     {
         return $this->belongsTo(User::class, 'updated_by');
+    }
+
+    // Structured evaluation record for this interview (one per interview).
+    public function evaluation()
+    {
+        return $this->hasOne(InterviewEvaluation::class, 'interview_id');
+    }
+
+    // Full evaluation history for this interview (multiple evaluations over time).
+    public function evaluations()
+    {
+        return $this->hasMany(InterviewEvaluation::class, 'interview_id');
     }
 
     // ============================================

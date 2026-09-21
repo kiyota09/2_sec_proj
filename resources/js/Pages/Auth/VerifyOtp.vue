@@ -6,6 +6,7 @@
 
 import { ref, onMounted, watch, onUnmounted, computed, nextTick } from 'vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
+import { Mail, Lock, CheckCircle2, PartyPopper } from 'lucide-vue-next';
 import { toast } from 'vue3-toastify';
 import 'vue3-toastify/dist/index.css';
 
@@ -517,7 +518,7 @@ watch(() => props.is_locked, (newVal) => {
                     <div class="px-6 pt-8 pb-8 sm:px-8 sm:pt-8 sm:pb-8">
 
                         <div class="text-center mb-6">
-                            <div class="text-4xl mb-3">📧</div>
+                            <div class="mb-3"><Mail class="w-6 h-6 inline-block" /></div>
                             <h1 class="text-2xl sm:text-3xl font-bold text-white tracking-tight drop-shadow-lg">
                                 Verify Your Email
                             </h1>
@@ -531,7 +532,7 @@ watch(() => props.is_locked, (newVal) => {
                             <!-- PROGRESSIVE LOCKOUT WARNING -->
                             <div v-if="isLocked" 
                                 class="bg-red-500/20 border border-red-500/30 rounded-xl p-4 text-center">
-                                <div class="text-3xl mb-2">🔒</div>
+                                <div class="mb-2"><Lock class="w-6 h-6 inline-block" /></div>
                                 <p class="text-sm font-bold text-red-400">
                                     Account Locked
                                 </p>
@@ -599,8 +600,8 @@ watch(() => props.is_locked, (newVal) => {
                                     :disabled="isResending || countdown > 0 || isLocked"
                                     class="text-sm text-blue-400 hover:text-blue-300 transition-colors disabled:opacity-50 disabled:cursor-not-allowed font-medium mt-1"
                                 >
-                                    <span v-if="isLocked">
-                                        🔒 Locked ({{ formattedLockoutTime }})
+                                    <span v-if="isLocked" class="inline-flex items-center gap-1.5">
+                                        <Lock class="w-4 h-4" /> Locked ({{ formattedLockoutTime }})
                                     </span>
                                     <span v-else-if="isResending">Sending...</span>
                                     <span v-else-if="countdown > 0">Resend in {{ countdown }}s</span>
@@ -614,9 +615,9 @@ watch(() => props.is_locked, (newVal) => {
                                 :disabled="otpDigits.join('').length !== 6 || isVerifying || isLocked || showSuccessModal"
                                 class="w-full py-3 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-500 hover:to-blue-600 text-white rounded-xl text-sm font-bold transition-all duration-200 shadow-lg hover:shadow-xl hover:shadow-blue-500/25 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
                             >
-                                <span v-if="isLocked">🔒 Locked ({{ formattedLockoutTime }})</span>
+                                <span v-if="isLocked" class="inline-flex items-center gap-1.5"><Lock class="w-4 h-4" /> Locked ({{ formattedLockoutTime }})</span>
                                 <span v-else-if="isVerifying">Verifying...</span>
-                                <span v-else-if="showSuccessModal">✅ Verified!</span>
+                                <span v-else-if="showSuccessModal" class="inline-flex items-center gap-1.5"><CheckCircle2 class="w-4 h-4" /> Verified!</span>
                                 <span v-else>Verify Email</span>
                             </button>
 
@@ -641,7 +642,7 @@ watch(() => props.is_locked, (newVal) => {
                 <!-- Modal Header -->
                 <div class="px-6 py-4 border-b border-gray-200 bg-green-50 flex items-center justify-between">
                     <div class="flex items-center gap-2">
-                        <span class="text-2xl">✅</span>
+                        <CheckCircle2 class="w-6 h-6 text-green-600" />
                         <h3 class="text-lg font-bold text-green-700">Success!</h3>
                     </div>
                     <button @click="closeSuccessModal" class="p-1.5 hover:bg-gray-200 rounded-lg text-gray-500 hover:text-gray-700 transition-colors">
@@ -653,7 +654,7 @@ watch(() => props.is_locked, (newVal) => {
 
                 <!-- Modal Body -->
                 <div class="p-8 text-center">
-                    <div class="text-6xl mb-4">🎉</div>
+                    <div class="mb-4"><PartyPopper class="w-6 h-6 inline-block" /></div>
                     <h2 class="text-2xl font-bold text-gray-800 mb-2">
                         Email Verified Successfully!
                     </h2>

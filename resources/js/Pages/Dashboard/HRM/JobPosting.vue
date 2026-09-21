@@ -479,13 +479,11 @@
                   </div>
                   <div>
                     <label class="block text-xs font-semibold text-slate-600 mb-1.5">Employment Type <span class="text-rose-500">*</span></label>
-                    <select v-model="form.employment_type" :disabled="modalType === 'view'" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs text-slate-600 focus:ring-2 focus:ring-blue-500 shadow-sm cursor-pointer disabled:bg-slate-50 disabled:text-slate-400">
-                      <option value="Full-time">Full-time</option>
-                      <option value="Part-time">Part-time</option>
-                      <option value="Contract">Contract</option>
-                      <option value="Temporary">Temporary</option>
-                      <option value="Internship">Internship</option>
-                      <option value="Freelance">Freelance</option>
+                    <select v-model="form.employment_type_id" :disabled="modalType === 'view'" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs text-slate-600 focus:ring-2 focus:ring-blue-500 shadow-sm cursor-pointer disabled:bg-slate-50 disabled:text-slate-400">
+                      <option value="">Select Employment Type</option>
+                      <option v-for="type in props.filterOptions?.employmentTypes || []" :key="type.id" :value="type.id">
+                        {{ type.name }}
+                      </option>
                     </select>
                   </div>
                   <div>
@@ -646,6 +644,47 @@
                 </div>
               </div>
 
+              <!-- Interview Process Configuration -->
+              <div class="bg-blue-50/50 border border-blue-200 rounded-xl p-5">
+                <div class="flex items-center gap-3 mb-4">
+                  <div class="w-8 h-8 rounded-lg bg-blue-500/10 flex items-center justify-center">
+                    <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/>
+                    </svg>
+                  </div>
+                  <h4 class="text-sm font-bold text-blue-900">Interview Process</h4>
+                </div>
+                <div class="space-y-3">
+                  <div class="flex items-center gap-3">
+                    <input 
+                      v-model="form.require_initial_interview" 
+                      type="checkbox" 
+                      id="require_initial_interview"
+                      :disabled="modalType === 'view'"
+                      class="w-4 h-4 rounded border-slate-300 text-blue-600 cursor-pointer disabled:opacity-50"
+                    />
+                    <label for="require_initial_interview" class="text-xs font-medium text-slate-700 cursor-pointer">
+                      Require Initial Interview (screening round)
+                    </label>
+                  </div>
+                  <div class="flex items-center gap-3">
+                    <input 
+                      v-model="form.require_final_interview" 
+                      type="checkbox" 
+                      id="require_final_interview"
+                      :disabled="modalType === 'view'"
+                      class="w-4 h-4 rounded border-slate-300 text-blue-600 cursor-pointer disabled:opacity-50"
+                    />
+                    <label for="require_final_interview" class="text-xs font-medium text-slate-700 cursor-pointer">
+                      Require Final Interview (decision round)
+                    </label>
+                  </div>
+                  <p class="text-[10px] text-slate-500 mt-2 bg-white/50 rounded-lg p-2">
+                    <Lightbulb class="w-3.5 h-3.5 inline mr-1" /> Configure which interview stages are required for this position. Initial Interview is enabled by default.
+                  </p>
+                </div>
+              </div>
+
               <!-- Applicant Statistics (View Mode Only) -->
               <div v-if="modalType === 'view' && form.applicant_stats" class="bg-slate-50/50 border border-slate-200 rounded-xl p-5">
                 <h4 class="text-sm font-bold text-slate-800 mb-3">Applicant Statistics</h4>
@@ -715,6 +754,7 @@
 import { ref, computed, reactive, watch, onMounted } from 'vue';
 import { router } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import { Lightbulb } from 'lucide-vue-next';
 
 const props = defineProps({
     postingsData: { type: Object, default: () => ({ data: [] }) },
@@ -777,12 +817,14 @@ const form = reactive({
     recruiter: '',
     hiring_manager: '',
     work_location: props.workLocation || 'Km 22 Emilio Aguinaldo Hwy, Anabu 1B, Imus, 4103 Cavite',
-    employment_type: 'Full-time',
+    employment_type_id: null,
     work_mode: 'On-site',
     work_schedule: '',
     salary_visibility: 'Show Range',
     recruitment_notes: '',
     internal_notes: '',
+    require_initial_interview: true,
+    require_final_interview: false,
     closing_date: '',
     expected_start_date: '',
     published_date: '',
@@ -1117,12 +1159,14 @@ const openModal = (type, data = null) => {
             recruiter: data.recruiter || '',
             hiring_manager: data.hiring_manager || '',
             work_location: data.work_location || props.workLocation || 'Km 22 Emilio Aguinaldo Hwy, Anabu 1B, Imus, 4103 Cavite',
-            employment_type: data.employment_type || 'Full-time',
+            employment_type_id: data.employment_type_id || null,
             work_mode: data.work_mode || 'On-site',
             work_schedule: data.work_schedule || '',
             salary_visibility: data.salary_visibility || 'Show Range',
             recruitment_notes: data.recruitment_notes || '',
             internal_notes: data.internal_notes || '',
+            require_initial_interview: data.require_initial_interview !== undefined ? data.require_initial_interview : true,
+            require_final_interview: data.require_final_interview !== undefined ? data.require_final_interview : false,
             closing_date: data.closing_date || '',
             expected_start_date: data.expected_start_date || '',
             published_date: data.published_date || '',
@@ -1150,12 +1194,14 @@ const openModal = (type, data = null) => {
             recruiter: '',
             hiring_manager: '',
             work_location: props.workLocation || 'Km 22 Emilio Aguinaldo Hwy, Anabu 1B, Imus, 4103 Cavite',
-            employment_type: 'Full-time',
+            employment_type_id: null,
             work_mode: 'On-site',
             work_schedule: '',
             salary_visibility: 'Show Range',
             recruitment_notes: '',
             internal_notes: '',
+            require_initial_interview: true,
+            require_final_interview: false,
             closing_date: '',
             expected_start_date: '',
             published_date: '',

@@ -5,7 +5,7 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import {
     CalendarDays, Clock, X, Plus, Trash2, Settings,
     ChevronLeft, ChevronRight, Users, Edit,
-    MapPin, FileText, Briefcase, Eye, Zap, Sun, Moon, Sunset, List, Layers
+    MapPin, FileText, Briefcase, Eye, Zap, Sun, Moon, Sunset, List, Layers, Ban
 } from 'lucide-vue-next';
 
 const page = usePage();
@@ -541,7 +541,7 @@ const monthName = computed(() => new Date(currentYear.value, currentMonth.value)
 
                             <div v-if="cell.date && holidaysByDate[cell.date]"
                                 class="mb-1.5 flex items-center gap-1 bg-rose-100 dark:bg-rose-900/30 rounded-md px-1.5 py-0.5">
-                                <span class="text-[9px]">🚫</span>
+                                <Ban class="h-3 w-3 shrink-0" />
                                 <span class="text-[9px] font-black text-rose-600 dark:text-rose-400 truncate leading-tight">{{ holidaysByDate[cell.date].name }}</span>
                             </div>
 

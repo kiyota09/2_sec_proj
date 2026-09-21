@@ -15,11 +15,13 @@ class InterviewScheduledNotification extends Notification
 {
     protected $interview;
     protected $application;
+    protected $rescheduled;
 
-    public function __construct(Interview $interview, ApplicantApplication $application)
+    public function __construct(Interview $interview, ApplicantApplication $application, bool $rescheduled = false)
     {
         $this->interview = $interview;
         $this->application = $application;
+        $this->rescheduled = $rescheduled;
     }
 
     public function via($notifiable)
@@ -35,8 +37,8 @@ class InterviewScheduledNotification extends Notification
 
         return [
             'type' => 'interview',
-            'title' => '📅 Interview Scheduled',
-            'message' => 'Your interview for ' . ($this->application->jobPosting?->title ?? $this->interview->position) . ' has been scheduled for ' . $date . ' at ' . $startTime . ' - ' . $endTime,
+            'title' => $this->rescheduled ? '📅 Interview Rescheduled' : '📅 Interview Scheduled',
+            'message' => 'Your interview for ' . ($this->application->jobPosting?->title ?? $this->interview->position) . ($this->rescheduled ? ' has been rescheduled for ' : ' has been scheduled for ') . $date . ' at ' . $startTime . ' - ' . $endTime,
             'interview_id' => $this->interview->id,
             'application_id' => $this->application->id,
             'position' => $this->interview->position,

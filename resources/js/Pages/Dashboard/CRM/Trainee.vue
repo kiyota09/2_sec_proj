@@ -3,8 +3,7 @@ import { ref, computed } from 'vue';
 import { Head, router, usePage } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import {
-    Award, Star, CheckCircle, XCircle, User, Mail, Calendar, TrendingUp,
-    Eye, Edit, RotateCcw, UserCheck, UserMinus, X, AlertCircle
+    Award, Star, Check, CheckCircle, XCircle, User, X, UserCheck, UserMinus
 } from 'lucide-vue-next';
 
 const props = defineProps({
@@ -308,7 +307,7 @@ const failTrainee = () => {
                 <div class="bg-amber-600 p-6 text-white sticky top-0">
                     <div class="flex justify-between items-center">
                         <h2 class="text-xl font-black uppercase">Coursework Grading</h2>
-                        <button @click="closeModals" class="text-white/70 hover:text-white">&times;</button>
+                        <button @click="closeModals" class="text-white/70 hover:text-white"><X class="h-5 w-5" /></button>
                     </div>
                     <p class="text-amber-200 text-sm mt-1">Rate {{ selectedTrainee?.name }} on each criterion</p>
                 </div>
@@ -342,7 +341,7 @@ const failTrainee = () => {
                                 <span class="text-xs font-black uppercase">Below threshold</span>
                             </div>
                         </div>
-                        <p v-if="isPassing" class="text-xs text-emerald-600 mt-2 font-medium">✓ This trainee will automatically be eligible for promotion to Staff upon saving.</p>
+                        <p v-if="isPassing" class="text-xs text-emerald-600 mt-2 font-medium flex items-start gap-1"><Check class="h-4 w-4 mt-0.5 flex-shrink-0" /> This trainee will automatically be eligible for promotion to Staff upon saving.</p>
                     </div>
 
                     <div class="flex gap-3 pt-4">

@@ -3,6 +3,7 @@
 
 namespace App\Models\applicant;
 
+use App\Enums\ApplicationStatus;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -11,6 +12,7 @@ use App\Models\hrm\ApplicantAccount;
 use App\Models\hrm\ApplicationRejection;
 use App\Models\hrm\ApplicationScreening;
 use App\Models\hrm\Interview; // Add this
+use App\Models\hrm\OnboardingRecord;
 
 class ApplicantApplication extends Model
 {
@@ -103,6 +105,16 @@ class ApplicantApplication extends Model
             ->latest();
     }
 
+    public function onboarding()
+    {
+        return $this->hasOne(OnboardingRecord::class, 'application_id');
+    }
+
+    public function employee()
+    {
+        return $this->hasOne(\App\Models\hrm\Employee::class, 'applicant_application_id');
+    }
+
     // ============================================
     // ACCESSORS
     // ============================================
@@ -124,19 +136,22 @@ class ApplicantApplication extends Model
     public function getStatusLabelAttribute()
     {
         $labels = [
-            'Submitted' => 'Submitted',
-            'Screening' => 'Screening',
-            'Shortlisted' => 'Shortlisted',
-            'Interview Scheduled' => 'Interview Scheduled',
-            'Interviewed' => 'Interviewed',
-            'Selected' => 'Selected',
-            'Job Offer' => 'Job Offer',
-            'Offer Accepted' => 'Offer Accepted',
-            'Pre-employment' => 'Pre-employment',
-            'Onboarding' => 'Onboarding',
-            'Hired' => 'Hired',
-            'Rejected' => 'Rejected',
-            'Withdrawn' => 'Withdrawn',
+            ApplicationStatus::Submitted->value => 'Submitted',
+            ApplicationStatus::Screening->value => 'Screening',
+            ApplicationStatus::Shortlisted->value => 'Shortlisted',
+            ApplicationStatus::InterviewScheduled->value => 'Interview Scheduled',
+            ApplicationStatus::InitialInterview->value => 'Initial Interview',
+            ApplicationStatus::FinalInterview->value => 'Final Interview',
+            ApplicationStatus::Interviewed->value => 'Interviewed',
+            ApplicationStatus::Selected->value => 'Selected',
+            ApplicationStatus::JobOffer->value => 'Job Offer',
+            ApplicationStatus::OfferAccepted->value => 'Offer Accepted',
+            ApplicationStatus::PreEmployment->value => 'Pre-employment',
+            ApplicationStatus::Onboard->value => 'Onboard',
+            ApplicationStatus::Onboarding->value => 'Onboarding',
+            ApplicationStatus::Hired->value => 'Hired',
+            ApplicationStatus::Rejected->value => 'Rejected',
+            ApplicationStatus::Withdrawn->value => 'Withdrawn',
         ];
         return $labels[$this->status] ?? $this->status;
     }
@@ -144,19 +159,22 @@ class ApplicantApplication extends Model
     public function getApplicantPortalStatusAttribute()
     {
         $map = [
-            'Submitted' => 'Application Submitted',
-            'Screening' => 'Under Review',
-            'Shortlisted' => 'Shortlisted',
-            'Interview Scheduled' => 'Interview Scheduled',
-            'Interviewed' => 'Interview Completed',
-            'Selected' => 'Selected',
-            'Job Offer' => 'Job Offer',
-            'Offer Accepted' => 'Offer Accepted',
-            'Pre-employment' => 'Completing Requirements',
-            'Onboarding' => 'Onboarding',
-            'Hired' => 'Hired',
-            'Rejected' => 'Not Selected',
-            'Withdrawn' => 'Withdrawn',
+            ApplicationStatus::Submitted->value => 'Application Submitted',
+            ApplicationStatus::Screening->value => 'Under Review',
+            ApplicationStatus::Shortlisted->value => 'Shortlisted',
+            ApplicationStatus::InterviewScheduled->value => 'Interview Scheduled',
+            ApplicationStatus::InitialInterview->value => 'Initial Interview',
+            ApplicationStatus::FinalInterview->value => 'Final Interview',
+            ApplicationStatus::Interviewed->value => 'Interview Completed',
+            ApplicationStatus::Selected->value => 'Selected',
+            ApplicationStatus::JobOffer->value => 'Job Offer',
+            ApplicationStatus::OfferAccepted->value => 'Offer Accepted',
+            ApplicationStatus::PreEmployment->value => 'Completing Requirements',
+            ApplicationStatus::Onboard->value => 'Onboard',
+            ApplicationStatus::Onboarding->value => 'Onboarding',
+            ApplicationStatus::Hired->value => 'Hired',
+            ApplicationStatus::Rejected->value => 'Not Selected',
+            ApplicationStatus::Withdrawn->value => 'Withdrawn',
         ];
         return $map[$this->status] ?? $this->status;
     }
@@ -202,19 +220,22 @@ class ApplicantApplication extends Model
     public function getStatusBadgeClassAttribute()
     {
         $classes = [
-            'Submitted' => 'bg-[#FBF3E3] text-[#8A6116] border-[#EFD9AA]',
-            'Screening' => 'bg-[#EAF1F8] text-[#1F4E79] border-[#C6DAEC]',
-            'Shortlisted' => 'bg-[#F1EDF8] text-[#5B4590] border-[#D9CDEF]',
-            'Interview Scheduled' => 'bg-[#EAF0F8] text-[#173A63] border-[#C7D8EE]',
-            'Interviewed' => 'bg-[#EAF4EE] text-[#2F6B45] border-[#BFE0CB]',
-            'Selected' => 'bg-[#EAF4EE] text-[#2F6B45] border-[#BFE0CB]',
-            'Job Offer' => 'bg-[#EAF4EE] text-[#2F6B45] border-[#BFE0CB]',
-            'Offer Accepted' => 'bg-[#EAF4EE] text-[#2F6B45] border-[#BFE0CB]',
-            'Pre-employment' => 'bg-[#EAF4EE] text-[#2F6B45] border-[#BFE0CB]',
-            'Onboarding' => 'bg-[#EAF4EE] text-[#2F6B45] border-[#BFE0CB]',
-            'Hired' => 'bg-[#EAF4EE] text-[#2F6B45] border-[#BFE0CB]',
-            'Rejected' => 'bg-[#FBEAE8] text-[#9C3B2E] border-[#F0CAC4]',
-            'Withdrawn' => 'bg-[#F1EFEA] text-[#6B6559] border-[#E1DCCF]',
+            ApplicationStatus::Submitted->value => 'bg-[#FBF3E3] text-[#8A6116] border-[#EFD9AA]',
+            ApplicationStatus::Screening->value => 'bg-[#EAF1F8] text-[#1F4E79] border-[#C6DAEC]',
+            ApplicationStatus::Shortlisted->value => 'bg-[#F1EDF8] text-[#5B4590] border-[#D9CDEF]',
+            ApplicationStatus::InterviewScheduled->value => 'bg-[#EAF0F8] text-[#173A63] border-[#C7D8EE]',
+            ApplicationStatus::InitialInterview->value => 'bg-[#EAF0F8] text-[#173A63] border-[#C7D8EE]',
+            ApplicationStatus::FinalInterview->value => 'bg-[#EAF0F8] text-[#173A63] border-[#C7D8EE]',
+            ApplicationStatus::Interviewed->value => 'bg-[#EAF4EE] text-[#2F6B45] border-[#BFE0CB]',
+            ApplicationStatus::Selected->value => 'bg-[#EAF4EE] text-[#2F6B45] border-[#BFE0CB]',
+            ApplicationStatus::JobOffer->value => 'bg-[#EAF4EE] text-[#2F6B45] border-[#BFE0CB]',
+            ApplicationStatus::OfferAccepted->value => 'bg-[#EAF4EE] text-[#2F6B45] border-[#BFE0CB]',
+            ApplicationStatus::PreEmployment->value => 'bg-[#EAF4EE] text-[#2F6B45] border-[#BFE0CB]',
+            ApplicationStatus::Onboard->value => 'bg-[#EAF4EE] text-[#2F6B45] border-[#BFE0CB]',
+            ApplicationStatus::Onboarding->value => 'bg-[#EAF4EE] text-[#2F6B45] border-[#BFE0CB]',
+            ApplicationStatus::Hired->value => 'bg-[#EAF4EE] text-[#2F6B45] border-[#BFE0CB]',
+            ApplicationStatus::Rejected->value => 'bg-[#FBEAE8] text-[#9C3B2E] border-[#F0CAC4]',
+            ApplicationStatus::Withdrawn->value => 'bg-[#F1EFEA] text-[#6B6559] border-[#E1DCCF]',
         ];
         return $classes[$this->status] ?? 'bg-[#F1EFEA] text-[#6B6559] border-[#E1DCCF]';
     }
@@ -225,47 +246,47 @@ class ApplicantApplication extends Model
 
     public function scopeSubmitted($query)
     {
-        return $query->where('status', 'Submitted');
+        return $query->where('status', ApplicationStatus::Submitted->value);
     }
 
     public function scopeScreening($query)
     {
-        return $query->where('status', 'Screening');
+        return $query->where('status', ApplicationStatus::Screening->value);
     }
 
     public function scopeShortlisted($query)
     {
-        return $query->where('status', 'Shortlisted');
+        return $query->where('status', ApplicationStatus::Shortlisted->value);
     }
 
     public function scopeInterviewScheduled($query)
     {
-        return $query->where('status', 'Interview Scheduled');
+        return $query->where('status', ApplicationStatus::InterviewScheduled->value);
     }
 
     public function scopeInterviewed($query)
     {
-        return $query->where('status', 'Interviewed');
+        return $query->where('status', ApplicationStatus::Interviewed->value);
     }
 
     public function scopeSelected($query)
     {
-        return $query->where('status', 'Selected');
+        return $query->where('status', ApplicationStatus::Selected->value);
     }
 
     public function scopeHired($query)
     {
-        return $query->where('status', 'Hired');
+        return $query->where('status', ApplicationStatus::Hired->value);
     }
 
     public function scopeRejected($query)
     {
-        return $query->where('status', 'Rejected');
+        return $query->where('status', ApplicationStatus::Rejected->value);
     }
 
     public function scopeWithdrawn($query)
     {
-        return $query->where('status', 'Withdrawn');
+        return $query->where('status', ApplicationStatus::Withdrawn->value);
     }
 
     public function scopeSearch($query, $search)

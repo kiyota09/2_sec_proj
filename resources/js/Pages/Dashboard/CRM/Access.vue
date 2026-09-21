@@ -2,7 +2,7 @@
 import { ref, computed } from 'vue';
 import { router, usePage } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
-import { Eye, Pencil, Save, ShieldCheck } from 'lucide-vue-next';
+import { AlertTriangle, Eye, Pencil, Save } from 'lucide-vue-next';
 
 const props = defineProps({
     users: Array,
@@ -171,10 +171,10 @@ const isOwnRow = (userId) => userId === currentUser.value?.id;
                 </div>
 
                 <div v-if="!canEdit && user.position === 'staff'" class="mt-3 text-xs text-amber-600">
-                    ⚠️ Only CRM managers or the CEO can change permissions.
+                    <AlertTriangle class="w-4 h-4 inline mr-1" /> Only CRM managers or the CEO can change permissions.
                 </div>
                 <div v-else-if="isOwnRow(user.id) && !isCEO && canEdit" class="mt-3 text-xs text-amber-600">
-                    ⚠️ You cannot edit your own permissions. Ask another manager or the CEO.
+                    <AlertTriangle class="w-4 h-4 inline mr-1" /> You cannot edit your own permissions. Ask another manager or the CEO.
                 </div>
             </div>
         </div>

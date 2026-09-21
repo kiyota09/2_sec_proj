@@ -7,6 +7,7 @@
 import { ref, computed, watch } from 'vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import { User, FileText, Calendar, CheckCircle2, AlertTriangle, BarChart3, Ban, LockKeyhole, KeyRound, Link2, Mail, Lightbulb, Briefcase, Bell } from 'lucide-vue-next';
 
 // ============================================
 // PROPS
@@ -24,7 +25,6 @@ const props = defineProps<{
     stats?: {
         applications_count: number;
         interviews_count: number;
-        offers_count: number;
     };
 }>();
 
@@ -52,20 +52,14 @@ const metrics = computed(() => {
         { 
             label: 'Total Applications', 
             value: props.stats?.applications_count || 0, 
-            icon: '📄', 
+            icon: FileText, 
             subtext: 'Jobs applied' 
         },
         { 
             label: 'Interviews', 
             value: props.stats?.interviews_count || 0, 
-            icon: '📅', 
+            icon: Calendar, 
             subtext: 'Scheduled' 
-        },
-        { 
-            label: 'Job Offers', 
-            value: props.stats?.offers_count || 0, 
-            icon: '🎉', 
-            subtext: 'Received' 
         },
     ];
 });
@@ -174,21 +168,21 @@ function closeVerificationModal() {
                                 :href="route('applicant.profile.index')"
                                 class="flex items-center gap-2 px-3 py-2 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-lg text-xs font-medium transition-all duration-200 shadow-sm hover:shadow-md hover:-translate-y-0.5"
                             >
-                                👤 Edit Profile
+                                <User class="w-4 h-4" /> Edit Profile
                             </Link>
                         </div>
                     </div>
                 </header>
 
                 <!-- KPI METRICS ROW -->
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3 shrink-0">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3 shrink-0">
                     <div v-for="metric in metrics" :key="metric.label" 
                          class="group bg-white rounded-xl border border-slate-200/60 p-3 transition-all duration-300 hover:shadow-xl hover:-translate-y-0.5 hover:border-blue-200/60 shadow-md backdrop-blur-sm">
                         <div class="flex items-center justify-between mb-1">
                             <span class="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">{{ metric.label }}</span>
                             <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-50 to-blue-100 flex items-center justify-center group-hover:from-blue-100 group-hover:to-blue-200 transition-all duration-300 shadow-inner">
-                                <span class="text-base">{{ metric.icon }}</span>
-                            </div>
+                            <component :is="metric.icon" class="w-5 h-5" />
+                        </div>
                         </div>
                         <div class="text-xl font-bold text-slate-900">{{ metric.value }}</div>
                         <div v-if="metric.subtext" class="text-[10px] text-slate-400 mt-0.5">{{ metric.subtext }}</div>
@@ -204,7 +198,7 @@ function closeVerificationModal() {
                         <div class="bg-white rounded-xl border border-slate-200/60 shadow-lg hover:shadow-2xl transition-all duration-300 backdrop-blur-sm overflow-hidden">
                             <div class="p-4 border-b border-slate-100 bg-gradient-to-r from-slate-50/50 to-transparent">
                                 <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
-                                    <span>👤</span> Account Information
+                                    <User class="w-5 h-5" /> Account Information
                                 </h3>
                             </div>
                             <div class="p-4 space-y-3">
@@ -223,14 +217,14 @@ function closeVerificationModal() {
                                         v-if="accountInfo.emailVerified"
                                         class="inline-flex items-center gap-1 px-2 py-0.5 bg-emerald-100 text-emerald-700 rounded-full text-[10px] font-semibold border border-emerald-200"
                                     >
-                                        ✅ Verified
+                                        <CheckCircle2 class="w-4 h-4" /> Verified
                                     </span>
                                     <button 
                                         v-else
                                         @click="showVerificationModal = true"
-                                        class="px-3 py-1 bg-amber-100 text-amber-700 rounded-lg text-[10px] font-semibold hover:bg-amber-200 transition"
+                                        class="px-3 py-1 bg-amber-100 text-amber-700 rounded-lg text-[10px] font-semibold hover:bg-amber-200 transition inline-flex items-center gap-1"
                                     >
-                                        ⚠️ Verify
+                                        <AlertTriangle class="w-4 h-4" /> Verify
                                     </button>
                                 </div>
                                 <div class="flex items-center justify-between">
@@ -246,7 +240,7 @@ function closeVerificationModal() {
                         <div class="bg-white rounded-xl border border-slate-200/60 shadow-lg hover:shadow-2xl transition-all duration-300 backdrop-blur-sm overflow-hidden">
                             <div class="p-4 border-b border-slate-100 bg-gradient-to-r from-slate-50/50 to-transparent">
                                 <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
-                                    <span>📊</span> Account Status
+                                    <BarChart3 class="w-5 h-5" /> Account Status
                                 </h3>
                             </div>
                             <div class="p-4 space-y-3">
@@ -263,9 +257,9 @@ function closeVerificationModal() {
                                 <div class="pt-3 border-t border-slate-100">
                                     <button 
                                         @click="deactivateAccount"
-                                        class="w-full px-4 py-2 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-lg text-xs font-semibold transition-all border border-rose-200"
+                                        class="w-full px-4 py-2 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-lg text-xs font-semibold transition-all border border-rose-200 flex items-center justify-center gap-1"
                                     >
-                                        🚫 Deactivate Account
+                                        <Ban class="w-4 h-4" /> Deactivate Account
                                     </button>
                                     <p class="text-[8px] text-slate-400 mt-1 text-center">You can reactivate your account anytime</p>
                                 </div>
@@ -279,7 +273,7 @@ function closeVerificationModal() {
                         <div class="bg-white rounded-xl border border-slate-200/60 shadow-lg hover:shadow-2xl transition-all duration-300 backdrop-blur-sm overflow-hidden">
                             <div class="p-4 border-b border-slate-100 bg-gradient-to-r from-slate-50/50 to-transparent">
                                 <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
-                                    <span>🔐</span> Security
+                                    <LockKeyhole class="w-5 h-5" /> Security
                                 </h3>
                             </div>
                             <div class="p-4 space-y-3">
@@ -292,7 +286,7 @@ function closeVerificationModal() {
                                         @click="showPasswordModal = true"
                                         class="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-[10px] font-semibold transition-all shadow-lg hover:shadow-blue-600/30"
                                     >
-                                        🔑 Change
+                                        <KeyRound class="w-4 h-4" /> Change
                                     </button>
                                 </div>
                                 <div class="flex items-center justify-between pt-3 border-t border-slate-100">
@@ -307,16 +301,18 @@ function closeVerificationModal() {
                                 <div class="flex items-center justify-between pt-3 border-t border-slate-100">
                                     <div>
                                         <p class="text-[10px] text-slate-400 uppercase tracking-wider">Email Verification</p>
-                                        <p class="text-sm font-semibold text-slate-800">
-                                            {{ accountInfo.emailVerified ? '✅ Verified' : '⚠️ Not Verified' }}
-                                        </p>
+<p class="text-sm font-semibold text-slate-800 flex items-center gap-1.5">
+                                        <CheckCircle2 v-if="accountInfo.emailVerified" class="w-4 h-4" />
+                                        <AlertTriangle v-else class="w-4 h-4" />
+                                        {{ accountInfo.emailVerified ? 'Verified' : 'Not Verified' }}
+                                    </p>
                                     </div>
                                     <button 
                                         v-if="!accountInfo.emailVerified"
                                         @click="showVerificationModal = true"
                                         class="px-4 py-2 bg-amber-600 hover:bg-amber-500 text-white rounded-lg text-[10px] font-semibold transition-all shadow-lg hover:shadow-amber-600/30"
                                     >
-                                        📧 Verify
+                                        <Mail class="w-4 h-4" /> Verify
                                     </button>
                                 </div>
                             </div>
@@ -326,7 +322,7 @@ function closeVerificationModal() {
                         <div class="bg-white rounded-xl border border-slate-200/60 shadow-lg hover:shadow-2xl transition-all duration-300 backdrop-blur-sm overflow-hidden">
                             <div class="p-4 border-b border-slate-100 bg-gradient-to-r from-slate-50/50 to-transparent">
                                 <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
-                                    <span>🔗</span> Quick Links
+                                    <Link2 class="w-5 h-5" /> Quick Links
                                 </h3>
                             </div>
                             <div class="p-4 space-y-2">
@@ -334,28 +330,28 @@ function closeVerificationModal() {
                                     :href="route('applicant.profile.index')"
                                     class="flex items-center justify-between p-2.5 bg-slate-50 hover:bg-slate-100 rounded-lg transition-all group"
                                 >
-                                    <span class="text-xs font-medium text-slate-700">👤 Edit Profile</span>
+                                    <span class="text-xs font-medium text-slate-700"><User class="w-4 h-4 inline-block" /> Edit Profile</span>
                                     <span class="text-xs text-slate-400 group-hover:text-blue-600 transition">→</span>
                                 </Link>
                                 <Link 
                                     :href="route('applicant.applications.index')"
                                     class="flex items-center justify-between p-2.5 bg-slate-50 hover:bg-slate-100 rounded-lg transition-all group"
                                 >
-                                    <span class="text-xs font-medium text-slate-700">📄 My Applications</span>
+                                    <span class="text-xs font-medium text-slate-700"><FileText class="w-4 h-4 inline-block" /> My Applications</span>
                                     <span class="text-xs text-slate-400 group-hover:text-blue-600 transition">→</span>
                                 </Link>
                                 <Link 
                                     :href="route('applicant.jobs.index')"
                                     class="flex items-center justify-between p-2.5 bg-slate-50 hover:bg-slate-100 rounded-lg transition-all group"
                                 >
-                                    <span class="text-xs font-medium text-slate-700">💼 Browse Jobs</span>
+                                    <span class="text-xs font-medium text-slate-700"><Briefcase class="w-4 h-4 inline-block" /> Browse Jobs</span>
                                     <span class="text-xs text-slate-400 group-hover:text-blue-600 transition">→</span>
                                 </Link>
                                 <Link 
                                     :href="route('applicant.notifications.index')"
                                     class="flex items-center justify-between p-2.5 bg-slate-50 hover:bg-slate-100 rounded-lg transition-all group"
                                 >
-                                    <span class="text-xs font-medium text-slate-700">🔔 Notifications</span>
+                                    <span class="text-xs font-medium text-slate-700"><Bell class="w-4 h-4 inline-block" /> Notifications</span>
                                     <span class="text-xs text-slate-400 group-hover:text-blue-600 transition">→</span>
                                 </Link>
                             </div>
@@ -383,7 +379,7 @@ function closeVerificationModal() {
                 <div class="p-6 border-b border-slate-100 bg-gradient-to-r from-blue-50 to-transparent">
                     <div class="flex items-center gap-3">
                         <div class="w-12 h-12 rounded-full bg-blue-100 flex items-center justify-center flex-shrink-0">
-                            <span class="text-2xl">🔑</span>
+                            <KeyRound class="w-6 h-6 text-blue-600" />
                         </div>
                         <div>
                             <h3 class="text-lg font-bold text-blue-700">Change Password</h3>
@@ -492,7 +488,7 @@ function closeVerificationModal() {
                 <div class="p-6 border-b border-slate-100 bg-gradient-to-r from-amber-50 to-transparent">
                     <div class="flex items-center gap-3">
                         <div class="w-12 h-12 rounded-full bg-amber-100 flex items-center justify-center flex-shrink-0">
-                            <span class="text-2xl">📧</span>
+                            <Mail class="w-6 h-6 text-amber-700" />
                         </div>
                         <div>
                             <h3 class="text-lg font-bold text-amber-700">Verify Email</h3>
@@ -512,7 +508,7 @@ function closeVerificationModal() {
                 <!-- Modal Body -->
                 <div class="p-6 space-y-4">
                     <div class="flex items-center gap-3 p-3 bg-amber-50 rounded-xl border border-amber-100">
-                        <span class="text-2xl">⚠️</span>
+                        <AlertTriangle class="w-6 h-6 text-amber-600" />
                         <p class="text-sm text-amber-700">Your email <strong>{{ accountInfo.email }}</strong> is not verified yet.</p>
                     </div>
                     <p class="text-sm text-slate-600 leading-relaxed">
@@ -520,7 +516,7 @@ function closeVerificationModal() {
                     </p>
                     <div class="bg-slate-50 rounded-xl p-3 border border-slate-100">
                         <p class="text-xs text-slate-500 flex items-center gap-2">
-                            <span>💡</span> Already verified? You can close this modal.
+                            <Lightbulb class="w-4 h-4 text-amber-500" /> Already verified? You can close this modal.
                         </p>
                     </div>
                 </div>
@@ -535,9 +531,9 @@ function closeVerificationModal() {
                     </button>
                     <button 
                         @click="sendVerification"
-                        class="px-5 py-2.5 bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-500 hover:to-amber-600 text-white rounded-xl text-sm font-bold transition-all duration-200 shadow-lg hover:shadow-xl hover:shadow-amber-500/25 hover:-translate-y-0.5"
+                        class="px-5 py-2.5 bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-500 hover:to-amber-600 text-white rounded-xl text-sm font-bold transition-all duration-200 shadow-lg hover:shadow-xl hover:shadow-amber-500/25 hover:-translate-y-0.5 inline-flex items-center gap-2"
                     >
-                        📧 Send Verification
+                        <Mail class="w-4 h-4" /> Send Verification
                     </button>
                 </div>
             </div>

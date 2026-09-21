@@ -93,7 +93,7 @@
                                                 </button>
                                                 <span v-else
                                                     class="px-2.5 py-1 bg-emerald-100 text-emerald-700 rounded-lg text-[9px] font-bold uppercase">
-                                                    Approved ✓
+                                                    Approved <Check class="w-3.5 h-3.5 inline" />
                                                 </span>
                                             </div>
                                         </div>
@@ -110,7 +110,7 @@
                                             </button>
                                             <span v-else
                                                 class="ml-1 px-2 py-1 bg-emerald-100 text-emerald-700 rounded-lg text-[8px] font-bold uppercase flex-shrink-0">
-                                                Approved ✓
+                                                Approved <Check class="w-3.5 h-3.5 inline" />
                                             </span>
                                         </div>
                                     </div>
@@ -651,7 +651,7 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { ref, computed, nextTick, onMounted, watch } from 'vue';
-import { ArrowLeft, Paperclip, Send, Loader2, FileText, X, Eye, Trash2, Layers, Package, Download } from 'lucide-vue-next';
+import { ArrowLeft, Check, Paperclip, Send, Loader2, FileText, X, Eye, Trash2, Package, Download } from 'lucide-vue-next';
 
 const props = defineProps({ inquiry: Object, quotations: Array });
 const messagesContainer = ref(null);

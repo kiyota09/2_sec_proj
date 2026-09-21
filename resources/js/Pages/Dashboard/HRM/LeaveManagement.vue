@@ -85,7 +85,7 @@
                         <div
                             class="w-12 h-12 rounded-xl bg-gradient-to-br from-blue-50 to-blue-100 flex items-center justify-center mx-auto group-hover:from-blue-100 group-hover:to-blue-200 transition-all duration-300 shadow-inner"
                         >
-                            <span class="text-2xl">{{ b.icon }}</span>
+                            <component :is="b.icon" class="w-6 h-6 text-blue-600" />
                         </div>
                         <div class="text-2xl font-bold text-slate-900 mt-3">
                             {{ b.remaining }}
@@ -227,14 +227,14 @@
                                     <td class="py-3 px-5">
                                         <div class="flex justify-end gap-1">
                                             <button
-                                                class="p-2 bg-white border border-slate-200 hover:bg-gradient-to-r hover:from-emerald-50 hover:to-emerald-100 hover:text-emerald-600 hover:border-emerald-200 rounded-xl text-emerald-500 text-xs font-bold transition-all duration-200 shadow-sm hover:shadow-md"
+                                                class="p-2 bg-white border border-slate-200 hover:bg-gradient-to-r hover:from-emerald-50 hover:to-emerald-100 hover:text-emerald-600 hover:border-emerald-200 rounded-xl text-emerald-500 text-xs font-bold transition-all duration-200 shadow-sm hover:shadow-md inline-flex items-center gap-1"
                                             >
-                                                ✓ Approve
+                                                <Check class="w-4 h-4" /> Approve
                                             </button>
                                             <button
-                                                class="p-2 bg-white border border-slate-200 hover:bg-gradient-to-r hover:from-rose-50 hover:to-rose-100 hover:text-rose-600 hover:border-rose-200 rounded-xl text-rose-500 text-xs font-bold transition-all duration-200 shadow-sm hover:shadow-md"
+                                                class="p-2 bg-white border border-slate-200 hover:bg-gradient-to-r hover:from-rose-50 hover:to-rose-100 hover:text-rose-600 hover:border-rose-200 rounded-xl text-rose-500 text-xs font-bold transition-all duration-200 shadow-sm hover:shadow-md inline-flex items-center gap-1"
                                             >
-                                                ✕ Reject
+                                                <X class="w-4 h-4" /> Reject
                                             </button>
                                         </div>
                                     </td>
@@ -250,11 +250,12 @@
 
 <script setup>
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout.vue";
+import { TreePalm, Hospital, Siren, Baby, ClipboardList, Check, X } from 'lucide-vue-next';
 
 const balances = [
     {
         name: "Vacation Leave",
-        icon: "🏖️",
+        icon: TreePalm,
         remaining: "12",
         used: "3",
         percent: 80,
@@ -262,7 +263,7 @@ const balances = [
     },
     {
         name: "Sick Leave",
-        icon: "🏥",
+        icon: Hospital,
         remaining: "15",
         used: "0",
         percent: 100,
@@ -270,7 +271,7 @@ const balances = [
     },
     {
         name: "Emergency",
-        icon: "🚨",
+        icon: Siren,
         remaining: "5",
         used: "0",
         percent: 100,
@@ -278,7 +279,7 @@ const balances = [
     },
     {
         name: "Maternity",
-        icon: "👶",
+        icon: Baby,
         remaining: "60",
         used: "0",
         percent: 100,
@@ -286,7 +287,7 @@ const balances = [
     },
     {
         name: "Other",
-        icon: "📋",
+        icon: ClipboardList,
         remaining: "5",
         used: "1",
         percent: 83,

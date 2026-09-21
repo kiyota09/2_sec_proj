@@ -38,8 +38,8 @@
                 @click="toggleArchived()"
                 class="flex items-center gap-2 px-4 py-2.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-xl text-sm font-medium transition-all duration-200 shadow-sm hover:shadow-md hover:-translate-y-0.5"
               >
-                <span v-if="showArchived">📋</span>
-                <span v-else>📦</span>
+                <span v-if="showArchived"><ClipboardList class="w-4 h-4" /></span>
+                <span v-else><Archive class="w-4 h-4" /></span>
                 {{ showArchived ? 'Show Active (' + activeCount + ')' : 'Archived (' + archivedCount + ')' }}
               </button>
             </div>
@@ -53,7 +53,7 @@
             <div class="flex items-center justify-between mb-2">
               <span class="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">{{ metric.label }}</span>
               <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-50 to-blue-100 flex items-center justify-center group-hover:from-blue-100 group-hover:to-blue-200 transition-all duration-300 shadow-inner">
-                <span class="text-lg">{{ metric.icon }}</span>
+                <component :is="metric.icon" class="w-5 h-5" />
               </div>
             </div>
             <div class="text-2xl font-bold text-slate-900">{{ metric.value }}</div>
@@ -65,7 +65,7 @@
         <div class="bg-white rounded-xl border border-slate-200/60 shadow-md backdrop-blur-sm p-3 mb-4 shrink-0">
           <div class="flex flex-col md:flex-row md:items-center gap-3">
             <div class="flex-1 relative">
-              <span class="absolute inset-y-0 left-0 flex items-center pl-3">🔍</span>
+              <span class="absolute inset-y-0 left-0 flex items-center pl-3"><Search class="w-4 h-4" /></span>
               <input 
                 v-model="filters.search"
                 type="text" 
@@ -103,10 +103,15 @@
                   <td class="py-3 px-4">
                     <div class="flex items-center gap-3">
                       <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-50 to-blue-100 flex items-center justify-center shadow-inner shrink-0">
-                        <span class="text-sm">🏢</span>
+                        <Building2 class="w-4 h-4" />
                       </div>
                       <div>
-                        <div class="text-sm font-bold text-slate-900">{{ dept.name }}</div>
+                        <div class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                          {{ dept.name }}
+                          <span v-if="dept.category" class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-600 border border-indigo-200 text-[10px] font-semibold whitespace-nowrap">
+                            {{ dept.category }}
+                          </span>
+                        </div>
                         <div class="text-[10px] text-slate-400 font-mono">{{ dept.code }}</div>
                       </div>
                     </div>
@@ -142,18 +147,18 @@
                         class="p-1.5 hover:bg-blue-50 rounded-lg text-slate-400 hover:text-blue-600 transition-all" 
                         title="Edit"
                       >
-                        ✏️
+                        <Pencil class="w-4 h-4" />
                       </button>
                       <button 
                         v-else
                         class="p-1.5 text-slate-300 cursor-not-allowed" 
                         title="Cannot edit archived"
                       >
-                        🔒
+                        <Lock class="w-4 h-4" />
                       </button>
-                      <button @click="openReport(dept)" class="p-1.5 hover:bg-emerald-50 rounded-lg text-slate-400 hover:text-emerald-600 transition-all" title="Reports">📊</button>
-                      <button v-if="!dept.archived_at" @click="confirmArchive(dept.id, dept.name)" class="p-1.5 hover:bg-amber-50 rounded-lg text-slate-400 hover:text-amber-600 transition-all" title="Archive">📦</button>
-                      <button v-else @click="confirmRestore(dept.id, dept.name)" class="p-1.5 hover:bg-emerald-50 rounded-lg text-slate-400 hover:text-emerald-600 transition-all" title="Restore">↩️</button>
+                      <button @click="openReport(dept)" class="p-1.5 hover:bg-emerald-50 rounded-lg text-slate-400 hover:text-emerald-600 transition-all" title="Reports"><BarChart3 class="w-4 h-4" /></button>
+                      <button v-if="!dept.archived_at" @click="confirmArchive(dept.id, dept.name)" class="p-1.5 hover:bg-amber-50 rounded-lg text-slate-400 hover:text-amber-600 transition-all" title="Archive"><Archive class="w-4 h-4" /></button>
+                      <button v-else @click="confirmRestore(dept.id, dept.name)" class="p-1.5 hover:bg-emerald-50 rounded-lg text-slate-400 hover:text-emerald-600 transition-all" title="Restore"><RotateCcw class="w-4 h-4" /></button>
                     </div>
                   </td>
                 </tr>
@@ -161,7 +166,7 @@
                 <tr v-if="filteredDepartments.length === 0">
                   <td colspan="7" class="py-12 text-center">
                     <div class="flex flex-col items-center justify-center">
-                      <span class="text-5xl mb-3">🏢</span>
+                      <Building2 class="w-6 h-6 mb-3" />
                       <p class="text-sm text-slate-500">No departments found</p>
                       <p class="text-xs text-slate-400 mt-1">Try adjusting your search or create a new department</p>
                     </div>
@@ -194,7 +199,7 @@
             <div class="p-6">
               <div class="flex items-start gap-4 mb-4">
                 <div class="w-10 h-10 rounded-xl bg-rose-50 flex items-center justify-center flex-shrink-0">
-                  <span class="text-xl">⚠️</span>
+                  <AlertTriangle class="w-6 h-6" />
                 </div>
                 <div>
                   <p class="text-sm text-slate-700">{{ validationMessage }}</p>
@@ -226,7 +231,8 @@
             <div class="p-6">
               <div class="flex items-center gap-4 mb-4">
                 <div class="w-12 h-12 rounded-xl flex items-center justify-center" :class="confirmModal.type === 'danger' ? 'bg-rose-50 text-rose-600' : 'bg-amber-50 text-amber-600'">
-                  <span class="text-2xl">{{ confirmModal.type === 'danger' ? '⚠️' : '📦' }}</span>
+                  <AlertTriangle v-if="confirmModal.type === 'danger'" class="w-6 h-6" />
+                  <Archive v-else class="w-6 h-6" />
                 </div>
                 <div>
                   <p class="text-sm text-slate-700">{{ confirmModal.message }}</p>
@@ -281,16 +287,29 @@
                     <p class="text-[10px] text-slate-400 mt-1">Auto-generated</p>
                   </div>
                   <div>
-                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">Department Name <span class="text-rose-500">*</span></label>
-                    <input 
-                      v-model="form.name" 
-                      type="text" 
-                      placeholder="e.g., Platform Engineering" 
-                      class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200"
-                      :class="{ 'border-rose-500 ring-2 ring-rose-200': validationErrors.name }"
-                    />
-                    <p v-if="validationErrors.name" class="text-[10px] text-rose-500 mt-1">{{ validationErrors.name }}</p>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">Module / Category</label>
+                    <select 
+                      v-model="form.category"
+                      class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs text-slate-600 focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200 cursor-pointer"
+                    >
+                      <option value="">Select Module</option>
+                      <option v-for="category in categories" :key="category.value" :value="category.value">
+                        {{ category.value }}
+                      </option>
+                    </select>
                   </div>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1.5">Department Name <span class="text-rose-500">*</span></label>
+                  <input 
+                    v-model="form.name" 
+                    type="text" 
+                    placeholder="e.g., Platform Engineering" 
+                    class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition-all duration-200"
+                    :class="{ 'border-rose-500 ring-2 ring-rose-200': validationErrors.name }"
+                  />
+                  <p v-if="validationErrors.name" class="text-[10px] text-rose-500 mt-1">{{ validationErrors.name }}</p>
                 </div>
 
                 <div>
@@ -348,12 +367,14 @@
 import { ref, computed, reactive, watch, onMounted } from 'vue';
 import { router } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import { Building2, Users, Target, BarChart3, ClipboardList, Archive, Search, Pencil, Lock, AlertTriangle, RotateCcw } from 'lucide-vue-next';
 
 const props = defineProps({
     departmentsData: { type: Object, default: () => ({ data: [] }) },
     filters: { type: Object, default: () => ({}) },
     metrics: { type: Object, default: () => ({ active: 0, totalEmployees: 0, totalOpenPositions: 0, totalProjects: 0, archived: 0 }) },
     positions: { type: Array, default: () => [] },
+    categories: { type: Array, default: () => [] },
 });
 
 // State
@@ -401,6 +422,7 @@ const form = reactive({
     id: null,
     code: '',
     name: '',
+    category: '',
     description: '',
     head_id: '',
     status: 'active',
@@ -428,10 +450,10 @@ const generalMetrics = computed(() => {
     const active = props.metrics?.active || 0;
     
     return [
-        { label: 'Active Departments', value: active, icon: '🏢', subtext: 'Operational units' },
-        { label: 'Total Workforce', value: totalEmployees, icon: '👥', subtext: 'Active employees' },
-        { label: 'Open Positions', value: totalOpenPositions, icon: '🎯', subtext: 'Active recruitment' },
-        { label: 'Active Projects', value: totalProjects, icon: '📊', subtext: 'Ongoing initiatives' }
+        { label: 'Active Departments', value: active, icon: Building2, subtext: 'Operational units' },
+        { label: 'Total Workforce', value: totalEmployees, icon: Users, subtext: 'Active employees' },
+        { label: 'Open Positions', value: totalOpenPositions, icon: Target, subtext: 'Active recruitment' },
+        { label: 'Active Projects', value: totalProjects, icon: BarChart3, subtext: 'Ongoing initiatives' }
     ];
 });
 
@@ -623,6 +645,7 @@ const openModal = (type, data = null) => {
             id: data.id,
             code: data.code,
             name: data.name,
+            category: data.category || '',
             description: data.description || '',
             head_id: data.head_id || '',
             status: data.status || 'active',
@@ -632,6 +655,7 @@ const openModal = (type, data = null) => {
             id: null,
             code: '',
             name: '',
+            category: '',
             description: '',
             head_id: '',
             status: 'active',

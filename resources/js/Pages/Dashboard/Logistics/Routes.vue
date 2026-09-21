@@ -130,7 +130,7 @@
                                             </span>
                                             <span v-else
                                                 class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-900/30 text-amber-500 text-[9px] font-black uppercase tracking-widest">
-                                                ⚠ No road data — edit to fix
+                                                <AlertTriangle class="h-3 w-3" />No road data — edit to fix
                                             </span>
                                         </div>
                                     </div>
@@ -243,8 +243,8 @@
                                             {{ Number(montiLocation.latitude).toFixed(6) }}, {{ Number(montiLocation.longitude).toFixed(6) }}
                                         </span>
                                     </span>
-                                    <span v-else class="text-amber-600 italic text-xs">
-                                        ⚠ HQ location not set.
+                                    <span v-else class="text-amber-600 italic text-xs flex items-center gap-1">
+                                        <AlertTriangle class="h-3 w-3" />HQ location not set.
                                     </span>
                                 </div>
                             </div>
@@ -253,8 +253,8 @@
                                 <label class="block text-[10px] font-black text-gray-500 uppercase tracking-wider mb-1">
                                     Destination — Client *
                                 </label>
-                                <div v-if="clients.length === 0" class="w-full rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-700 font-medium">
-                                    ⚠ No clients have pinned their location yet.
+                                <div v-if="clients.length === 0" class="w-full rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-700 font-medium flex items-center gap-1.5">
+                                    <AlertTriangle class="h-3 w-3 flex-shrink-0" />No clients have pinned their location yet.
                                 </div>
                                 <select v-else v-model="form.client_id" required
                                     class="w-full rounded-xl border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-4 py-3 text-sm focus:ring-2 focus:ring-indigo-500">

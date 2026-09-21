@@ -2,10 +2,7 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { Head, router } from '@inertiajs/vue3';
 import { ref } from 'vue';
-import {
-    Eye, CheckCircle, XCircle, AlertTriangle, Ban,
-    X, Clock, BadgeCheck, FileText, Send, DollarSign
-} from 'lucide-vue-next';
+import { Eye, CheckCircle, XCircle, AlertTriangle, Ban, X, FileText, Check } from 'lucide-vue-next';
 
 const props = defineProps({
     rfqs: Array,
@@ -134,8 +131,8 @@ const confirmDecline = () => {
                                             class="px-3 py-1 bg-red-600 text-white rounded-lg text-xs font-bold">Decline</button>
                                     </template>
                                     <span v-else-if="res.status === 'accepted'"
-                                        class="text-emerald-600 text-xs font-bold">✓ Accepted</span>
-                                    <span v-else-if="res.status === 'declined'" class="text-red-600 text-xs font-bold">✗ Declined</span>
+                                        class="text-emerald-600 text-xs font-bold inline-flex items-center gap-1"><Check class="w-4 h-4" /> Accepted</span>
+                                    <span v-else-if="res.status === 'declined'" class="text-red-600 text-xs font-bold inline-flex items-center gap-1"><X class="w-4 h-4" /> Declined</span>
                                 </div>
                             </div>
                         </div>

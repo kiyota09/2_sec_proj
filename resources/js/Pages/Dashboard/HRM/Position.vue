@@ -38,8 +38,8 @@
                 @click="toggleArchived()"
                 class="flex items-center gap-2 px-4 py-2.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-xl text-sm font-medium transition-all duration-200 shadow-sm hover:shadow-md hover:-translate-y-0.5"
               >
-                <span v-if="showArchived">📋</span>
-                <span v-else>📦</span>
+                <span v-if="showArchived"><ClipboardList class="w-4 h-4" /></span>
+                <span v-else><Archive class="w-4 h-4" /></span>
                 {{ showArchived ? 'Show Active (' + activeCount + ')' : 'Archived (' + archivedCount + ')' }}
               </button>
             </div>
@@ -50,7 +50,7 @@
         <div class="bg-white rounded-xl border border-slate-200/60 shadow-md backdrop-blur-sm p-3 mb-4 shrink-0">
           <div class="flex flex-col md:flex-row md:items-center gap-3">
             <div class="flex-1 relative">
-              <span class="absolute inset-y-0 left-0 flex items-center pl-3">🔍</span>
+              <span class="absolute inset-y-0 left-0 flex items-center pl-3"><Search class="w-4 h-4" /></span>
               <input 
                 v-model="filters.search"
                 type="text" 
@@ -80,7 +80,7 @@
             <div class="flex items-center justify-between mb-2">
               <span class="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">{{ metric.label }}</span>
               <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-50 to-blue-100 flex items-center justify-center group-hover:from-blue-100 group-hover:to-blue-200 transition-all duration-300 shadow-inner">
-                <span class="text-lg">{{ metric.icon }}</span>
+                <component :is="metric.icon" class="w-5 h-5" />
               </div>
             </div>
             <div class="text-2xl font-bold text-slate-900">{{ metric.value }}</div>
@@ -115,7 +115,7 @@
                   <td class="py-3 px-4">
                     <div class="flex items-center gap-3">
                       <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-50 to-blue-100 flex items-center justify-center shadow-inner shrink-0">
-                        <span class="text-sm">💼</span>
+                        <Briefcase class="w-4 h-4" />
                       </div>
                       <div>
                         <div class="text-sm font-bold text-slate-900">{{ position.name }}</div>
@@ -172,18 +172,18 @@
                         class="p-1.5 hover:bg-blue-50 rounded-lg text-slate-400 hover:text-blue-600 transition-all" 
                         title="Edit"
                       >
-                        ✏️
+                        <Pencil class="w-4 h-4" />
                       </button>
                       <button 
                         v-else
                         class="p-1.5 text-slate-300 cursor-not-allowed" 
                         title="Cannot edit archived"
                       >
-                        🔒
+                        <Lock class="w-4 h-4" />
                       </button>
-                      <button @click="viewEmployees(position)" class="p-1.5 hover:bg-emerald-50 rounded-lg text-slate-400 hover:text-emerald-600 transition-all" title="View Employees">👥</button>
-                      <button v-if="!position.archived_at" @click="confirmArchive(position.id, position.name)" class="p-1.5 hover:bg-amber-50 rounded-lg text-slate-400 hover:text-amber-600 transition-all" title="Archive">📦</button>
-                      <button v-else @click="confirmRestore(position.id, position.name)" class="p-1.5 hover:bg-emerald-50 rounded-lg text-slate-400 hover:text-emerald-600 transition-all" title="Restore">↩️</button>
+                      <button @click="viewEmployees(position)" class="p-1.5 hover:bg-emerald-50 rounded-lg text-slate-400 hover:text-emerald-600 transition-all" title="View Employees"><Users class="w-4 h-4" /></button>
+                      <button v-if="!position.archived_at" @click="confirmArchive(position.id, position.name)" class="p-1.5 hover:bg-amber-50 rounded-lg text-slate-400 hover:text-amber-600 transition-all" title="Archive"><Archive class="w-4 h-4" /></button>
+                      <button v-else @click="confirmRestore(position.id, position.name)" class="p-1.5 hover:bg-emerald-50 rounded-lg text-slate-400 hover:text-emerald-600 transition-all" title="Restore"><RotateCcw class="w-4 h-4" /></button>
                     </div>
                   </td>
                 </tr>
@@ -191,7 +191,7 @@
                 <tr v-if="filteredPositions.length === 0">
                   <td colspan="8" class="py-12 text-center">
                     <div class="flex flex-col items-center justify-center">
-                      <span class="text-5xl mb-3">💼</span>
+                      <Briefcase class="w-6 h-6 mb-3" />
                       <p class="text-sm text-slate-500">No positions found</p>
                       <p class="text-xs text-slate-400 mt-1">Try adjusting your search or create a new position</p>
                     </div>
@@ -212,7 +212,7 @@
           <button @click="confirmReport('employees')" class="p-3 bg-white rounded-xl border border-slate-200/60 shadow-lg hover:shadow-2xl transition-all duration-300 hover:-translate-y-1 backdrop-blur-sm text-left group">
             <div class="flex items-center justify-between mb-2">
               <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-50 to-blue-100 flex items-center justify-center shadow-inner group-hover:from-blue-100 group-hover:to-blue-200 transition-all">
-                <span class="text-lg">👥</span>
+                <Users class="w-5 h-5" />
               </div>
               <svg class="w-4 h-4 text-slate-400 group-hover:text-blue-500 group-hover:translate-x-1 transition-all" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
@@ -225,7 +225,7 @@
           <button @click="confirmReport('vacancy')" class="p-3 bg-white rounded-xl border border-slate-200/60 shadow-lg hover:shadow-2xl transition-all duration-300 hover:-translate-y-1 backdrop-blur-sm text-left group">
             <div class="flex items-center justify-between mb-2">
               <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-emerald-50 to-emerald-100 flex items-center justify-center shadow-inner group-hover:from-emerald-100 group-hover:to-emerald-200 transition-all">
-                <span class="text-lg">📊</span>
+                <BarChart3 class="w-5 h-5" />
               </div>
               <svg class="w-4 h-4 text-slate-400 group-hover:text-emerald-500 group-hover:translate-x-1 transition-all" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
@@ -238,7 +238,7 @@
           <button @click="confirmReport('history')" class="p-3 bg-white rounded-xl border border-slate-200/60 shadow-lg hover:shadow-2xl transition-all duration-300 hover:-translate-y-1 backdrop-blur-sm text-left group">
             <div class="flex items-center justify-between mb-2">
               <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-purple-50 to-purple-100 flex items-center justify-center shadow-inner group-hover:from-purple-100 group-hover:to-purple-200 transition-all">
-                <span class="text-lg">🕒</span>
+                <Clock class="w-5 h-5" />
               </div>
               <svg class="w-4 h-4 text-slate-400 group-hover:text-purple-500 group-hover:translate-x-1 transition-all" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
@@ -266,7 +266,7 @@
             <div class="p-6">
               <div class="flex items-start gap-4 mb-4">
                 <div class="w-10 h-10 rounded-xl bg-rose-50 flex items-center justify-center flex-shrink-0">
-                  <span class="text-xl">⚠️</span>
+                  <AlertTriangle class="w-6 h-6" />
                 </div>
                 <div>
                   <p class="text-sm text-slate-700">{{ validationMessage }}</p>
@@ -298,7 +298,8 @@
             <div class="p-6">
               <div class="flex items-center gap-4 mb-4">
                 <div class="w-12 h-12 rounded-xl flex items-center justify-center" :class="confirmModal.type === 'danger' ? 'bg-rose-50 text-rose-600' : 'bg-amber-50 text-amber-600'">
-                  <span class="text-2xl">{{ confirmModal.type === 'danger' ? '⚠️' : '📦' }}</span>
+                  <AlertTriangle v-if="confirmModal.type === 'danger'" class="w-6 h-6" />
+                  <Archive v-else class="w-6 h-6" />
                 </div>
                 <div>
                   <p class="text-sm text-slate-700">{{ confirmModal.message }}</p>
@@ -500,7 +501,7 @@
             <div class="p-4 border-t border-slate-100 bg-gradient-to-r from-slate-50 to-transparent flex items-center justify-between shrink-0">
               <div v-if="activeModal === 'edit'" class="flex items-center gap-2">
                 <button @click="confirmDelete" class="px-4 py-2.5 bg-white border border-rose-200 hover:bg-rose-50 text-rose-600 rounded-xl text-sm font-semibold transition-all duration-200 shadow-sm hover:shadow-md">
-                  🗑️ Delete Position
+                  <Trash2 class="w-4 h-4 inline" /> Delete Position
                 </button>
               </div>
               <div class="flex items-center gap-3 ml-auto">
@@ -528,6 +529,7 @@
 import { ref, computed, reactive, watch, onMounted } from 'vue';
 import { router } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import { Briefcase, Users, CheckCircle2, Target, ClipboardList, Archive, Search, Pencil, Lock, RotateCcw, BarChart3, Clock, AlertTriangle, Trash2 } from 'lucide-vue-next';
 
 const props = defineProps({
     positionsData: { type: Object, default: () => ({ data: [] }) },
@@ -611,10 +613,10 @@ const activeCount = computed(() => {
 });
 
 const generalMetrics = computed(() => [
-    { label: 'Active Positions', value: props.metrics?.active || 0, icon: '💼', subtext: 'Defined job titles' },
-    { label: 'Total Headcount', value: props.metrics?.totalApproved || 0, icon: '👥', subtext: 'Approved positions' },
-    { label: 'Filled Positions', value: props.metrics?.totalFilled || 0, icon: '✅', subtext: `${props.metrics?.totalApproved ? Math.round((props.metrics.totalFilled/props.metrics.totalApproved)*100) : 0}% fulfillment` },
-    { label: 'Vacant Positions', value: props.metrics?.totalVacant || 0, icon: '🎯', subtext: 'Open for recruitment' },
+    { label: 'Active Positions', value: props.metrics?.active || 0, icon: Briefcase, subtext: 'Defined job titles' },
+    { label: 'Total Headcount', value: props.metrics?.totalApproved || 0, icon: Users, subtext: 'Approved positions' },
+    { label: 'Filled Positions', value: props.metrics?.totalFilled || 0, icon: CheckCircle2, subtext: `${props.metrics?.totalApproved ? Math.round((props.metrics.totalFilled/props.metrics.totalApproved)*100) : 0}% fulfillment` },
+    { label: 'Vacant Positions', value: props.metrics?.totalVacant || 0, icon: Target, subtext: 'Open for recruitment' },
 ]);
 
 const modalDetails = computed(() => ({

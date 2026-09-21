@@ -292,11 +292,6 @@ const menuStructure = [
                 route: "hrm.recruitment.interviews.index",
                 path: "/hrm/recruitment/interviews",
             },
-            {
-                name: "Job Offers",
-                route: "hrm.recruitment.offers.index",
-                path: "/hrm/recruitment/job-offers",
-            },
         ],
     },
     {
@@ -307,6 +302,11 @@ const menuStructure = [
                 name: "Onboarding Status",
                 route: "hrm.onboarding.status.index",
                 path: "/hrm/onboarding",
+            },
+            {
+                name: "Templates",
+                route: "hrm.onboarding.templates.index",
+                path: "/hrm/onboarding/templates",
             },
             {
                 name: "Trainees",

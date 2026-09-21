@@ -56,12 +56,12 @@
                             <button
                                 class="flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-500 hover:to-blue-600 text-white rounded-xl text-sm font-bold transition-all duration-200 shadow-lg hover:shadow-xl hover:shadow-blue-500/25 hover:-translate-y-0.5"
                             >
-                                💰 Generate Payroll
+                                <Banknote class="w-4 h-4" /> Generate Payroll
                             </button>
                             <button
                                 class="flex items-center gap-2 px-4 py-2.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-xl text-sm font-medium transition-all duration-200 shadow-sm hover:shadow-md hover:-translate-y-0.5"
                             >
-                                📄 Export
+                                <FileText class="w-4 h-4" /> Export
                             </button>
                         </div>
                     </div>
@@ -213,7 +213,7 @@
                                         <button
                                             class="px-3 py-1.5 bg-gradient-to-r from-blue-50 to-blue-100 hover:from-blue-100 hover:to-blue-200 text-blue-700 rounded-xl text-[10px] font-semibold transition-all duration-200 shadow-sm hover:shadow-md"
                                         >
-                                            🖨️ Print
+                                            <Printer class="w-4 h-4 inline" /> Print
                                         </button>
                                     </td>
                                 </tr>
@@ -229,6 +229,7 @@
 <script setup>
 import { ref } from "vue";
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout.vue";
+import { Banknote, FileText, Printer } from 'lucide-vue-next';
 
 const currentStep = ref(1);
 const steps = ["Generate", "Calculate", "Approve", "Finalize"];

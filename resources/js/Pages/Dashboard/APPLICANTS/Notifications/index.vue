@@ -64,7 +64,8 @@
                         :class="{
                             'border-l-4 border-l-[#14304D] bg-[#FAF8F2]': !notification.read_at,
                             'border-l-4 border-l-red-500 bg-red-50': notification.type === 'rejection' || notification.data?.type === 'rejection',
-                            'border-l-4 border-l-purple-500 bg-purple-50': notification.data?.type === 'interview'
+                            'border-l-4 border-l-purple-500 bg-purple-50': notification.data?.type === 'interview',
+                            'border-l-4 border-l-green-500 bg-green-50': notification.data?.type === 'onboarding'
                         }"
                     >
                         <div class="flex items-start justify-between gap-4">
@@ -74,7 +75,7 @@
                                         class="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0"
                                         :class="getNotificationIconClass(notification.type || notification.data?.type)"
                                     >
-                                        <span class="text-lg">{{ getNotificationIcon(notification.type || notification.data?.type) }}</span>
+                                        <component :is="getNotificationIcon(notification.type || notification.data?.type)" class="w-5 h-5" />
                                     </div>
                                     <div class="flex-1 min-w-0">
                                         <div>
@@ -172,7 +173,7 @@
                                     class="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0"
                                     :class="getNotificationIconClass(selectedNotification?.type || selectedNotification?.data?.type)"
                                 >
-                                    <span class="text-lg">{{ getNotificationIcon(selectedNotification?.type || selectedNotification?.data?.type) }}</span>
+                                    <component :is="getNotificationIcon(selectedNotification?.type || selectedNotification?.data?.type)" class="w-5 h-5" />
                                 </div>
                                 <div>
                                     <h3 class="text-sm font-bold text-[#1C2126]">Notification Details</h3>
@@ -192,14 +193,14 @@
                                 <!-- REJECTION NOTIFICATION DETAILS - SIMPLIFIED -->
                                 <div v-if="selectedNotification.type === 'rejection' || selectedNotification.data?.type === 'rejection'">
                                     <div class="bg-red-50 border border-red-200 rounded-xl p-6 text-center">
-                                        <div class="text-6xl mb-4">❌</div>
+                                        <div class="mb-4 flex justify-center"><XCircle class="w-16 h-16 text-red-500" /></div>
                                         <h4 class="text-xl font-bold text-red-700">Application Rejected</h4>
                                         <p class="text-sm text-gray-700 mt-2">
                                             {{ selectedNotification.data?.message || 'Your application has been rejected.' }}
                                         </p>
                                         <div class="mt-4 pt-4 border-t border-red-200">
                                             <p class="text-sm text-amber-800 flex items-center justify-center gap-2">
-                                                <span>💡</span> We appreciate your interest in joining our team. We encourage you to apply for other positions that match your skills and experience.
+                                                <Lightbulb class="w-4 h-4 flex-shrink-0 text-amber-500" /> We appreciate your interest in joining our team. We encourage you to apply for other positions that match your skills and experience.
                                             </p>
                                         </div>
                                     </div>
@@ -209,7 +210,7 @@
                                 <div v-else-if="selectedNotification.data?.type === 'interview'">
                                     <div class="bg-purple-50 border border-purple-200 rounded-xl p-4 mb-4">
                                         <h4 class="text-lg font-bold text-purple-700 flex items-center gap-2">
-                                            <span>📅</span> Interview Scheduled
+                                            <Calendar class="w-5 h-5" /> Interview Scheduled
                                         </h4>
                                         <p class="text-sm text-gray-700 mt-2">
                                             {{ selectedNotification.data?.message || 'Your interview has been scheduled.' }}
@@ -255,8 +256,34 @@
                                     </div>
                                     <div class="bg-blue-50 border border-blue-200 rounded-xl p-4 mt-4">
                                         <p class="text-sm text-blue-800 flex items-center gap-2">
-                                            <span>📋</span> Please come prepared and on time. Bring any required documents or materials.
+                                            <ClipboardList class="w-4 h-4 flex-shrink-0 text-blue-600" /> Please come prepared and on time. Bring any required documents or materials.
                                         </p>
+                                    </div>
+                                </div>
+
+                                <!-- ONBOARDING NOTIFICATION DETAILS -->
+                                <div v-else-if="selectedNotification.data?.type === 'onboarding'">
+                                    <div class="bg-green-50 border border-green-200 rounded-xl p-6 text-center">
+                                        <div class="mb-4 flex justify-center"><PartyPopper class="w-16 h-16 text-green-600" /></div>
+                                        <h4 class="text-xl font-bold text-green-700">Application Approved for Onboarding</h4>
+                                        <p class="text-sm text-gray-700 mt-2">
+                                            {{ selectedNotification.data?.message || 'Your application has been approved to move on to the onboarding / training stage.' }}
+                                        </p>
+                                        <div class="mt-4 pt-4 border-t border-green-200">
+                                            <p class="text-sm text-green-800 flex items-center justify-center gap-2">
+                                                <ClipboardList class="w-4 h-4 flex-shrink-0 text-green-600" /> Congratulations! Our HR team will reach out with the onboarding details and next steps.
+                                            </p>
+                                        </div>
+                                    </div>
+                                    <div class="grid grid-cols-2 gap-4 text-sm mt-4">
+                                        <div class="bg-slate-50 rounded-lg p-3">
+                                            <span class="text-[10px] text-slate-400 block">Position</span>
+                                            <span class="font-semibold text-slate-900">{{ selectedNotification.data?.position || 'N/A' }}</span>
+                                        </div>
+                                        <div class="bg-slate-50 rounded-lg p-3">
+                                            <span class="text-[10px] text-slate-400 block">Application Status</span>
+                                            <span class="font-semibold text-emerald-600">{{ selectedNotification.data?.status || 'Onboarding' }}</span>
+                                        </div>
                                     </div>
                                 </div>
 
@@ -264,7 +291,7 @@
                                 <div v-else>
                                     <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 mb-4">
                                         <h4 class="text-lg font-bold text-slate-900 flex items-center gap-2">
-                                            <span>{{ getNotificationIcon(selectedNotification.type || selectedNotification.data?.type) }}</span>
+                                            <component :is="getNotificationIcon(selectedNotification.type || selectedNotification.data?.type)" class="w-5 h-5" />
                                             {{ selectedNotification.data?.title || selectedNotification.title || 'Notification' }}
                                         </h4>
                                         <p class="text-sm text-gray-700 mt-2">
@@ -330,7 +357,7 @@
                                     class="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0"
                                     :class="confirmationData.iconClass || 'bg-amber-100'"
                                 >
-                                    <span class="text-xl">{{ confirmationData.icon || '⚠️' }}</span>
+                                    <component :is="confirmationData.icon || AlertTriangle" class="w-6 h-6" />
                                 </div>
                                 <div>
                                     <h3 class="font-display text-lg font-bold text-[#1C2126]">{{ confirmationData.title }}</h3>
@@ -361,6 +388,7 @@
 import { ref, onMounted } from 'vue';
 import { router } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import { FileText, Calendar, PartyPopper, RefreshCw, MessageSquare, XCircle, Bell, Lightbulb, ClipboardList, AlertTriangle, Trash2, BookOpen } from 'lucide-vue-next';
 
 // Props from controller
 const props = defineProps({
@@ -393,7 +421,7 @@ const confirmationData = ref({
     title: '',
     message: '',
     detail: '',
-    icon: '⚠️',
+    icon: AlertTriangle,
     iconClass: 'bg-amber-100'
 });
 
@@ -559,7 +587,7 @@ const showConfirmDialog = (title, message, detail, icon, iconClass, action, data
         title: title,
         message: message,
         detail: detail,
-        icon: icon || '⚠️',
+        icon: icon || AlertTriangle,
         iconClass: iconClass || 'bg-amber-100'
     };
     pendingAction.value = action;
@@ -587,7 +615,7 @@ const confirmMarkAsRead = (id) => {
         'Mark as Read',
         'Are you sure?',
         'This notification will be marked as read.',
-        '📖',
+        BookOpen,
         'bg-blue-100',
         () => markAsRead(id),
         id
@@ -599,7 +627,7 @@ const confirmMarkAllAsRead = () => {
         'Mark All as Read',
         'Are you sure?',
         'All notifications will be marked as read. This action cannot be undone.',
-        '📖',
+        BookOpen,
         'bg-blue-100',
         markAllAsRead,
         null
@@ -611,7 +639,7 @@ const confirmDeleteNotification = (id) => {
         'Delete Notification',
         'Are you sure?',
         'This notification will be permanently deleted. This action cannot be undone.',
-        '🗑️',
+        Trash2,
         'bg-red-100',
         () => deleteNotification(id),
         id
@@ -623,7 +651,7 @@ const confirmDeleteAll = () => {
         'Delete All Notifications',
         'Are you sure?',
         'All notifications will be permanently deleted. This action cannot be undone.',
-        '🗑️',
+        Trash2,
         'bg-red-100',
         deleteAll,
         null
@@ -653,14 +681,15 @@ const formatTime = (time) => {
 // Get notification icon based on type
 const getNotificationIcon = (type) => {
     const icons = {
-        'application': '📄',
-        'interview': '📅',
-        'interview_scheduled': '📅',
-        'offer': '🎉',
-        'status': '🔄',
-        'message': '💬',
-        'rejection': '❌',
-        'default': '🔔'
+        'application': FileText,
+        'interview': Calendar,
+        'interview_scheduled': Calendar,
+        'offer': PartyPopper,
+        'status': RefreshCw,
+        'message': MessageSquare,
+        'rejection': XCircle,
+        'onboarding': PartyPopper,
+        'default': Bell
     };
     return icons[type] || icons.default;
 };
@@ -675,6 +704,7 @@ const getNotificationIconClass = (type) => {
         'status': 'bg-yellow-100',
         'message': 'bg-pink-100',
         'rejection': 'bg-red-100',
+        'onboarding': 'bg-green-100',
         'default': 'bg-gray-100'
     };
     return classes[type] || classes.default;

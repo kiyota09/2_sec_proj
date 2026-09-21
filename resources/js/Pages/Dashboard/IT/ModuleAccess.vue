@@ -32,7 +32,7 @@
                             <tr v-for="role in roleAccess" :key="role.name" class="hover:bg-gradient-to-r hover:from-blue-50/50 hover:to-transparent transition-all duration-200 cursor-pointer" @click="openModuleAccess(role)">
                                 <td class="py-3 px-4 text-sm font-semibold text-slate-900">{{ role.name }}</td>
                                 <td v-for="module in modules" :key="module" class="text-center py-3 px-4">
-                                    <span v-if="role.modules.includes(module)" class="text-emerald-500 text-lg">✓</span>
+                                    <Check v-if="role.modules.includes(module)" class="w-4 h-4 text-emerald-500" />
                                     <span v-else class="text-slate-300">—</span>
                                 </td>
                             </tr>
@@ -75,6 +75,7 @@
 <script setup>
 import { ref } from 'vue';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import { Check } from 'lucide-vue-next';
 
 const modules = ['HRM', 'IT', 'Finance', 'CRM', 'SCM', 'Inventory'];
 const showModal = ref(false);

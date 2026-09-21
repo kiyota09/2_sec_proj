@@ -75,7 +75,8 @@
                             <button
                                 class="flex items-center gap-2 px-4 py-2.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-xl text-sm font-medium transition-all duration-200 shadow-sm hover:shadow-md hover:-translate-y-0.5"
                             >
-                                📤 Export
+                                <Upload class="w-4 h-4" />
+                                Export
                             </button>
                         </div>
                     </div>
@@ -96,7 +97,7 @@
                             <div
                                 class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-50 to-blue-100 flex items-center justify-center group-hover:from-blue-100 group-hover:to-blue-200 transition-all duration-300 shadow-inner"
                             >
-                                <span class="text-xl">{{ m.icon }}</span>
+                                <component :is="m.icon" class="w-5 h-5" />
                             </div>
                         </div>
                         <div class="text-2xl font-bold text-slate-900">
@@ -116,7 +117,7 @@
                             <div class="relative">
                                 <span
                                     class="absolute inset-y-0 left-0 flex items-center pl-3"
-                                    >🔍</span
+                                    ><Search class="w-4 h-4" /></span
                                 >
                                 <input
                                     type="text"
@@ -234,12 +235,13 @@
 
 <script setup>
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout.vue";
+import { AlertTriangle, CheckCircle2, Search, TreePalm, Upload, XCircle } from "lucide-vue-next";
 
 const metrics = [
-    { label: "Present Today", value: "92", icon: "✅" },
-    { label: "Late", value: "4", icon: "⚠️" },
-    { label: "Absent", value: "2", icon: "❌" },
-    { label: "On Leave", value: "8", icon: "🏖️" },
+    { label: "Present Today", value: "92", icon: CheckCircle2 },
+    { label: "Late", value: "4", icon: AlertTriangle },
+    { label: "Absent", value: "2", icon: XCircle },
+    { label: "On Leave", value: "8", icon: TreePalm },
 ];
 
 const attendance = [

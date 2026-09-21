@@ -5,7 +5,7 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import {
     Scissors, Plus, Trash2, ClipboardList, AlertTriangle,
     CheckCircle2, X, Package, Layers, Palette, Blend,
-    CheckCheck, RotateCcw, Clock, Link2,
+    CheckCheck, Check, Scale, RotateCcw, Clock, Link2,
 } from 'lucide-vue-next';
 
 const props = defineProps({
@@ -469,10 +469,10 @@ const submitFabric = () => {
                                                     <Package class="w-3 h-3 text-gray-400" /> {{ selectedMainYarn.control_number }}
                                                 </span>
                                                 <span class="inline-flex items-center gap-1.5 bg-white border border-gray-200 text-xs text-gray-600 px-2.5 py-1 rounded-lg">
-                                                    🧶 {{ selectedMainYarn.available_units }} rolls left
+                                                    <Layers class="w-3 h-3 text-gray-400" /> {{ selectedMainYarn.available_units }} rolls left
                                                 </span>
                                                 <span v-if="selectedMainYarn.unit_weight" class="inline-flex items-center gap-1.5 bg-white border border-gray-200 text-xs text-gray-600 px-2.5 py-1 rounded-lg">
-                                                    ⚖️ {{ selectedMainYarn.unit_weight }} kg / roll
+                                                    <Scale class="w-3 h-3 text-gray-400" /> {{ selectedMainYarn.unit_weight }} kg / roll
                                                 </span>
                                             </div>
                                             <div v-if="selectedMainYarn">
@@ -489,7 +489,7 @@ const submitFabric = () => {
                                                     <AlertTriangle class="w-3 h-3" /> Only {{ selectedMainYarn.available_units }} rolls available.
                                                 </p>
                                                 <p v-else-if="parseInt(mainRollsUsed) >= 1" class="text-xs text-green-600 mt-1">
-                                                    ✓ {{ selectedMainYarn.available_units - parseInt(mainRollsUsed) }} rolls will remain.
+                                                    <Check class="w-3 h-3" /> {{ selectedMainYarn.available_units - parseInt(mainRollsUsed) }} rolls will remain.
                                                 </p>
                                             </div>
                                         </div>
@@ -516,10 +516,10 @@ const submitFabric = () => {
                                             </select>
                                             <div v-if="row.inventory_item_id && getYarnById(row.inventory_item_id)" class="flex flex-wrap gap-2">
                                                 <span class="inline-flex items-center gap-1.5 bg-white border border-gray-200 text-xs text-gray-600 px-2.5 py-1 rounded-lg">
-                                                    🧶 {{ getYarnById(row.inventory_item_id).available_units }} rolls left
+                                                    <Layers class="w-3 h-3 text-gray-400" /> {{ getYarnById(row.inventory_item_id).available_units }} rolls left
                                                 </span>
                                                 <span v-if="getYarnById(row.inventory_item_id).unit_weight" class="inline-flex items-center gap-1.5 bg-white border border-gray-200 text-xs text-gray-600 px-2.5 py-1 rounded-lg">
-                                                    ⚖️ {{ getYarnById(row.inventory_item_id).unit_weight }} kg / roll
+                                                    <Scale class="w-3 h-3 text-gray-400" /> {{ getYarnById(row.inventory_item_id).unit_weight }} kg / roll
                                                 </span>
                                             </div>
                                             <div v-if="row.inventory_item_id">
@@ -536,7 +536,7 @@ const submitFabric = () => {
                                                     <AlertTriangle class="w-3 h-3" /> {{ additionalRowErrors[index] }}
                                                 </p>
                                                 <p v-else-if="parseInt(row.units_used) >= 1" class="text-xs text-green-600 mt-1">
-                                                    ✓ {{ getYarnById(row.inventory_item_id).available_units - parseInt(row.units_used) }} rolls will remain.
+                                                    <Check class="w-3 h-3" /> {{ getYarnById(row.inventory_item_id).available_units - parseInt(row.units_used) }} rolls will remain.
                                                 </p>
                                             </div>
                                         </div>

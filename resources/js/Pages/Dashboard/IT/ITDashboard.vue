@@ -19,16 +19,16 @@
 
                     <div class="flex flex-wrap items-center gap-3">
                         <button @click="refreshDashboard" class="flex items-center gap-1.5 px-4 py-2.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-xl text-sm font-medium transition-all duration-200 shadow-sm hover:shadow-md hover:-translate-y-0.5">
-                            🔄 Refresh
+                            <RefreshCw class="w-4 h-4" /> Refresh
                         </button>
                         <button @click="exportDashboard" class="flex items-center gap-1.5 px-4 py-2.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-xl text-sm font-medium transition-all duration-200 shadow-sm hover:shadow-md hover:-translate-y-0.5">
-                            📤 Export
+                            <Upload class="w-4 h-4" /> Export
                         </button>
                         <button @click="viewLogs" class="flex items-center gap-1.5 px-4 py-2.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-xl text-sm font-medium transition-all duration-200 shadow-sm hover:shadow-md hover:-translate-y-0.5">
-                            📋 View Logs
+                            <ClipboardList class="w-4 h-4" /> View Logs
                         </button>
                         <button @click="viewReports" class="flex items-center gap-1.5 px-4 py-2.5 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-500 hover:to-blue-600 text-white rounded-xl text-sm font-bold transition-all duration-200 shadow-lg hover:shadow-xl hover:shadow-blue-500/25 hover:-translate-y-0.5">
-                            📊 View Reports
+                            <BarChart3 class="w-4 h-4" /> View Reports
                         </button>
                     </div>
                 </div>
@@ -45,7 +45,7 @@
                         <div class="flex items-center justify-between mb-2">
                             <span class="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">Total Users</span>
                             <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-50 to-blue-100 flex items-center justify-center group-hover:from-blue-100 group-hover:to-blue-200 transition-all duration-300 shadow-inner">
-                                <span class="text-sm">👥</span>
+                                <Users class="w-4 h-4" />
                             </div>
                         </div>
                         <div class="text-xl font-bold text-slate-900">1,245</div>
@@ -58,7 +58,7 @@
                         <div class="flex items-center justify-between mb-2">
                             <span class="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">Active</span>
                             <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-emerald-50 to-emerald-100 flex items-center justify-center shadow-inner">
-                                <span class="text-sm">✅</span>
+                                <CheckCircle2 class="w-4 h-4" />
                             </div>
                         </div>
                         <div class="text-xl font-bold text-emerald-600">1,198</div>
@@ -68,7 +68,7 @@
                         <div class="flex items-center justify-between mb-2">
                             <span class="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">Inactive</span>
                             <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-slate-100 to-slate-200 flex items-center justify-center shadow-inner">
-                                <span class="text-sm">💤</span>
+                                <Moon class="w-4 h-4" />
                             </div>
                         </div>
                         <div class="text-xl font-bold text-slate-500">35</div>
@@ -78,17 +78,17 @@
                         <div class="flex items-center justify-between mb-2">
                             <span class="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">Locked</span>
                             <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-rose-50 to-rose-100 flex items-center justify-center shadow-inner">
-                                <span class="text-sm">🔒</span>
+                                <Lock class="w-4 h-4" />
                             </div>
                         </div>
                         <div class="text-xl font-bold text-rose-600">12</div>
-                        <div class="text-[10px] text-rose-600 font-semibold mt-1">⚠️ Action needed</div>
+                        <div class="text-[10px] text-rose-600 font-semibold mt-1"><AlertTriangle class="w-3.5 h-3.5 inline" /> Action needed</div>
                     </div>
                     <div class="group bg-white rounded-2xl border border-slate-200/60 p-4 transition-all duration-300 hover:shadow-2xl hover:-translate-y-1 hover:border-purple-200/60 shadow-md backdrop-blur-sm cursor-pointer">
                         <div class="flex items-center justify-between mb-2">
                             <span class="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">Roles</span>
                             <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-purple-50 to-purple-100 flex items-center justify-center shadow-inner">
-                                <span class="text-sm">🎭</span>
+                                <Clapperboard class="w-4 h-4" />
                             </div>
                         </div>
                         <div class="text-xl font-bold text-purple-600">24</div>
@@ -98,7 +98,7 @@
                         <div class="flex items-center justify-between mb-2">
                             <span class="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">Permissions</span>
                             <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-amber-50 to-amber-100 flex items-center justify-center shadow-inner">
-                                <span class="text-sm">🔑</span>
+                                <KeyRound class="w-4 h-4" />
                             </div>
                         </div>
                         <div class="text-xl font-bold text-amber-600">156</div>
@@ -108,7 +108,7 @@
                         <div class="flex items-center justify-between mb-2">
                             <span class="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">Modules</span>
                             <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-50 to-blue-100 flex items-center justify-center shadow-inner">
-                                <span class="text-sm">📦</span>
+                                <Archive class="w-4 h-4" />
                             </div>
                         </div>
                         <div class="text-xl font-bold text-blue-600">18</div>
@@ -118,7 +118,7 @@
                         <div class="flex items-center justify-between mb-2">
                             <span class="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">Online</span>
                             <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-teal-50 to-teal-100 flex items-center justify-center shadow-inner">
-                                <span class="text-sm">🟢</span>
+                                <Circle class="w-4 h-4" />
                             </div>
                         </div>
                         <div class="text-xl font-bold text-teal-600">87</div>
@@ -139,7 +139,7 @@
                                 User Activity
                             </h3>
                             <div class="relative">
-                                <span class="absolute inset-y-0 left-0 flex items-center pl-2.5">🔍</span>
+                                <span class="absolute inset-y-0 left-0 flex items-center pl-2.5"><Search class="w-4 h-4" /></span>
                                 <input type="text" placeholder="Search activity..." class="w-48 pl-8 pr-3 py-1.5 bg-white border border-slate-200 rounded-lg text-[11px] focus:ring-2 focus:ring-blue-500 shadow-sm" />
                             </div>
                         </div>
@@ -191,11 +191,11 @@
                                 <span class="w-1.5 h-5 bg-blue-500 rounded-full"></span>
                                 Reports & Statistics
                             </h3>
-                            <button class="px-4 py-2 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl text-xs font-semibold text-slate-600 transition-all duration-200 shadow-sm hover:shadow-md">📤 Export</button>
+                            <button class="px-4 py-2 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl text-xs font-semibold text-slate-600 transition-all duration-200 shadow-sm hover:shadow-md"><Upload class="w-4 h-4" /> Export</button>
                         </div>
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
                             <div class="p-5 bg-gradient-to-br from-slate-50 to-slate-100/50 border border-slate-100 rounded-xl shadow-sm">
-                                <h4 class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-4">📈 User Growth</h4>
+                                <h4 class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-4"><TrendingUp class="w-3.5 h-3.5 inline" /> User Growth</h4>
                                 <div class="flex items-end gap-2 h-32">
                                     <div v-for="(bar, i) in userGrowth" :key="i" class="flex-1 flex flex-col items-center gap-1">
                                         <div class="w-full bg-gradient-to-t from-blue-500 to-blue-400 rounded-t-lg hover:from-blue-600 hover:to-blue-500 transition-colors cursor-pointer shadow-lg shadow-blue-500/10" :style="{ height: (bar.value / 100) * 100 + '%' }" :title="bar.month + ': ' + bar.value"></div>
@@ -209,7 +209,7 @@
                                 </div>
                             </div>
                             <div class="p-5 bg-gradient-to-br from-slate-50 to-slate-100/50 border border-slate-100 rounded-xl shadow-sm">
-                                <h4 class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-4">🎭 Role Distribution</h4>
+                                <h4 class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-4"><Clapperboard class="w-3.5 h-3.5 inline" /> Role Distribution</h4>
                                 <div class="space-y-3">
                                     <div v-for="role in roleDistribution" :key="role.name" class="flex items-center gap-2 text-xs">
                                         <span class="w-20 text-slate-600 truncate">{{ role.name }}</span>
@@ -234,31 +234,31 @@
                         </h3>
                         <div class="grid grid-cols-2 gap-2">
                             <button @click="quickAction('create-user')" class="p-3 bg-gradient-to-br from-blue-50 to-blue-100/50 hover:from-blue-100 hover:to-blue-200 border border-blue-100 rounded-xl text-left transition-all duration-200 hover:shadow-md hover:-translate-y-0.5 group">
-                                <span class="text-lg">👤</span>
+                                <User class="w-5 h-5" />
                                 <p class="text-[11px] font-semibold text-blue-700 mt-1">Create User</p>
                             </button>
                             <button @click="quickAction('create-role')" class="p-3 bg-gradient-to-br from-purple-50 to-purple-100/50 hover:from-purple-100 hover:to-purple-200 border border-purple-100 rounded-xl text-left transition-all duration-200 hover:shadow-md hover:-translate-y-0.5 group">
-                                <span class="text-lg">🎭</span>
+                                <Clapperboard class="w-5 h-5" />
                                 <p class="text-[11px] font-semibold text-purple-700 mt-1">Create Role</p>
                             </button>
                             <button @click="quickAction('assign-permissions')" class="p-3 bg-gradient-to-br from-amber-50 to-amber-100/50 hover:from-amber-100 hover:to-amber-200 border border-amber-100 rounded-xl text-left transition-all duration-200 hover:shadow-md hover:-translate-y-0.5 group">
-                                <span class="text-lg">🔑</span>
+                                <KeyRound class="w-5 h-5" />
                                 <p class="text-[11px] font-semibold text-amber-700 mt-1">Assign Permissions</p>
                             </button>
                             <button @click="quickAction('reset-password')" class="p-3 bg-gradient-to-br from-rose-50 to-rose-100/50 hover:from-rose-100 hover:to-rose-200 border border-rose-100 rounded-xl text-left transition-all duration-200 hover:shadow-md hover:-translate-y-0.5 group">
-                                <span class="text-lg">🔐</span>
+                                <LockKeyhole class="w-5 h-5" />
                                 <p class="text-[11px] font-semibold text-rose-700 mt-1">Reset Password</p>
                             </button>
                             <button @click="quickAction('unlock-account')" class="p-3 bg-gradient-to-br from-emerald-50 to-emerald-100/50 hover:from-emerald-100 hover:to-emerald-200 border border-emerald-100 rounded-xl text-left transition-all duration-200 hover:shadow-md hover:-translate-y-0.5 group">
-                                <span class="text-lg">🔓</span>
+                                <LockOpen class="w-5 h-5" />
                                 <p class="text-[11px] font-semibold text-emerald-700 mt-1">Unlock Account</p>
                             </button>
                             <button @click="quickAction('manage-modules')" class="p-3 bg-gradient-to-br from-blue-50 to-blue-100/50 hover:from-blue-100 hover:to-blue-200 border border-blue-100 rounded-xl text-left transition-all duration-200 hover:shadow-md hover:-translate-y-0.5 group">
-                                <span class="text-lg">📦</span>
+                                <Archive class="w-5 h-5" />
                                 <p class="text-[11px] font-semibold text-blue-700 mt-1">Manage Modules</p>
                             </button>
                             <button @click="quickAction('system-settings')" class="p-3 bg-gradient-to-br from-teal-50 to-teal-100/50 hover:from-teal-100 hover:to-teal-200 border border-teal-100 rounded-xl text-left transition-all duration-200 hover:shadow-md hover:-translate-y-0.5 group col-span-2">
-                                <span class="text-lg">⚙️</span>
+                                <Settings class="w-5 h-5" />
                                 <p class="text-[11px] font-semibold text-teal-700 mt-1">Open System Settings</p>
                             </button>
                         </div>
@@ -275,17 +275,17 @@
                         <div class="p-4 space-y-3">
                             <div class="flex items-center justify-between p-3 bg-gradient-to-r from-rose-50 to-rose-100/50 border border-rose-100 rounded-xl hover:shadow-md transition-all duration-200">
                                 <div class="flex items-center gap-2">
-                                    <span class="text-lg">🚫</span>
+                                    <Ban class="w-5 h-5" />
                                     <div>
                                         <p class="text-xs font-bold text-rose-800">Failed Login Attempts</p>
                                         <p class="text-[10px] text-rose-600">23 attempts today</p>
                                     </div>
                                 </div>
-                                <span class="text-xs font-bold text-rose-700 bg-rose-100 px-2 py-0.5 rounded-lg">⚠️ High</span>
+                                <span class="text-xs font-bold text-rose-700 bg-rose-100 px-2 py-0.5 rounded-lg"><AlertTriangle class="w-3.5 h-3.5 inline" /> High</span>
                             </div>
                             <div class="flex items-center justify-between p-3 bg-gradient-to-r from-amber-50 to-amber-100/50 border border-amber-100 rounded-xl hover:shadow-md transition-all duration-200">
                                 <div class="flex items-center gap-2">
-                                    <span class="text-lg">🔒</span>
+                                    <Lock class="w-5 h-5" />
                                     <div>
                                         <p class="text-xs font-bold text-amber-800">Locked Accounts</p>
                                         <p class="text-[10px] text-amber-600">12 accounts locked</p>
@@ -295,7 +295,7 @@
                             </div>
                             <div class="flex items-center justify-between p-3 bg-gradient-to-r from-blue-50 to-blue-100/50 border border-blue-100 rounded-xl hover:shadow-md transition-all duration-200">
                                 <div class="flex items-center gap-2">
-                                    <span class="text-lg">🔐</span>
+                                    <LockKeyhole class="w-5 h-5" />
                                     <div>
                                         <p class="text-xs font-bold text-blue-800">Recent Password Resets</p>
                                         <p class="text-[10px] text-blue-600">8 resets this week</p>
@@ -305,7 +305,7 @@
                             </div>
                             <div class="flex items-center justify-between p-3 bg-gradient-to-r from-purple-50 to-purple-100/50 border border-purple-100 rounded-xl hover:shadow-md transition-all duration-200">
                                 <div class="flex items-center gap-2">
-                                    <span class="text-lg">🔑</span>
+                                    <KeyRound class="w-5 h-5" />
                                     <div>
                                         <p class="text-xs font-bold text-purple-800">Permission Changes</p>
                                         <p class="text-[10px] text-purple-600">5 changes today</p>
@@ -315,7 +315,7 @@
                             </div>
                             <div class="flex items-center justify-between p-3 bg-gradient-to-r from-indigo-50 to-indigo-100/50 border border-indigo-100 rounded-xl hover:shadow-md transition-all duration-200">
                                 <div class="flex items-center gap-2">
-                                    <span class="text-lg">🎭</span>
+                                    <Clapperboard class="w-5 h-5" />
                                     <div>
                                         <p class="text-xs font-bold text-indigo-800">Role Changes</p>
                                         <p class="text-[10px] text-indigo-600">3 changes today</p>
@@ -362,7 +362,7 @@
                                 <span class="text-[11px] text-slate-500">{{ info.label }}</span>
                                 <div class="flex items-center gap-1.5">
                                     <span class="text-[11px] font-semibold text-slate-800">{{ info.value }}</span>
-                                    <button @click="copyToClipboard(info.value)" class="p-1 hover:bg-slate-100 rounded-lg text-slate-400 hover:text-blue-600 transition-colors" title="Copy">📋</button>
+                                    <button @click="copyToClipboard(info.value)" class="p-1 hover:bg-slate-100 rounded-lg text-slate-400 hover:text-blue-600 transition-colors" title="Copy"><ClipboardList class="w-4 h-4" /></button>
                                 </div>
                             </div>
                         </div>
@@ -376,6 +376,7 @@
 <script setup>
 import { ref } from 'vue';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import { RefreshCw, Upload, ClipboardList, BarChart3, Users, CheckCircle2, Moon, Lock, AlertTriangle, Clapperboard, KeyRound, Archive, Circle, Search, TrendingUp, User, LockKeyhole, LockOpen, Settings, Ban } from 'lucide-vue-next';
 
 const userActivities = ref([
     { id: 1, avatar: 'JD', user: 'John Dela Cruz', email: 'john@monti.com', action: 'Login', ip: '192.168.1.100', timestamp: '2 mins ago', status: 'Success' },

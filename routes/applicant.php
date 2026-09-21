@@ -10,9 +10,9 @@ use App\Http\Controllers\Applicant\Profile\ProfileController;
 use App\Http\Controllers\Applicant\Jobs\JobsController;
 use App\Http\Controllers\Applicant\Applications\ApplicationController;
 use App\Http\Controllers\Applicant\Interviews\InterviewsController;
-use App\Http\Controllers\Applicant\Offers\OffersController;
 use App\Http\Controllers\Applicant\Notifications\NotificationsController;
 use App\Http\Controllers\Applicant\Account\AccountController;
+use App\Http\Controllers\Applicant\Onboarding\OnboardingController;
 
 /*
 |--------------------------------------------------------------------------
@@ -94,23 +94,6 @@ Route::middleware(['auth:applicant'])->prefix('applicant')->name('applicant.')->
     });
 
     // ============================================
-    // ✅ APPLICANT JOB OFFERS
-    // ============================================
-    Route::prefix('offers')->name('offers.')->group(function () {
-        Route::get('/', [OffersController::class, 'index'])->name('index');
-        Route::get('/pending', [OffersController::class, 'pending'])->name('pending');
-        Route::get('/accepted', [OffersController::class, 'accepted'])->name('accepted');
-        Route::get('/declined', [OffersController::class, 'declined'])->name('declined');
-        Route::get('/expired', [OffersController::class, 'expired'])->name('expired');
-        Route::get('/{id}', [OffersController::class, 'show'])->name('show');
-        Route::get('/{id}/details', [OffersController::class, 'details'])->name('details');
-        Route::get('/{id}/contract', [OffersController::class, 'viewContract'])->name('contract');
-        Route::post('/{id}/accept', [OffersController::class, 'accept'])->name('accept');
-        Route::post('/{id}/decline', [OffersController::class, 'decline'])->name('decline');
-        Route::post('/{id}/sign-contract', [OffersController::class, 'signContract'])->name('sign-contract');
-    });
-
-    // ============================================
     // ✅ APPLICANT NOTIFICATIONS - FIXED DUPLICATE READ
     // ============================================
     Route::prefix('notifications')->name('notifications.')->group(function () {
@@ -122,18 +105,17 @@ Route::middleware(['auth:applicant'])->prefix('applicant')->name('applicant.')->
         
         // API endpoints
         Route::get('/count', [NotificationsController::class, 'count'])->name('count');
-        
+
+        // Bulk actions (must be registered BEFORE the wildcard {id} routes)
+        Route::post('/mark-all-read', [NotificationsController::class, 'markAllAsRead'])->name('mark-all-read');
+        Route::delete('/delete-all', [NotificationsController::class, 'deleteAll'])->name('delete-all');
+
         // Single notification actions
         Route::get('/{id}', [NotificationsController::class, 'show'])->name('show');
         Route::get('/{id}/details', [NotificationsController::class, 'details'])->name('details');
         // FIXED: Changed from 'read' to 'mark-read' to avoid duplicate
         Route::post('/{id}/mark-read', [NotificationsController::class, 'markAsRead'])->name('mark-read');
-        
-        // Bulk actions
-        // FIXED: Changed from 'readAll' to 'mark-all-read' for clarity
-        Route::post('/mark-all-read', [NotificationsController::class, 'markAllAsRead'])->name('mark-all-read');
         Route::delete('/{id}', [NotificationsController::class, 'destroy'])->name('destroy');
-        Route::delete('/delete-all', [NotificationsController::class, 'deleteAll'])->name('delete-all');
     });
 
     // ============================================
@@ -151,6 +133,15 @@ Route::middleware(['auth:applicant'])->prefix('applicant')->name('applicant.')->
         Route::post('/email/verify', [AccountController::class, 'sendVerification'])->name('email.verify');
         Route::post('/deactivate', [AccountController::class, 'deactivate'])->name('deactivate');
         Route::post('/reactivate', [AccountController::class, 'reactivate'])->name('reactivate');
+    });
+
+    // ============================================
+    // ✅ APPLICANT ONBOARDING
+    // ============================================
+    Route::prefix('onboarding')->name('onboarding.')->group(function () {
+        Route::get('/', [OnboardingController::class, 'index'])->name('index');
+        Route::post('/items/{item}/submit', [OnboardingController::class, 'submitItem'])->name('items.submit');
+        Route::post('/activities/{activity}/attend', [OnboardingController::class, 'confirmAttendance'])->name('activities.attend');
     });
 
     // ============================================

@@ -7,6 +7,7 @@
 import { ref, computed } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import { MapPin, Search } from 'lucide-vue-next';
 
 // ============================================
 // PROPS
@@ -49,7 +50,25 @@ const isProcessing = ref(false);
 // ============================================
 // FILTERS
 // ============================================
-const filters = ['All', 'Pending', 'Under Review', 'Shortlisted', 'Interview', 'Hired', 'Rejected', 'Withdrawn'];
+const filters = [
+    'All',
+    'Submitted',
+    'Screening',
+    'Shortlisted',
+    'Interview Scheduled',
+    'Initial Interview',
+    'Final Interview',
+    'Interviewed',
+    'Selected',
+    'Job Offer',
+    'Offer Accepted',
+    'Pre-employment',
+    'Onboard',
+    'Onboarding',
+    'Hired',
+    'Rejected',
+    'Withdrawn',
+];
 
 // ============================================
 // COMPUTED - Filtered Applications
@@ -77,14 +96,14 @@ const filteredApplications = computed(() => {
 // ============================================
 const metrics = computed(() => {
     const total = props.applications?.length || 0;
-    const pending = props.applications?.filter((a: any) => a.status === 'Pending').length || 0;
-    const underReview = props.applications?.filter((a: any) => a.status === 'Under Review').length || 0;
+    const inProgress = props.applications?.filter((a: any) => a.status === 'Submitted' || a.status === 'Screening').length || 0;
+    const shortlisted = props.applications?.filter((a: any) => a.status === 'Shortlisted').length || 0;
     const hired = props.applications?.filter((a: any) => a.status === 'Hired').length || 0;
     
     return [
         { label: 'Total Applications', value: total, tone: 'navy', subtext: 'All applications' },
-        { label: 'Pending', value: pending, tone: 'gold', subtext: 'Awaiting review' },
-        { label: 'Under Review', value: underReview, tone: 'info', subtext: 'Being evaluated' },
+        { label: 'In Progress', value: inProgress, tone: 'gold', subtext: 'Submitted & screening' },
+        { label: 'Shortlisted', value: shortlisted, tone: 'info', subtext: 'Shortlisted candidates' },
         { label: 'Hired', value: hired, tone: 'success', subtext: 'Successful hires' },
     ];
 });
@@ -128,10 +147,19 @@ function handleConfirm() {
 
 function getStatusColor(status: string): string {
     const colors: Record<string, string> = {
-        'Pending': 'bg-[#FBF3E3] text-[#8A6116] border-[#EFD9AA]',
-        'Under Review': 'bg-[#EAF1F8] text-[#1F4E79] border-[#C6DAEC]',
+        'Submitted': 'bg-[#FBF3E3] text-[#8A6116] border-[#EFD9AA]',
+        'Screening': 'bg-[#EAF1F8] text-[#1F4E79] border-[#C6DAEC]',
         'Shortlisted': 'bg-[#F1EDF8] text-[#5B4590] border-[#D9CDEF]',
-        'Interview': 'bg-[#EAF0F8] text-[#173A63] border-[#C7D8EE]',
+        'Interview Scheduled': 'bg-[#EAF0F8] text-[#173A63] border-[#C7D8EE]',
+        'Initial Interview': 'bg-[#EAF0F8] text-[#173A63] border-[#C7D8EE]',
+        'Final Interview': 'bg-[#EAF0F8] text-[#173A63] border-[#C7D8EE]',
+        'Interviewed': 'bg-[#EAF0F8] text-[#173A63] border-[#C7D8EE]',
+        'Selected': 'bg-[#EAF4EE] text-[#2F6B45] border-[#BFE0CB]',
+        'Job Offer': 'bg-[#FBF3E3] text-[#8A6116] border-[#EFD9AA]',
+        'Offer Accepted': 'bg-[#EAF4EE] text-[#2F6B45] border-[#BFE0CB]',
+        'Pre-employment': 'bg-[#EAF4EE] text-[#2F6B45] border-[#BFE0CB]',
+        'Onboard': 'bg-[#EAF4EE] text-[#2F6B45] border-[#BFE0CB]',
+        'Onboarding': 'bg-[#EAF4EE] text-[#2F6B45] border-[#BFE0CB]',
         'Hired': 'bg-[#EAF4EE] text-[#2F6B45] border-[#BFE0CB]',
         'Rejected': 'bg-[#FBEAE8] text-[#9C3B2E] border-[#F0CAC4]',
         'Withdrawn': 'bg-[#F1EFEA] text-[#6B6559] border-[#E1DCCF]',
@@ -141,10 +169,19 @@ function getStatusColor(status: string): string {
 
 function getStatusIcon(status: string): string {
     const icons: Record<string, string> = {
-        'Pending': '⏳',
-        'Under Review': '🔍',
+        'Submitted': '📋',
+        'Screening': '🔍',
         'Shortlisted': '⭐',
-        'Interview': '📅',
+        'Interview Scheduled': '📅',
+        'Initial Interview': '📅',
+        'Final Interview': '🎯',
+        'Interviewed': '🎤',
+        'Selected': '✅',
+        'Job Offer': '💼',
+        'Offer Accepted': '🤝',
+        'Pre-employment': '📝',
+        'Onboard': '🚀',
+        'Onboarding': '🚀',
         'Hired': '🎉',
         'Rejected': '❌',
         'Withdrawn': '🚫',
@@ -153,22 +190,35 @@ function getStatusIcon(status: string): string {
 }
 
 function getProgressSteps(status: string): string[] {
-    const steps = ['Application Submitted', 'Screening', 'Shortlisted', 'Interview', 'Offer', 'Hired'];
+    const steps = ['Application Submitted', 'Screening', 'Shortlisted', 'Interview', 'Hired'];
     const statusMap: Record<string, number> = {
-        'Pending': 0,
-        'Under Review': 1,
+        'Submitted': 0,
+        'Screening': 1,
         'Shortlisted': 2,
-        'Interview': 3,
-        'Hired': 5,
+        'Interview Scheduled': 3,
+        'Initial Interview': 3,
+        'Final Interview': 3,
+        'Interviewed': 3,
+        'Selected': 3,
+        'Job Offer': 4,
+        'Offer Accepted': 4,
+        'Pre-employment': 4,
+        'Onboard': 4,
+        'Onboarding': 4,
+        'Hired': 4,
         'Rejected': -1,
         'Withdrawn': -1,
     };
     
     const currentIndex = statusMap[status] ?? 0;
+
+    const isTerminal = status === 'Hired';
     
     return steps.map((step, index) => {
-        if (index <= currentIndex && status !== 'Rejected' && status !== 'Withdrawn') {
+        if (index < currentIndex && status !== 'Rejected' && status !== 'Withdrawn') {
             return `✓ ${step}`;
+        } else if (index === currentIndex && status !== 'Rejected' && status !== 'Withdrawn') {
+            return isTerminal && index === steps.length - 1 ? `✓ ${step}` : `● ${step}`;
         } else if (status === 'Rejected') {
             return index === 0 ? '✓ Submitted' : '✗ ' + step;
         } else if (status === 'Withdrawn') {
@@ -411,7 +461,7 @@ function confirmWithdraw() {
                                                     <span class="w-px h-3 bg-[#E1DCCF]"></span>
                                                     <span>{{ app.employment_type || 'N/A' }}</span>
                                                     <span class="w-px h-3 bg-[#E1DCCF]"></span>
-                                                    <span>📍 {{ app.work_location || 'On-site' }}</span>
+                                                    <span class="inline-flex items-center gap-1"><MapPin class="w-3.5 h-3.5" /> {{ app.work_location || 'On-site' }}</span>
                                                 </div>
                                             </div>
                                         </div>
@@ -478,7 +528,7 @@ function confirmWithdraw() {
                                         </button>
                                         <!-- ✅ Withdraw Button with Confirmation -->
                                         <button
-                                            v-if="app.status === 'Pending' || app.status === 'Under Review'"
+                                            v-if="['Submitted', 'Screening', 'Shortlisted', 'Interview Scheduled', 'Initial Interview', 'Final Interview', 'Interviewed'].includes(app.status)"
                                             @click="withdrawApplication(app)"
                                             class="px-4 py-1.5 bg-white border border-[#F0CAC4] hover:bg-[#FBEAE8] text-[#9C3B2E] rounded-lg text-[10px] font-semibold transition-all duration-200"
                                         >
@@ -488,18 +538,11 @@ function confirmWithdraw() {
                                             Withdraw
                                         </button>
                                         <Link
-                                            v-if="app.status === 'Hired'"
-                                            :href="route('applicant.offers.index')"
-                                            class="px-4 py-1.5 bg-[#2F6B45] hover:bg-[#265837] text-white rounded-lg text-[10px] font-semibold transition-all duration-200 shadow-sm"
-                                        >
-                                            🎉 View Offer
-                                        </Link>
-                                        <Link
                                             v-if="app.status === 'Rejected' || app.status === 'Withdrawn'"
                                             :href="route('applicant.jobs.index')"
                                             class="px-4 py-1.5 bg-[#14304D] hover:bg-[#0F233B] text-white rounded-lg text-[10px] font-semibold transition-all duration-200 shadow-sm"
                                         >
-                                            🔍 Browse Jobs
+                                            <Search class="w-3.5 h-3.5 inline mr-1" />Browse Jobs
                                         </Link>
                                     </div>
                                 </div>
@@ -521,7 +564,7 @@ function confirmWithdraw() {
                                 :href="route('applicant.jobs.index')"
                                 class="inline-flex items-center gap-2 px-4 py-2 bg-[#14304D] hover:bg-[#0F233B] text-white rounded-lg text-xs font-bold transition-all duration-200 shadow-sm"
                             >
-                                🔍 Browse Jobs
+                                <Search class="w-4 h-4" />Browse Jobs
                             </Link>
                         </div>
                     </div>

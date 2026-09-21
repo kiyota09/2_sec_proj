@@ -7,9 +7,9 @@
                      :class="[status === 403 ? 'bg-red-500/10' : 'bg-amber-500/10']"
                 >
                     <div class="flex items-center justify-center h-full">
-                        <span class="text-4xl" v-if="status === 403">🔒</span>
-                        <span class="text-4xl" v-else-if="status === 404">🔍</span>
-                        <span class="text-4xl" v-else>⚠️</span>
+                        <Lock v-if="status === 403" class="w-8 h-8" />
+                        <Search v-else-if="status === 404" class="w-8 h-8" />
+                        <AlertTriangle v-else class="w-8 h-8" />
                     </div>
                 </div>
 
@@ -49,6 +49,7 @@
 <script setup>
 import { Link } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import { Lock, Search, AlertTriangle } from 'lucide-vue-next';
 
 const props = defineProps({
     status: {

@@ -34,10 +34,10 @@
                 Create New Profile
               </button>
               <button @click="triggerAction('export')" class="flex items-center gap-2 px-4 py-2.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-xl text-sm font-medium transition-all duration-200 shadow-sm hover:shadow-md hover:-translate-y-0.5">
-                📤 Export CSV
+                <Upload class="w-4 h-4" /> Export CSV
               </button>
               <button @click="triggerAction('print')" class="flex items-center gap-2 px-4 py-2.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-xl text-sm font-medium transition-all duration-200 shadow-sm hover:shadow-md hover:-translate-y-0.5">
-                🖨️ Print Profile
+                <Printer class="w-4 h-4" /> Print Profile
               </button>
             </div>
           </div>
@@ -92,7 +92,7 @@
                     'px-4 py-3 text-left text-xs transition-all duration-200 flex items-center justify-between'
                   ]"
                 >
-                  <span>{{ tab.label }}</span>
+                  <span class="flex items-center gap-2"><component :is="tab.icon" class="w-4 h-4" />{{ tab.label }}</span>
                   <span v-if="activeTab === tab.id" class="w-1.5 h-1.5 rounded-full bg-blue-500 shadow-lg shadow-blue-500/30"></span>
                 </button>
               </nav>
@@ -102,33 +102,33 @@
             <div class="bg-white rounded-2xl border border-slate-200/60 shadow-lg hover:shadow-2xl transition-all duration-300 hover:-translate-y-1 backdrop-blur-sm p-5">
               <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Operational Controls</h3>
               <div class="grid grid-cols-2 gap-2">
-                <button @click="triggerAction('promote')" class="p-3 bg-gradient-to-r from-slate-50 to-slate-100/50 hover:from-blue-50 hover:to-blue-100 border border-slate-200 hover:border-blue-200 rounded-xl text-left text-xs font-semibold text-slate-700 hover:text-blue-700 transition-all duration-200 hover:shadow-md hover:-translate-y-0.5">
-                  📈 Promote
+                <button @click="triggerAction('promote')" class="p-3 bg-gradient-to-r from-slate-50 to-slate-100/50 hover:from-blue-50 hover:to-blue-100 border border-slate-200 hover:border-blue-200 rounded-xl text-left text-xs font-semibold text-slate-700 hover:text-blue-700 transition-all duration-200 hover:shadow-md hover:-translate-y-0.5 flex items-center gap-1.5">
+                  <TrendingUp class="w-4 h-4" /> Promote
                 </button>
-                <button @click="triggerAction('demote')" class="p-3 bg-gradient-to-r from-slate-50 to-slate-100/50 hover:from-slate-50 hover:to-slate-100 border border-slate-200 rounded-xl text-left text-xs font-semibold text-slate-700 transition-all duration-200 hover:shadow-md hover:-translate-y-0.5">
-                  📉 Demote
+                <button @click="triggerAction('demote')" class="p-3 bg-gradient-to-r from-slate-50 to-slate-100/50 hover:from-slate-50 hover:to-slate-100 border border-slate-200 rounded-xl text-left text-xs font-semibold text-slate-700 transition-all duration-200 hover:shadow-md hover:-translate-y-0.5 flex items-center gap-1.5">
+                  <TrendingDown class="w-4 h-4" /> Demote
                 </button>
-                <button @click="triggerAction('transfer')" class="p-3 bg-gradient-to-r from-slate-50 to-slate-100/50 hover:from-slate-50 hover:to-slate-100 border border-slate-200 rounded-xl text-left text-xs font-semibold text-slate-700 transition-all duration-200 hover:shadow-md hover:-translate-y-0.5">
-                  🔄 Transfer
+                <button @click="triggerAction('transfer')" class="p-3 bg-gradient-to-r from-slate-50 to-slate-100/50 hover:from-slate-50 hover:to-slate-100 border border-slate-200 rounded-xl text-left text-xs font-semibold text-slate-700 transition-all duration-200 hover:shadow-md hover:-translate-y-0.5 flex items-center gap-1.5">
+                  <RefreshCw class="w-4 h-4" /> Transfer
                 </button>
-                <button @click="triggerAction('duplicate')" class="p-3 bg-gradient-to-r from-slate-50 to-slate-100/50 hover:from-slate-50 hover:to-slate-100 border border-slate-200 rounded-xl text-left text-xs font-semibold text-slate-700 transition-all duration-200 hover:shadow-md hover:-translate-y-0.5">
-                  📋 Duplicate
+                <button @click="triggerAction('duplicate')" class="p-3 bg-gradient-to-r from-slate-50 to-slate-100/50 hover:from-slate-50 hover:to-slate-100 border border-slate-200 rounded-xl text-left text-xs font-semibold text-slate-700 transition-all duration-200 hover:shadow-md hover:-translate-y-0.5 flex items-center gap-1.5">
+                  <ClipboardList class="w-4 h-4" /> Duplicate
                 </button>
-                <button @click="triggerAction('archive')" class="p-3 bg-gradient-to-r from-amber-50 to-amber-100/50 hover:from-amber-100 hover:to-amber-200 border border-amber-200 text-amber-800 rounded-xl text-left text-xs font-semibold transition-all duration-200 hover:shadow-md hover:-translate-y-0.5">
-                  📦 Archive
+                <button @click="triggerAction('archive')" class="p-3 bg-gradient-to-r from-amber-50 to-amber-100/50 hover:from-amber-100 hover:to-amber-200 border border-amber-200 text-amber-800 rounded-xl text-left text-xs font-semibold transition-all duration-200 hover:shadow-md hover:-translate-y-0.5 flex items-center gap-1.5">
+                  <Archive class="w-4 h-4" /> Archive
                 </button>
-                <button @click="triggerAction('terminate')" class="p-3 bg-gradient-to-r from-rose-50 to-rose-100/50 hover:from-rose-100 hover:to-rose-200 border border-rose-200 text-rose-800 rounded-xl text-left text-xs font-semibold transition-all duration-200 hover:shadow-md hover:-translate-y-0.5">
-                  🚫 Terminate
+                <button @click="triggerAction('terminate')" class="p-3 bg-gradient-to-r from-rose-50 to-rose-100/50 hover:from-rose-100 hover:to-rose-200 border border-rose-200 text-rose-800 rounded-xl text-left text-xs font-semibold transition-all duration-200 hover:shadow-md hover:-translate-y-0.5 flex items-center gap-1.5">
+                  <Ban class="w-4 h-4" /> Terminate
                 </button>
               </div>
 
               <div class="mt-4 pt-4 border-t border-slate-100 space-y-2">
                 <button @click="triggerAction('assets')" class="w-full text-left text-xs text-blue-600 hover:text-blue-700 font-semibold flex items-center justify-between p-2 hover:bg-blue-50 rounded-lg transition-colors">
-                  <span>💻 View Assigned Assets</span>
+                  <span class="flex items-center gap-2"><Monitor class="w-4 h-4" /> View Assigned Assets</span>
                   <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
                 </button>
                 <button @click="triggerAction('audit')" class="w-full text-left text-xs text-blue-600 hover:text-blue-700 font-semibold flex items-center justify-between p-2 hover:bg-blue-50 rounded-lg transition-colors">
-                  <span>⏱️ View Audit History</span>
+                  <span class="flex items-center gap-2"><Clock class="w-4 h-4" /> View Audit History</span>
                   <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
                 </button>
               </div>
@@ -410,8 +410,8 @@
                   <h3 class="text-xl font-bold text-slate-900">Employee Documents</h3>
                   <p class="text-sm text-slate-500 mt-0.5">Encrypted personal vault for verified files and credentials.</p>
                 </div>
-                <button class="px-4 py-2.5 bg-gradient-to-r from-slate-800 to-slate-900 hover:from-slate-700 hover:to-slate-800 text-white rounded-xl text-xs font-semibold transition-all duration-200 shadow-lg hover:shadow-xl hover:shadow-slate-500/25 hover:-translate-y-0.5">
-                  📤 Upload File
+                <button class="px-4 py-2.5 bg-gradient-to-r from-slate-800 to-slate-900 hover:from-slate-700 hover:to-slate-800 text-white rounded-xl text-xs font-semibold transition-all duration-200 shadow-lg hover:shadow-xl hover:shadow-slate-500/25 hover:-translate-y-0.5 flex items-center gap-2">
+                  <Upload class="w-4 h-4" /> Upload File
                 </button>
               </div>
 
@@ -419,7 +419,7 @@
                 <div v-for="doc in sampleDocuments" :key="doc.name" class="flex items-center justify-between p-4 bg-slate-50/80 border border-slate-100 rounded-xl hover:shadow-md transition-all duration-200 hover:bg-white group">
                   <div class="flex items-center gap-3">
                     <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-50 to-blue-100 flex items-center justify-center shadow-inner">
-                      <span class="text-lg">📄</span>
+                      <FileText class="w-5 h-5 text-blue-600" />
                     </div>
                     <div>
                       <p class="text-xs font-bold text-slate-800 group-hover:text-blue-700 transition-colors">{{ doc.name }}</p>
@@ -480,7 +480,7 @@
 
               <div class="bg-gradient-to-r from-slate-50 to-slate-100/50 border border-slate-200 rounded-xl p-4 flex items-start gap-3 shadow-sm">
                 <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-50 to-blue-100 flex items-center justify-center shadow-inner">
-                  <span class="text-lg">🛡️</span>
+                  <Shield class="w-5 h-5 text-blue-600" />
                 </div>
                 <div>
                   <p class="text-xs font-bold text-slate-800">No Disciplinary Incidents Registered</p>
@@ -533,19 +533,23 @@
 <script setup>
 import { ref } from "vue";
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import {
+    Upload, Printer, TrendingUp, TrendingDown, RefreshCw, ClipboardList, Archive, Ban,
+    Monitor, Clock, FileText, Shield, User, MapPin, Building2, CreditCard, Folder, GraduationCap
+} from 'lucide-vue-next';
 
 // Dynamic Record Tab State
 const activeTab = ref("personal");
 
 const tabs = [
-  { id: "personal", label: "👦 Personal & Contact Info" },
-  { id: "address", label: "📍 Registered Addresses" },
-  { id: "employment", label: "🏢 Employment & Structure" },
-  { id: "payroll", label: "💳 Payroll & Attendance Reference" },
-  { id: "documents", label: "📁 Digital Document Locker" },
-  { id: "qualifications", label: "🎓 Qualifications & Skills" },
-  { id: "performance", label: "📈 Performance Reviews" },
-  { id: "history", label: "🕒 System Change Log" }
+  { id: "personal", icon: User, label: "Personal & Contact Info" },
+  { id: "address", icon: MapPin, label: "Registered Addresses" },
+  { id: "employment", icon: Building2, label: "Employment & Structure" },
+  { id: "payroll", icon: CreditCard, label: "Payroll & Attendance Reference" },
+  { id: "documents", icon: Folder, label: "Digital Document Locker" },
+  { id: "qualifications", icon: GraduationCap, label: "Qualifications & Skills" },
+  { id: "performance", icon: TrendingUp, label: "Performance Reviews" },
+  { id: "history", icon: Clock, label: "System Change Log" }
 ];
 
 // Complete Dataset Matching the Specifications Exactly

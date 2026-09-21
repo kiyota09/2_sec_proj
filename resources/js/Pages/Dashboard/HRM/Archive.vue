@@ -96,7 +96,7 @@
                         <div class="relative">
                             <span
                                 class="absolute inset-y-0 left-0 flex items-center pl-3"
-                                >🔍</span
+                                ><Search class="w-4 h-4" /></span
                             >
                             <input
                                 type="text"
@@ -154,12 +154,12 @@
                                             <button
                                                 class="px-3 py-1.5 bg-gradient-to-r from-emerald-50 to-emerald-100 hover:from-emerald-100 hover:to-emerald-200 text-emerald-700 rounded-xl text-[10px] font-semibold transition-all duration-200 shadow-sm hover:shadow-md border border-emerald-200"
                                             >
-                                                ↩️ Restore
+                                                <Undo2 class="w-4 h-4 inline" /> Restore
                                             </button>
                                             <button
                                                 class="px-3 py-1.5 bg-gradient-to-r from-rose-50 to-rose-100 hover:from-rose-100 hover:to-rose-200 text-rose-700 rounded-xl text-[10px] font-semibold transition-all duration-200 shadow-sm hover:shadow-md border border-rose-200"
                                             >
-                                                🗑️ Delete
+                                                <Trash2 class="w-4 h-4 inline" /> Delete
                                             </button>
                                         </div>
                                     </td>
@@ -176,6 +176,7 @@
 <script setup>
 import { ref } from "vue";
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout.vue";
+import { Search, Undo2, Trash2 } from 'lucide-vue-next';
 
 const activeTab = ref("Employees");
 const tabs = [

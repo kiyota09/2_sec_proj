@@ -11,11 +11,10 @@ use App\Http\Controllers\hrm\DepartmentController;
 use App\Http\Controllers\hrm\EmployeeController;
 use App\Http\Controllers\hrm\PositionController;
 use App\Http\Controllers\hrm\EmploymentTypesController;
-use App\Http\Controllers\hrm\JobRequisitionsController;
+
 use App\Http\Controllers\hrm\JobPostingController;
-use App\Http\Controllers\hrm\InterviewsController;
-use App\Http\Controllers\hrm\JobOffersController;
 use App\Http\Controllers\hrm\OnboardingController;
+use App\Http\Controllers\hrm\OnboardingTemplateController;
 use App\Http\Controllers\hrm\TraineesController;
 use App\Http\Controllers\hrm\AttendanceController;
 use App\Http\Controllers\hrm\LeaveManagementController;
@@ -161,6 +160,21 @@ Route::prefix('hrm')->name('hrm.')->group(function () {
 
         Route::get('/employment-types', [EmploymentTypesController::class, 'index'])
             ->name('employment-types.index');
+
+        Route::get('/employment-types/get-active', [EmploymentTypesController::class, 'getActive'])
+            ->name('employment-types.get-active');
+
+        Route::post('/employment-types', [EmploymentTypesController::class, 'store'])
+            ->name('employment-types.store');
+
+        Route::patch('/employment-types/{employmentType}', [EmploymentTypesController::class, 'update'])
+            ->name('employment-types.update');
+
+        Route::delete('/employment-types/{employmentType}', [EmploymentTypesController::class, 'destroy'])
+            ->name('employment-types.destroy');
+
+        Route::post('/employment-types/{employmentType}/restore', [EmploymentTypesController::class, 'restore'])
+            ->name('employment-types.restore');
     });
 
 
@@ -317,6 +331,10 @@ Route::prefix('hrm')->name('hrm.')->group(function () {
         Route::post('/interviews/{interview}/complete', [InterviewController::class, 'complete'])
             ->name('interviews.complete');
 
+        // Advance a successful final-interview applicant to Onboarding
+        Route::post('/interviews/{interview}/advance-to-onboarding', [InterviewController::class, 'advanceToOnboarding'])
+            ->name('interviews.advance-to-onboarding');
+
         // Cancel interview
         Route::post('/interviews/{interview}/cancel', [InterviewController::class, 'cancel'])
             ->name('interviews.cancel');
@@ -325,22 +343,17 @@ Route::prefix('hrm')->name('hrm.')->group(function () {
         Route::post('/interviews/{interview}/reschedule', [InterviewController::class, 'reschedule'])
             ->name('interviews.reschedule');
 
+        // Mark interview as No Show
+        Route::post('/interviews/{interview}/no-show', [InterviewController::class, 'noShow'])
+            ->name('interviews.no-show');
+
+        // Select candidate after passed interview
+        Route::post('/interviews/{interview}/select', [InterviewController::class, 'selectCandidate'])
+            ->name('interviews.select');
+
         // Get available interviewers (users)
         Route::get('/interviewers', [InterviewController::class, 'getInterviewers'])
             ->name('interviews.interviewers');
-
-
-        /*
-        |----------------------------------------------------------------------
-        | Other Recruitment Pages
-        |----------------------------------------------------------------------
-        */
-
-        Route::get('/job-requisitions', [JobRequisitionsController::class, 'index'])
-            ->name('requisitions.index');
-
-        Route::get('/job-offers', [JobOffersController::class, 'index'])
-            ->name('offers.index');
     });
 
 
@@ -357,6 +370,95 @@ Route::prefix('hrm')->name('hrm.')->group(function () {
 
         Route::get('/trainees', [TraineesController::class, 'index'])
             ->name('trainees.index');
+
+        /*
+        |----------------------------------------------------------------------
+        | Templates (MUST be registered before the /{onboarding} wildcard)
+        |----------------------------------------------------------------------
+        */
+
+        Route::prefix('templates')->name('templates.')->group(function () {
+
+            Route::get('/', [OnboardingTemplateController::class, 'index'])
+                ->name('index');
+
+            Route::post('/', [OnboardingTemplateController::class, 'store'])
+                ->name('store');
+
+            Route::get('/{template}', [OnboardingTemplateController::class, 'show'])
+                ->name('show');
+
+            Route::put('/{template}', [OnboardingTemplateController::class, 'update'])
+                ->name('update');
+
+            Route::post('/{template}/duplicate', [OnboardingTemplateController::class, 'duplicate'])
+                ->name('duplicate');
+
+            Route::post('/{template}/set-status', [OnboardingTemplateController::class, 'setStatus'])
+                ->name('set-status');
+
+            Route::delete('/{template}', [OnboardingTemplateController::class, 'destroy'])
+                ->name('destroy');
+
+            Route::post('/{template}/items', [OnboardingTemplateController::class, 'storeItem'])
+                ->name('items.store');
+
+            Route::put('/{template}/items/{item}', [OnboardingTemplateController::class, 'updateItem'])
+                ->name('items.update');
+
+            Route::delete('/{template}/items/{item}', [OnboardingTemplateController::class, 'destroyItem'])
+                ->name('items.destroy');
+
+            Route::patch('/{template}/reorder', [OnboardingTemplateController::class, 'reorder'])
+                ->name('reorder');
+
+            Route::post('/{template}/activities', [OnboardingTemplateController::class, 'storeActivity'])
+                ->name('activities.store');
+
+            Route::put('/{template}/activities/{activity}', [OnboardingTemplateController::class, 'updateActivity'])
+                ->name('activities.update');
+
+            Route::delete('/{template}/activities/{activity}', [OnboardingTemplateController::class, 'destroyActivity'])
+                ->name('activities.destroy');
+
+            Route::patch('/{template}/activities/reorder', [OnboardingTemplateController::class, 'reorderActivities'])
+                ->name('activities.reorder');
+        });
+
+        // Detail + actions (registered after templates so the wildcard never
+        // captures the templates segment)
+        Route::get('/{onboarding}', [OnboardingController::class, 'show'])
+            ->name('show');
+
+        Route::patch('/{onboarding}', [OnboardingController::class, 'update'])
+            ->name('update');
+
+        Route::post('/{onboarding}/items/{item}/review', [OnboardingController::class, 'reviewItem'])
+            ->name('items.review');
+
+        Route::patch('/{onboarding}/items/{item}/status', [OnboardingController::class, 'updateItemStatus'])
+            ->name('items.status');
+
+        Route::post('/{onboarding}/notes', [OnboardingController::class, 'storeNote'])
+            ->name('notes.store');
+
+        Route::delete('/{onboarding}/notes/{note}', [OnboardingController::class, 'destroyNote'])
+            ->name('notes.destroy');
+
+        Route::post('/{onboarding}/activities', [OnboardingController::class, 'storeActivity'])
+            ->name('activities.store');
+
+        Route::patch('/{onboarding}/activities/{activity}', [OnboardingController::class, 'updateActivity'])
+            ->name('activities.update');
+
+        Route::delete('/{onboarding}/activities/{activity}', [OnboardingController::class, 'destroyActivity'])
+            ->name('activities.destroy');
+
+        Route::post('/{onboarding}/complete', [OnboardingController::class, 'complete'])
+            ->name('complete');
+
+        Route::post('/{onboarding}/create-employee', [OnboardingController::class, 'createEmployee'])
+            ->name('create-employee');
     });
 
 
@@ -416,3 +518,7 @@ Route::get('/active-positions', [ApplicantController::class, 'getActivePositions
 Route::get('/apply', function () {
     return inertia('Auth/apply');
 })->name('apply');
+
+// Public application form submission
+Route::post('/apply', [ApplicantController::class, 'storePublic'])
+    ->name('applicants.public.store');

@@ -7,6 +7,7 @@
 import { computed, ref, onBeforeUnmount } from 'vue'
 import { Head, useForm } from '@inertiajs/vue3'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
+import { AlertTriangle } from 'lucide-vue-next'
 
 const props = defineProps({
     applicant: {
@@ -46,6 +47,12 @@ const props = defineProps({
             vocational: '',
             vocational_year: '',
             special_skills: '',
+            emergency_contact: {
+                name: '',
+                relationship: '',
+                phone: '',
+                address: '',
+            },
         }),
     },
 })
@@ -128,11 +135,18 @@ const form = useForm({
     vocational: props.applicant?.vocational || '',
     vocational_year: props.applicant?.vocational_year || '',
     special_skills: props.applicant?.special_skills || '',
+    emergency_contact: {
+        name: props.applicant?.emergency_contact?.name || '',
+        relationship: props.applicant?.emergency_contact?.relationship || '',
+        phone: props.applicant?.emergency_contact?.phone || '',
+        address: props.applicant?.emergency_contact?.address || '',
+    },
 })
 
 const sections = [
     { id: 'personal', label: 'Personal Information', description: 'Basic personal information' },
     { id: 'contact', label: 'Contact Information', description: 'Email and phone number' },
+    { id: 'emergency', label: 'Emergency Contact', description: 'Person to contact in an emergency (optional)' },
     { id: 'address', label: 'Address', description: 'Current residential address' },
     { id: 'education', label: 'Education', description: 'Educational background' },
     { id: 'skills', label: 'Skills', description: 'Professional and technical skills' },
@@ -262,6 +276,12 @@ function cancelEditMode() {
             form.vocational = props.applicant?.vocational || ''
             form.vocational_year = props.applicant?.vocational_year || ''
             form.special_skills = props.applicant?.special_skills || ''
+            form.emergency_contact = {
+                name: props.applicant?.emergency_contact?.name || '',
+                relationship: props.applicant?.emergency_contact?.relationship || '',
+                phone: props.applicant?.emergency_contact?.phone || '',
+                address: props.applicant?.emergency_contact?.address || '',
+            }
             // Reset file uploads
             form.resumes = []
             form.resume_to_delete = []
@@ -754,6 +774,7 @@ const isDisabled = computed(() => !isEditMode.value)
                                     <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" :class="activeSection === section.id ? 'text-[#1F4E79]' : 'text-[#A8A296]'">
                                         <path v-if="section.id === 'personal'" stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
                                         <path v-if="section.id === 'contact'" stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                                        <path v-if="section.id === 'emergency'" stroke-linecap="round" stroke-linejoin="round" d="M2.25 6.75c0 8.284 6.716 15 15 15h2.25a2.25 2.25 0 002.25-2.25v-1.372c0-.516-.351-.966-.852-1.091l-4.423-1.106c-.44-.11-.902.055-1.173.417l-.97 1.293c-.282.376-.769.542-1.21.38a12.035 12.035 0 01-7.143-7.143c-.162-.441.004-.928.38-1.21l1.293-.97c.363-.271.527-.734.417-1.173L6.963 3.102a1.125 1.125 0 00-1.091-.852H4.5A2.25 2.25 0 002.25 4.5v2.25z" />
                                         <path v-if="section.id === 'address'" stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0zM15 11a3 3 0 11-6 0 3 3 0 016 0z" />
                                         <path v-if="section.id === 'education'" stroke-linecap="round" stroke-linejoin="round" d="M12 14l9-5-9-5-9 5 9 5zm0 0l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14zm-4 6v-7.5l4-2.222" />
                                         <path v-if="section.id === 'skills'" stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
@@ -974,6 +995,71 @@ const isDisabled = computed(() => !isEditMode.value)
                                             />
                                         </div>
                                     </div>
+                                </div>
+
+                                <!-- EMERGENCY CONTACT -->
+                                <div v-if="activeSection === 'emergency'">
+                                    <div class="border-b border-[#EFEBE0] pb-4 flex items-center gap-3">
+                                        <svg class="w-5 h-5 text-[#1F4E79]" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 6.75c0 8.284 6.716 15 15 15h2.25a2.25 2.25 0 002.25-2.25v-1.372c0-.516-.351-.966-.852-1.091l-4.423-1.106c-.44-.11-.902.055-1.173.417l-.97 1.293c-.282.376-.769.542-1.21.38a12.035 12.035 0 01-7.143-7.143c-.162-.441.004-.928.38-1.21l1.293-.97c.363-.271.527-.734.417-1.173L6.963 3.102a1.125 1.125 0 00-1.091-.852H4.5A2.25 2.25 0 002.25 4.5v2.25z" />
+                                        </svg>
+                                        <div>
+                                            <h2 class="font-display text-lg font-bold text-[#1C2126]">Emergency Contact</h2>
+                                            <p class="text-xs text-[#7A7568] mt-0.5">Person to contact in case of an emergency.</p>
+                                        </div>
+                                    </div>
+                                    <div class="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
+                                        <div>
+                                            <label class="form-label">Name</label>
+                                            <input
+                                                v-model="form.emergency_contact.name"
+                                                type="text"
+                                                placeholder="Emergency contact name"
+                                                class="form-input"
+                                                :class="!isEditMode ? 'bg-[#FAF8F2] cursor-not-allowed' : ''"
+                                                :disabled="!isEditMode"
+                                            />
+                                            <p v-if="form.errors['emergency_contact.name']" class="form-error">
+                                                {{ form.errors['emergency_contact.name'] }}
+                                            </p>
+                                        </div>
+                                        <div>
+                                            <label class="form-label">Relationship</label>
+                                            <input
+                                                v-model="form.emergency_contact.relationship"
+                                                type="text"
+                                                placeholder="e.g., Spouse, Parent, Sibling"
+                                                class="form-input"
+                                                :class="!isEditMode ? 'bg-[#FAF8F2] cursor-not-allowed' : ''"
+                                                :disabled="!isEditMode"
+                                            />
+                                        </div>
+                                        <div>
+                                            <label class="form-label">Phone Number</label>
+                                            <input
+                                                v-model="form.emergency_contact.phone"
+                                                type="tel"
+                                                placeholder="+63 9XX XXX XXXX"
+                                                class="form-input"
+                                                :class="!isEditMode ? 'bg-[#FAF8F2] cursor-not-allowed' : ''"
+                                                :disabled="!isEditMode"
+                                            />
+                                        </div>
+                                        <div>
+                                            <label class="form-label">Address</label>
+                                            <input
+                                                v-model="form.emergency_contact.address"
+                                                type="text"
+                                                placeholder="Emergency contact address"
+                                                class="form-input"
+                                                :class="!isEditMode ? 'bg-[#FAF8F2] cursor-not-allowed' : ''"
+                                                :disabled="!isEditMode"
+                                            />
+                                        </div>
+                                    </div>
+                                    <p class="mt-3 text-[11px] text-[#A8A296]">
+                                        Optional: you can leave these fields blank and still save your profile and apply for jobs.
+                                    </p>
                                 </div>
 
                                 <!-- ADDRESS -->
@@ -1525,8 +1611,9 @@ const isDisabled = computed(() => !isEditMode.value)
                                                     </svg>
                                                 </button>
                                             </div>
-                                            <p class="text-xs text-[#8A6116] mt-2">
-                                                ⚠️ These files will be uploaded when you click "Save Now"
+                                            <p class="text-xs text-[#8A6116] mt-2 flex items-center gap-1">
+                                                <AlertTriangle class="h-3.5 w-3.5 flex-shrink-0" />
+                                                <span>These files will be uploaded when you click "Save Now"</span>
                                             </p>
                                         </div>
 
@@ -1630,6 +1717,18 @@ const isDisabled = computed(() => !isEditMode.value)
                         {{ modal.confirmText }}
                     </button>
                 </div>
+            </div>
+        </div>
+
+        <!-- SAVING OVERLAY: simple blur while profile save is in progress -->
+        <div
+            v-if="form.processing"
+            class="fixed inset-0 z-[60] flex items-center justify-center bg-[#F7F5EF]/40 backdrop-blur-md"
+            aria-live="polite"
+        >
+            <div class="flex flex-col items-center gap-3">
+                <div class="w-10 h-10 rounded-full border-4 border-[#D9D2BE] border-t-[#8A6116] animate-spin"></div>
+                <p class="text-sm font-semibold text-[#4B4739]">Saving changes...</p>
             </div>
         </div>
     </AuthenticatedLayout>

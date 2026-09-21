@@ -6,7 +6,7 @@ import {
     Building2, User, Mail, Phone, MapPin, CreditCard, Calendar,
     Clock, MessageSquare, AlertCircle, CheckCircle, XCircle,
     Plus, Edit, Trash2, Eye, FileText, TrendingUp, ShieldCheck,
-    ChevronLeft
+    ChevronLeft, FileEdit
 } from 'lucide-vue-next';
 
 const props = defineProps({
@@ -202,8 +202,8 @@ const getFeedbackClass = (type) => type === 'complaint' ? 'text-red-600' : 'text
                                 <div>
                                     <p class="font-bold text-gray-900 dark:text-white">{{ meeting.meeting_type }}</p>
                                     <p class="text-sm text-gray-600 dark:text-gray-400">{{ formatDateTime(meeting.scheduled_at) }}</p>
-                                    <p v-if="meeting.location" class="text-sm text-gray-500">📍 {{ meeting.location }}</p>
-                                    <p v-if="meeting.notes" class="text-sm text-gray-500 mt-1">📝 {{ meeting.notes }}</p>
+                                    <p v-if="meeting.location" class="text-sm text-gray-500"><MapPin class="w-4 h-4 inline" /> {{ meeting.location }}</p>
+                                    <p v-if="meeting.notes" class="text-sm text-gray-500 mt-1"><FileEdit class="w-4 h-4 inline" /> {{ meeting.notes }}</p>
                                 </div>
                                 <span :class="{
                                     'bg-green-100 text-green-700': meeting.status === 'done',

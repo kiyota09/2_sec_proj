@@ -114,7 +114,7 @@
                             <span
                                 v-if="t.expiring"
                                 class="inline-flex items-center gap-1 text-[10px] text-rose-600 font-bold bg-rose-50 px-2 py-0.5 rounded-lg border border-rose-200"
-                                >⚠️ Expiring</span
+                                ><AlertTriangle class="w-3 h-3" />Expiring</span
                             >
                         </div>
                         <h3 class="text-sm font-bold text-slate-900 mb-2">
@@ -127,11 +127,11 @@
                             class="flex justify-between text-xs text-slate-500 pt-3 border-t border-slate-100"
                         >
                             <span class="flex items-center gap-1"
-                                >👥
+                                ><Users class="w-3.5 h-3.5" />
                                 <strong>{{ t.enrolled }}</strong> enrolled</span
                             >
                             <span class="flex items-center gap-1"
-                                >⏰ <strong>{{ t.duration }}</strong></span
+                                ><Clock class="w-3.5 h-3.5" /> <strong>{{ t.duration }}</strong></span
                             >
                         </div>
                     </div>
@@ -143,6 +143,7 @@
 
 <script setup>
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout.vue";
+import { AlertTriangle, Users, Clock } from 'lucide-vue-next';
 
 const metrics = [
     { label: "Active Courses", value: "12" },

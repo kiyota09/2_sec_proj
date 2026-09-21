@@ -156,7 +156,7 @@
                                 class="w-full rounded-xl border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-4 py-3 text-sm focus:ring-2 focus:ring-indigo-500">
                                 <option value="">Select a driver</option>
                                 <option v-for="driver in drivers" :key="driver.id" :value="driver.id">
-                                    {{ driver.user?.name }} (License: {{ driver.license_number }}) - Rating: {{ driver.rating }}★
+                                    {{ driver.user?.name }} (License: {{ driver.license_number }}) - Rating: <Star class="w-3 h-3 inline text-amber-400" /> {{ driver.rating }}
                                 </option>
                             </select>
                         </div>
@@ -244,7 +244,7 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
 import { ref, computed } from 'vue';
-import { Send, RefreshCw, Search, Truck, X, Loader2 } from 'lucide-vue-next';
+import { Send, RefreshCw, Search, Truck, X, Loader2, Star } from 'lucide-vue-next';
 
 const props = defineProps({
     deliveries: {

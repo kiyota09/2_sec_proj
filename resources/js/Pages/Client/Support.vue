@@ -71,7 +71,7 @@
                         <div class="flex items-center gap-3">
                             <input type="file" @change="handleFileUpload" accept="image/*,application/pdf"
                                 class="text-sm text-gray-500 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-black file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100">
-                            <span v-if="form.attachment" class="text-xs text-green-600">✓ File selected</span>
+                            <span v-if="form.attachment" class="text-xs text-green-600 inline-flex items-center gap-1"><Check class="w-3.5 h-3.5" /> File selected</span>
                         </div>
                         <p class="text-[10px] text-gray-400 mt-1">Max 5MB. Accepted: JPG, PNG, PDF</p>
                     </div>
@@ -108,7 +108,7 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { Head, useForm } from '@inertiajs/vue3';
 import { ref } from 'vue';
-import { HelpCircle, Phone, Mail, Info, Loader2, Send } from 'lucide-vue-next';
+import { HelpCircle, Phone, Mail, Info, Loader2, Send, Check } from 'lucide-vue-next';
 
 const form = useForm({
     type: 'complaint',

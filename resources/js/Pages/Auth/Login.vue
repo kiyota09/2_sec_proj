@@ -10,6 +10,7 @@ import InputLabel from '@/Components/InputLabel.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import TextInput from '@/Components/TextInput.vue';
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
+import { User, ArrowRight } from 'lucide-vue-next';
 import { toast } from 'vue3-toastify';
 import 'vue3-toastify/dist/index.css';
 
@@ -214,9 +215,9 @@ const submit = () => {
                                 <div class="flex justify-center">
                                     <Link :href="switchLinkHref" 
                                         class="inline-flex items-center gap-2 px-4 py-2 bg-white/10 hover:bg-white/20 text-white rounded-xl text-sm font-medium transition-all duration-200 border border-white/20 hover:border-white/40">
-                                        <span class="text-blue-400">{{ isApplicantLogin ? '👨‍💼' : '👤' }}</span>
+                                        <span class="text-blue-400"><User class="w-5 h-5" /></span>
                                         {{ switchLinkText }}
-                                        <span class="text-xs text-slate-400">→</span>
+                                        <span class="text-xs text-slate-400"><ArrowRight class="w-3 h-3" /></span>
                                     </Link>
                                 </div>
                             </div>

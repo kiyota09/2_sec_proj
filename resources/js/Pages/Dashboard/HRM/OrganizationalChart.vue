@@ -27,14 +27,14 @@
                 :class="viewMode === 'hierarchy' ? 'bg-indigo-600 text-white' : 'text-zinc-600 hover:bg-zinc-50'"
                 class="px-3 py-1.5 rounded text-xs font-semibold transition-colors"
               >
-                🏢 Hierarchy
+                <span class="inline-flex items-center gap-1.5"><Building2 class="w-3.5 h-3.5" />Hierarchy</span>
               </button>
               <button 
                 @click="viewMode = 'department'"
                 :class="viewMode === 'department' ? 'bg-indigo-600 text-white' : 'text-zinc-600 hover:bg-zinc-50'"
                 class="px-3 py-1.5 rounded text-xs font-semibold transition-colors"
               >
-                📊 Department
+                <span class="inline-flex items-center gap-1.5"><BarChart3 class="w-3.5 h-3.5" />Department</span>
               </button>
             </div>
 
@@ -53,7 +53,7 @@
 
             <!-- Search -->
             <div class="relative">
-              <span class="absolute inset-y-0 left-0 flex items-center pl-3">🔍</span>
+              <span class="absolute inset-y-0 left-0 flex items-center pl-3"><Search class="w-4 h-4 text-zinc-400" /></span>
               <input 
                 v-model="searchQuery"
                 type="text" 
@@ -64,22 +64,22 @@
 
             <!-- Actions -->
             <button @click="zoomIn" class="p-2 bg-white border border-zinc-200 hover:bg-zinc-50 rounded-lg text-zinc-600 transition-colors" title="Zoom In">
-              🔍+
+              <ZoomIn class="w-4 h-4" />
             </button>
             <button @click="zoomOut" class="p-2 bg-white border border-zinc-200 hover:bg-zinc-50 rounded-lg text-zinc-600 transition-colors" title="Zoom Out">
-              🔍-
+              <ZoomOut class="w-4 h-4" />
             </button>
             <button @click="resetZoom" class="p-2 bg-white border border-zinc-200 hover:bg-zinc-50 rounded-lg text-zinc-600 transition-colors" title="Reset View">
-              🔄
+              <RefreshCw class="w-4 h-4" />
             </button>
             <button @click="printChart" class="px-3 py-2 bg-white border border-zinc-200 hover:bg-zinc-50 text-zinc-700 rounded-lg text-xs font-semibold transition-colors shadow-sm">
-              🖨️ Print
+              <span class="inline-flex items-center gap-1.5"><Printer class="w-3.5 h-3.5" />Print</span>
             </button>
             <button @click="exportChart('pdf')" class="px-3 py-2 bg-white border border-zinc-200 hover:bg-zinc-50 text-zinc-700 rounded-lg text-xs font-semibold transition-colors shadow-sm">
-              📄 PDF
+              <span class="inline-flex items-center gap-1.5"><FileText class="w-3.5 h-3.5" />PDF</span>
             </button>
             <button @click="exportChart('image')" class="px-3 py-2 bg-white border border-zinc-200 hover:bg-zinc-50 text-zinc-700 rounded-lg text-xs font-semibold transition-colors shadow-sm">
-              🖼️ Image
+              <span class="inline-flex items-center gap-1.5"><Image class="w-3.5 h-3.5" />Image</span>
             </button>
           </div>
         </header>
@@ -135,14 +135,15 @@
                 @click="toggleAllNodes"
                 class="px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-lg text-xs font-semibold transition-colors"
               >
-                {{ allExpanded ? '📂 Collapse All' : '📁 Expand All' }}
+                <span v-if="allExpanded" class="inline-flex items-center gap-1.5"><FolderOpen class="w-3.5 h-3.5" />Collapse All</span>
+                <span v-else class="inline-flex items-center gap-1.5"><Folder class="w-3.5 h-3.5" />Expand All</span>
               </button>
               <button 
                 @click="highlightVacant = !highlightVacant"
                 :class="highlightVacant ? 'bg-amber-100 text-amber-800 border-amber-300' : 'bg-zinc-50 text-zinc-600 border-zinc-200'"
                 class="px-3 py-1.5 border rounded-lg text-xs font-semibold transition-colors"
               >
-                🎯 Highlight Vacancies
+                <span class="inline-flex items-center gap-1.5"><Target class="w-3.5 h-3.5" />Highlight Vacancies</span>
               </button>
             </div>
             <span class="text-[10px] text-zinc-400">Zoom: {{ zoomLevel }}%</span>
@@ -242,7 +243,7 @@
                               <div>
                                 <h4 class="text-[11px] font-bold text-zinc-950">{{ sub.name }}</h4>
                                 <p class="text-[9px] text-indigo-600 font-semibold">{{ sub.position }}</p>
-                                <p v-if="sub.status === 'vacant'" class="text-[8px] text-amber-600 font-bold">⚠️ Vacant</p>
+                                <p v-if="sub.status === 'vacant'" class="text-[8px] text-amber-600 font-bold"><span class="inline-flex items-center gap-0.5"><AlertTriangle class="w-2.5 h-2.5" />Vacant</span></p>
                               </div>
                             </div>
                           </div>
@@ -304,7 +305,7 @@
                               <div>
                                 <h4 class="text-[11px] font-bold text-zinc-950">{{ sub.name }}</h4>
                                 <p class="text-[9px] text-indigo-600 font-semibold">{{ sub.position }}</p>
-                                <p v-if="sub.status === 'vacant'" class="text-[8px] text-amber-600 font-bold">⚠️ Vacant</p>
+                                <p v-if="sub.status === 'vacant'" class="text-[8px] text-amber-600 font-bold"><span class="inline-flex items-center gap-0.5"><AlertTriangle class="w-2.5 h-2.5" />Vacant</span></p>
                               </div>
                             </div>
                           </div>
@@ -366,7 +367,7 @@
                               <div>
                                 <h4 class="text-[11px] font-bold text-zinc-950">{{ sub.name }}</h4>
                                 <p class="text-[9px] text-indigo-600 font-semibold">{{ sub.position }}</p>
-                                <p v-if="sub.status === 'vacant'" class="text-[8px] text-amber-600 font-bold">⚠️ Vacant</p>
+                                <p v-if="sub.status === 'vacant'" class="text-[8px] text-amber-600 font-bold"><span class="inline-flex items-center gap-0.5"><AlertTriangle class="w-2.5 h-2.5" />Vacant</span></p>
                               </div>
                             </div>
                           </div>
@@ -391,7 +392,7 @@
           <div class="p-5 border-b border-zinc-100 flex items-center justify-between sticky top-0 bg-white">
             <h3 class="text-sm font-bold text-zinc-950">Position Details</h3>
             <button @click="selectedNode = null" class="p-1.5 hover:bg-zinc-100 rounded-lg text-zinc-400 hover:text-zinc-600 transition-colors">
-              ✕
+              <X class="w-4 h-4" />
             </button>
           </div>
 
@@ -407,10 +408,10 @@
               <p class="text-xs text-zinc-500">{{ selectedNode.department }}</p>
               
               <span v-if="selectedNode.status === 'vacant'" class="inline-flex items-center gap-1 mt-2 px-3 py-1 bg-amber-50 text-amber-700 border border-amber-200 rounded-full text-xs font-semibold">
-                ⚠️ Vacant Position
+                <AlertTriangle class="w-3.5 h-3.5" />Vacant Position
               </span>
               <span v-else class="inline-flex items-center gap-1 mt-2 px-3 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full text-xs font-semibold">
-                ✅ Filled
+                <CheckCircle2 class="w-3.5 h-3.5" />Filled
               </span>
             </div>
 
@@ -491,6 +492,7 @@
 <script setup>
 import { ref, computed } from 'vue';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import { Building2, BarChart3, Search, ZoomIn, ZoomOut, RefreshCw, Printer, FileText, Image, FolderOpen, Folder, Target, AlertTriangle, X, CheckCircle2 } from 'lucide-vue-next';
 
 // State
 const viewMode = ref('hierarchy');

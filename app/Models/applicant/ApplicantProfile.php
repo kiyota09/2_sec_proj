@@ -70,6 +70,11 @@ class ApplicantProfile extends Model
         return $this->belongsTo(ApplicantAccount::class);
     }
 
+    public function emergencyContact()
+    {
+        return $this->hasOne(ApplicantEmergencyContact::class, 'applicant_profile_id');
+    }
+
     // ============================================
     // ACCESSORS
     // ============================================

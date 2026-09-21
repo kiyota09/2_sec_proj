@@ -9,6 +9,7 @@ import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { toast } from 'vue3-toastify';
 import 'vue3-toastify/dist/index.css';
+import { Briefcase, Clock, FileText, Calendar, GraduationCap, Monitor, ClipboardList } from 'lucide-vue-next';
 
 // ============================================
 // PROPS
@@ -76,6 +77,7 @@ const viewMode = ref<'grid' | 'list'>('grid');
 // ============================================
 const showModal = ref(false);
 const selectedJob = ref<any>(null);
+const detailLoading = ref(false);
 
 // ============================================
 // APPLICATION FORM MODAL STATE
@@ -193,16 +195,16 @@ function getEmploymentTypeColor(type: string): string {
     return colors[type] || 'bg-[#F1EFEA] text-[#6B6559] border-[#E1DCCF]';
 }
 
-function getEmploymentTypeIcon(type: string): string {
-    const icons: Record<string, string> = {
-        'Full-time': '💼',
-        'Part-time': '⏰',
-        'Contract': '📄',
-        'Temporary': '📅',
-        'Internship': '🎓',
-        'Freelance': '💻',
+function getEmploymentTypeIcon(type: string): any {
+    const icons: Record<string, any> = {
+        'Full-time': Briefcase,
+        'Part-time': Clock,
+        'Contract': FileText,
+        'Temporary': Calendar,
+        'Internship': GraduationCap,
+        'Freelance': Monitor,
     };
-    return icons[type] || '📋';
+    return icons[type] || ClipboardList;
 }
 
 function getWorkModeIcon(mode: string): string {
@@ -244,17 +246,26 @@ function getStatusColor(job: any): string {
     return colors[status] || 'bg-[#EAF4EE] text-[#2F6B45] border-[#BFE0CB]';
 }
 
-function getApplicationStatusBadge(status: string): string {
+function getApplicationStatusBadge(status?: string): string {
     const colors: Record<string, string> = {
-        'Pending': 'bg-[#FBF3E3] text-[#8A6116] border-[#EFD9AA]',
-        'Under Review': 'bg-[#EAF1F8] text-[#1F4E79] border-[#C6DAEC]',
+        'Submitted': 'bg-[#FBF3E3] text-[#8A6116] border-[#EFD9AA]',
+        'Screening': 'bg-[#EAF1F8] text-[#1F4E79] border-[#C6DAEC]',
         'Shortlisted': 'bg-[#F1EDF8] text-[#5B4590] border-[#D9CDEF]',
-        'Interview': 'bg-[#EAF0F8] text-[#173A63] border-[#C7D8EE]',
+        'Interview Scheduled': 'bg-[#EAF0F8] text-[#173A63] border-[#C7D8EE]',
+        'Initial Interview': 'bg-[#EAF0F8] text-[#173A63] border-[#C7D8EE]',
+        'Final Interview': 'bg-[#EAF0F8] text-[#173A63] border-[#C7D8EE]',
+        'Interviewed': 'bg-[#EAF0F8] text-[#173A63] border-[#C7D8EE]',
+        'Selected': 'bg-[#EAF4EE] text-[#2F6B45] border-[#BFE0CB]',
+        'Job Offer': 'bg-[#FBF3E3] text-[#8A6116] border-[#EFD9AA]',
+        'Offer Accepted': 'bg-[#EAF4EE] text-[#2F6B45] border-[#BFE0CB]',
+        'Pre-employment': 'bg-[#EAF4EE] text-[#2F6B45] border-[#BFE0CB]',
+        'Onboard': 'bg-[#EAF4EE] text-[#2F6B45] border-[#BFE0CB]',
+        'Onboarding': 'bg-[#EAF4EE] text-[#2F6B45] border-[#BFE0CB]',
         'Hired': 'bg-[#EAF4EE] text-[#2F6B45] border-[#BFE0CB]',
         'Rejected': 'bg-[#FBEAE8] text-[#9C3B2E] border-[#F0CAC4]',
         'Withdrawn': 'bg-[#F1EFEA] text-[#6B6559] border-[#E1DCCF]',
     };
-    return colors[status] || 'bg-[#F1EFEA] text-[#6B6559] border-[#E1DCCF]';
+    return colors[status || ''] || 'bg-[#F1EFEA] text-[#6B6559] border-[#E1DCCF]';
 }
 
 // Get resume file name from path
@@ -264,9 +275,13 @@ function getResumeFileName(path: string): string {
 }
 
 function viewJobDetails(job: any) {
-    selectedJob.value = job;
-    showModal.value = true;
+    detailLoading.value = true;
     document.body.style.overflow = 'hidden';
+    setTimeout(() => {
+        selectedJob.value = job;
+        showModal.value = true;
+        detailLoading.value = false;
+    }, 500);
 }
 
 function closeModal() {
@@ -452,7 +467,7 @@ function confirmApply() {
             if (jobIndex !== -1) {
                 const updatedJob = { ...props.jobPostings[jobIndex] };
                 updatedJob.has_applied = true;
-                updatedJob.application_status = 'Pending';
+                updatedJob.application_status = 'Submitted';
                 updatedJob.application_date = new Date().toISOString();
                 updatedJob.is_withdrawn = false;
                 props.jobPostings[jobIndex] = updatedJob;
@@ -740,8 +755,8 @@ function getNoticePeriodLabel(value: string): string {
                                         <div class="p-2 bg-[#FAF8F2] border border-[#EFEBE0] rounded-lg text-xs">
                                             <span class="text-[#A8A296]">Type</span>
                                             <p class="font-semibold text-[#3A362C] text-sm flex items-center gap-1">
-                                                <span :class="getEmploymentTypeColor(job.employment_type)" class="px-1.5 py-0.5 rounded-full text-[8px] border">
-                                                    {{ getEmploymentTypeIcon(job.employment_type) }} {{ job.employment_type }}
+                                                <span :class="getEmploymentTypeColor(job.employment_type)" class="px-1.5 py-0.5 rounded-full text-[8px] border inline-flex items-center gap-1">
+                                                    <component :is="getEmploymentTypeIcon(job.employment_type)" class="w-3 h-3" /> {{ job.employment_type }}
                                                 </span>
                                             </p>
                                         </div>
@@ -868,7 +883,7 @@ function getNoticePeriodLabel(value: string): string {
                                             <div class="flex flex-wrap items-center gap-2 text-xs text-[#7A7568]">
                                                 <span>{{ job.department || 'N/A' }}</span>
                                                 <span class="w-px h-3 bg-[#E1DCCF]"></span>
-                                                <span>{{ getEmploymentTypeIcon(job.employment_type) }} {{ job.employment_type }}</span>
+                                                <span class="inline-flex items-center gap-1"><component :is="getEmploymentTypeIcon(job.employment_type)" class="w-3 h-3" /> {{ job.employment_type }}</span>
                                                 <span class="w-px h-3 bg-[#E1DCCF]"></span>
                                                 <span>{{ job.work_location || 'On-site' }}</span>
                                             </div>
@@ -989,8 +1004,8 @@ function getNoticePeriodLabel(value: string): string {
                             <div class="flex flex-wrap items-center gap-2 mt-1">
                                 <span class="text-xs text-[#B9C8DB]">{{ selectedJob.department || 'N/A' }}</span>
                                 <span class="w-px h-3 bg-white/20"></span>
-                                <span :class="getEmploymentTypeColor(selectedJob.employment_type)" class="px-2 py-0.5 rounded-full text-[10px] border font-medium">
-                                    {{ getEmploymentTypeIcon(selectedJob.employment_type) }} {{ selectedJob.employment_type }}
+                                <span :class="getEmploymentTypeColor(selectedJob.employment_type)" class="px-2 py-0.5 rounded-full text-[10px] border font-medium inline-flex items-center gap-1">
+                                    <component :is="getEmploymentTypeIcon(selectedJob.employment_type)" class="w-3 h-3" /> {{ selectedJob.employment_type }}
                                 </span>
                                 <span class="w-px h-3 bg-white/20"></span>
                                 <span class="text-xs text-[#B9C8DB]">{{ selectedJob.work_location || 'On-site' }}</span>
@@ -1016,7 +1031,7 @@ function getNoticePeriodLabel(value: string): string {
                         </svg>
                         <div>
                             <p class="text-sm font-semibold text-[#2F6B45]">Application Submitted</p>
-                            <p class="text-xs text-[#3E7752]">Status: {{ selectedJob.application_status || 'Pending' }} • Applied: {{ selectedJob.application_date ? new Date(selectedJob.application_date).toLocaleDateString() : 'Recently' }}</p>
+                            <p class="text-xs text-[#3E7752]">Status: {{ selectedJob.application_status || 'Submitted' }} • Applied: {{ selectedJob.application_date ? new Date(selectedJob.application_date).toLocaleDateString() : 'Recently' }}</p>
                         </div>
                     </div>
 
@@ -1589,7 +1604,7 @@ function getNoticePeriodLabel(value: string): string {
                             <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/>
                         </svg>
                         <div>
-                            <p class="text-xs font-semibold text-[#2F6B45]">Application Status: Pending</p>
+                            <p class="text-xs font-semibold text-[#2F6B45]">Application Status: Submitted</p>
                             <p class="text-xs text-[#3E7752]">Applied on {{ new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }) }}</p>
                         </div>
                     </div>
@@ -1614,6 +1629,18 @@ function getNoticePeriodLabel(value: string): string {
                         View My Applications
                     </button>
                 </div>
+            </div>
+        </div>
+
+        <!-- DETAILS LOADING OVERLAY: simple blur while job details load -->
+        <div
+            v-if="detailLoading"
+            class="fixed inset-0 z-[70] flex items-center justify-center bg-[#F7F5EF]/40 backdrop-blur-md"
+            aria-live="polite"
+        >
+            <div class="flex flex-col items-center gap-3">
+                <div class="w-10 h-10 rounded-full border-4 border-[#D9D2BE] border-t-[#1F4E79] animate-spin"></div>
+                <p class="text-sm font-semibold text-[#4B4739]">Loading job details...</p>
             </div>
         </div>
     </AuthenticatedLayout>

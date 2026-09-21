@@ -61,6 +61,15 @@ class HandleInertiaRequests extends Middleware
                     'name' => $user->name,
                     'email' => $user->email,
                 ] : null,
+                'applicant' => function () use ($request) {
+                    $applicant = $request->user('applicant');
+
+                    return $applicant ? [
+                        'id' => $applicant->id,
+                        'name' => $applicant->name ?? '',
+                        'email' => $applicant->email,
+                    ] : null;
+                },
             ],
             'permissions' => $permissions,
             'ziggy' => function () use ($request) {

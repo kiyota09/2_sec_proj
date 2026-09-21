@@ -94,7 +94,7 @@
                             <div
                                 class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-50 to-blue-100 flex items-center justify-center group-hover:from-blue-100 group-hover:to-blue-200 transition-all duration-300 shadow-inner"
                             >
-                                <span class="text-xl">{{ m.icon }}</span>
+                                <component :is="m.icon" class="w-5 h-5" />
                             </div>
                         </div>
                         <div class="text-2xl font-bold text-slate-900">
@@ -209,16 +209,16 @@
                                     >
                                 </div>
                                 <div class="flex gap-0.5">
-                                    <span
+                                    <Star
                                         v-for="i in 5"
                                         :key="i"
                                         :class="
                                             i <= t.evaluation_score
-                                                ? 'text-amber-400 drop-shadow-sm'
+                                                ? 'text-amber-400 fill-amber-400 drop-shadow-sm'
                                                 : 'text-slate-200'
                                         "
-                                        >★</span
-                                    >
+                                        class="h-4 w-4"
+                                    />
                                 </div>
                             </div>
                         </div>
@@ -228,16 +228,16 @@
                         >
                             <button
                                 @click="openModal('edit', t)"
-                                class="flex-1 px-3 py-2 bg-white border border-slate-200 hover:bg-gradient-to-r hover:from-blue-50 hover:to-blue-100 hover:text-blue-700 hover:border-blue-200 text-slate-700 rounded-xl text-[11px] font-semibold transition-all duration-200 shadow-sm hover:shadow-md text-center"
+                                class="flex-1 px-3 py-2 bg-white border border-slate-200 hover:bg-gradient-to-r hover:from-blue-50 hover:to-blue-100 hover:text-blue-700 hover:border-blue-200 text-slate-700 rounded-xl text-[11px] font-semibold transition-all duration-200 shadow-sm hover:shadow-md flex items-center justify-center gap-1"
                             >
-                                ✏️ Edit
+                                <Pencil class="w-4 h-4" /> Edit
                             </button>
                             <button
                                 v-if="t.status === 'Active'"
                                 @click="convertToEmployee(t)"
-                                class="flex-1 px-3 py-2 bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-500 hover:to-emerald-600 text-white rounded-xl text-[11px] font-semibold transition-all duration-200 shadow-lg hover:shadow-xl hover:shadow-emerald-500/25 text-center"
+                                class="flex-1 px-3 py-2 bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-500 hover:to-emerald-600 text-white rounded-xl text-[11px] font-semibold transition-all duration-200 shadow-lg hover:shadow-xl hover:shadow-emerald-500/25 flex items-center justify-center gap-1"
                             >
-                                🔄 Convert
+                                <RefreshCw class="w-4 h-4" /> Convert
                             </button>
                         </div>
                     </div>
@@ -253,7 +253,7 @@
                             <div
                                 class="w-20 h-20 rounded-2xl bg-gradient-to-br from-slate-100 to-slate-200 flex items-center justify-center mx-auto mb-4 shadow-inner"
                             >
-                                <span class="text-4xl">🎓</span>
+                                <GraduationCap class="w-6 h-6" />
                             </div>
                             <h3 class="text-lg font-bold text-slate-900 mb-2">
                                 No Trainees Found
@@ -416,6 +416,7 @@
 <script setup>
 import { ref, computed } from "vue";
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout.vue";
+import { GraduationCap, CheckCircle2, RefreshCw, Star, Pencil } from 'lucide-vue-next';
 
 const activeModal = ref(null);
 const trainees = ref([
@@ -476,25 +477,25 @@ const metrics = computed(() => {
         {
             label: "Active Trainees",
             value: active,
-            icon: "🎓",
+            icon: GraduationCap,
             subtext: "Currently training",
         },
         {
             label: "Completed",
             value: completed,
-            icon: "✅",
+            icon: CheckCircle2,
             subtext: "Finished internship",
         },
         {
             label: "Conversion Rate",
             value: "67%",
-            icon: "🔄",
+            icon: RefreshCw,
             subtext: "Converted to employees",
         },
         {
             label: "Avg Rating",
             value: "4.0",
-            icon: "⭐",
+            icon: Star,
             subtext: "Evaluation score",
         },
     ];

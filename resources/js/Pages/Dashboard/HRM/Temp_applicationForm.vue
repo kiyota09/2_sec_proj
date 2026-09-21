@@ -351,7 +351,7 @@
               <div>
                 <button type="button" @click="addChild"
                   class="inline-flex items-center gap-1 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold uppercase tracking-wider transition-all">
-                  + Add Child
+                  <Plus class="w-4 h-4" /> Add Child
                 </button>
               </div>
               <div v-for="(child, idx) in children" :key="idx"

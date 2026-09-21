@@ -12,12 +12,12 @@ import {
     BriefcaseIcon,
     DocumentTextIcon,
     CalendarIcon,
-    GiftIcon,
     BellIcon,
     Cog6ToothIcon,
     ArrowRightOnRectangleIcon,
     Bars3Icon,
     XMarkIcon,
+    ClipboardDocumentCheckIcon,
 } from '@heroicons/vue/24/outline';
 
 const page = usePage();
@@ -40,8 +40,8 @@ const menuItems = [
     { id: 'profile', label: 'My Profile', icon: UserIcon, path: '/applicant/profile', route: 'applicant.profile.index' },
     { id: 'jobs', label: 'Job Opportunities', icon: BriefcaseIcon, path: '/applicant/jobs', route: 'applicant.jobs.index' },
     { id: 'applications', label: 'My Applications', icon: DocumentTextIcon, path: '/applicant/applications', route: 'applicant.applications.index' },
+    { id: 'onboarding', label: 'My Onboarding', icon: ClipboardDocumentCheckIcon, path: '/applicant/onboarding', route: 'applicant.onboarding.index' },
     { id: 'interviews', label: 'Interviews', icon: CalendarIcon, path: '/applicant/interviews', route: 'applicant.interviews.index' },
-    { id: 'offers', label: 'Job Offers', icon: GiftIcon, path: '/applicant/offers', route: 'applicant.offers.index' },
     { id: 'notifications', label: 'Notifications', icon: BellIcon, path: '/applicant/notifications', route: 'applicant.notifications.index' },
 ];
 

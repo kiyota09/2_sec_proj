@@ -18,8 +18,8 @@
           <p><span class="font-medium">Expected:</span> {{ delivery.delivery_date || 'TBD' }}</p>
           <p><span class="font-medium">Tracking #:</span> {{ delivery.tracking_number }}</p>
         </div>
-        <div class="mt-4 p-2 bg-gray-100 dark:bg-gray-700 rounded-lg text-center text-xs text-gray-500">
-          🚚 Live tracking will appear here (Logistics module integration)
+        <div class="mt-4 p-2 bg-gray-100 dark:bg-gray-700 rounded-lg text-center text-xs text-gray-500 flex items-center justify-center gap-2">
+          <Truck class="w-4 h-4" /> Live tracking will appear here (Logistics module integration)
         </div>
       </div>
       <div v-if="deliveries.length === 0" class="col-span-full text-center py-12 text-gray-500">
@@ -32,6 +32,7 @@
 
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import { Truck } from 'lucide-vue-next';
 const props = defineProps({
   deliveries: Array
 })

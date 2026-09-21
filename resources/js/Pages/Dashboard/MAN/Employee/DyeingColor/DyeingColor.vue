@@ -3,7 +3,7 @@ import { ref, computed, watch } from 'vue';
 import { useForm, router, usePage } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import {
-    Droplet, X, Plus, Trash2, AlertTriangle, CheckCircle2,
+    Droplet, X, Plus, Trash2, Check, AlertTriangle, CheckCircle2,
     FlaskConical, Palette, Layers, Package, Blend,
 } from 'lucide-vue-next';
 
@@ -430,7 +430,7 @@ const submitDye = () => {
                                             <Package class="w-3 h-3 text-gray-400" /> {{ getDyeById(row.inventory_item_id).control_number }}
                                         </span>
                                         <span class="inline-flex items-center gap-1.5 bg-white border border-gray-200 px-2.5 py-1 rounded-lg">
-                                            🧪 {{ fmtNum(getDyeById(row.inventory_item_id).remaining_quantity) }} {{ getDyeById(row.inventory_item_id).unit }} remaining
+                                            <FlaskConical class="w-3 h-3" /> {{ fmtNum(getDyeById(row.inventory_item_id).remaining_quantity) }} {{ getDyeById(row.inventory_item_id).unit }} remaining
                                         </span>
                                     </div>
 
@@ -452,7 +452,7 @@ const submitDye = () => {
                                             <AlertTriangle class="w-3 h-3" /> {{ dyeRowErrors[index] }}
                                         </p>
                                         <p v-else-if="parseFloat(row.quantity_used) > 0" class="text-xs text-green-600 mt-1">
-                                            ✓ {{ fmtNum(getDyeById(row.inventory_item_id).remaining_quantity - parseFloat(row.quantity_used)) }}
+                                            <Check class="w-3 h-3 inline mr-1" /> {{ fmtNum(getDyeById(row.inventory_item_id).remaining_quantity - parseFloat(row.quantity_used)) }}
                                             {{ getDyeById(row.inventory_item_id).unit }} will remain.
                                         </p>
                                     </div>

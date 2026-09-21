@@ -56,12 +56,12 @@
                             <button
                                 class="flex items-center gap-2 px-4 py-2.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-xl text-sm font-medium transition-all duration-200 shadow-sm hover:shadow-md hover:-translate-y-0.5"
                             >
-                                📤 Export Excel
+                                <Upload class="w-4 h-4" /> Export Excel
                             </button>
                             <button
                                 class="flex items-center gap-2 px-4 py-2.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-xl text-sm font-medium transition-all duration-200 shadow-sm hover:shadow-md hover:-translate-y-0.5"
                             >
-                                📄 Export PDF
+                                <FileText class="w-4 h-4" /> Export PDF
                             </button>
                         </div>
                     </div>
@@ -82,7 +82,7 @@
                             <div
                                 class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-50 to-blue-100 flex items-center justify-center group-hover:from-blue-100 group-hover:to-blue-200 transition-all duration-300 shadow-inner"
                             >
-                                <span class="text-xl">{{ k.icon }}</span>
+                                <component :is="k.icon" class="w-5 h-5" />
                             </div>
                         </div>
                         <div class="text-2xl font-bold" :class="k.color">
@@ -108,8 +108,8 @@
                     <div
                         class="bg-white rounded-2xl border border-slate-200/60 shadow-lg p-6 backdrop-blur-sm"
                     >
-                        <h3 class="text-lg font-bold text-slate-900 mb-5">
-                            📊 Headcount by Department
+                        <h3 class="text-lg font-bold text-slate-900 mb-5 flex items-center gap-2">
+                            <BarChart3 class="w-5 h-5" /> Headcount by Department
                         </h3>
                         <div class="space-y-4">
                             <div
@@ -145,8 +145,8 @@
                     <div
                         class="bg-white rounded-2xl border border-slate-200/60 shadow-lg p-6 backdrop-blur-sm"
                     >
-                        <h3 class="text-lg font-bold text-slate-900 mb-5">
-                            📈 Hiring Funnel
+                        <h3 class="text-lg font-bold text-slate-900 mb-5 flex items-center gap-2">
+                            <TrendingUp class="w-5 h-5" /> Hiring Funnel
                         </h3>
                         <div class="space-y-3">
                             <div
@@ -186,33 +186,34 @@
 
 <script setup>
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout.vue";
+import { Upload, FileText, Users, RefreshCw, Timer, CheckCircle2, BarChart3, TrendingUp } from 'lucide-vue-next';
 
 const kpis = [
     {
         label: "Total Employees",
         value: "1,245",
-        icon: "👥",
+        icon: Users,
         trend: 12,
         color: "text-slate-900",
     },
     {
         label: "Turnover Rate",
         value: "3.2%",
-        icon: "🔄",
+        icon: RefreshCw,
         trend: -0.5,
         color: "text-amber-600",
     },
     {
         label: "Time to Hire",
         value: "28 Days",
-        icon: "⏱️",
+        icon: Timer,
         trend: -5,
         color: "text-emerald-600",
     },
     {
         label: "Attendance Rate",
         value: "96.8%",
-        icon: "✅",
+        icon: CheckCircle2,
         trend: 1.2,
         color: "text-blue-600",
     },

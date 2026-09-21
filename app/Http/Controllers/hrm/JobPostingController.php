@@ -6,6 +6,7 @@ namespace App\Http\Controllers\hrm;
 use App\Http\Controllers\Controller;
 use App\Models\hrm\JobPosting;
 use App\Models\hrm\Position;
+use App\Models\hrm\EmploymentType;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -14,11 +15,6 @@ use Illuminate\Support\Facades\DB;
 
 class JobPostingController extends Controller
 {
-    /**
-     * Define employment types constant
-     */
-    const EMPLOYMENT_TYPES = ['Full-time', 'Part-time', 'Contract', 'Temporary', 'Internship', 'Freelance'];
-
     /**
      * Define work location constant - Single location
      */
@@ -48,11 +44,11 @@ class JobPostingController extends Controller
     }
 
     /**
-     * Display a listing of job postings.
+     * Build the shared page data for the job postings index page.
      */
-    public function index(Request $request): Response
+    private function buildIndexData(Request $request): array
     {
-        $query = JobPosting::with(['position', 'position.department', 'creator'])
+        $query = JobPosting::with(['position', 'position.department', 'creator', 'employmentType'])
             ->whereNull('archived_at');
 
         if ($request->search) {
@@ -60,8 +56,7 @@ class JobPostingController extends Controller
             $query->where(function ($q) use ($search) {
                 $q->where('title', 'like', "%{$search}%")
                   ->orWhere('posting_id', 'like', "%{$search}%")
-                  ->orWhere('department', 'like', "%{$search}%")
-                  ->orWhere('employment_type', 'like', "%{$search}%");
+                  ->orWhere('department', 'like', "%{$search}%");
             });
         }
 
@@ -73,15 +68,20 @@ class JobPostingController extends Controller
             $query->where('department', $request->department);
         }
 
-        if ($request->employment_type) {
-            $query->where('employment_type', $request->employment_type);
+        if ($request->employment_type_id) {
+            $query->where('employment_type_id', $request->employment_type_id);
         }
 
         $postings = $query->orderBy('created_at', 'desc')->paginate(20);
 
         $departments = JobPosting::whereNull('archived_at')->distinct()->pluck('department')->filter();
         $statuses = ['Draft', 'Published', 'Closed', 'Filled', 'Cancelled'];
-        $employmentTypes = self::EMPLOYMENT_TYPES;
+        
+        // Fetch employment types from database
+        $employmentTypesCollection = EmploymentType::where('is_active', true)
+            ->whereNull('deleted_at')
+            ->orderBy('name')
+            ->get();
 
         $metrics = [
             'active' => JobPosting::whereNull('archived_at')->where('status', 'Published')->count(),
@@ -118,12 +118,15 @@ class JobPostingController extends Controller
                 'recruiter' => $posting->recruiter,
                 'hiring_manager' => $posting->hiring_manager,
                 'work_location' => $posting->work_location,
-                'employment_type' => $posting->employment_type ?? 'Full-time',
+                'employment_type_id' => $posting->employment_type_id,
+                'employment_type' => $posting->employmentType?->name ?? 'Full-time',
                 'work_mode' => $posting->work_mode,
                 'work_schedule' => $posting->work_schedule,
                 'salary_visibility' => $posting->salary_visibility,
                 'recruitment_notes' => $posting->recruitment_notes,
                 'internal_notes' => $posting->internal_notes,
+                'require_initial_interview' => $posting->require_initial_interview,
+                'require_final_interview' => $posting->require_final_interview,
                 'closing_date' => $posting->closing_date?->format('Y-m-d'),
                 'expected_start_date' => $posting->expected_start_date?->format('Y-m-d'),
                 'published_date' => $posting->published_date?->format('Y-m-d'),
@@ -178,18 +181,93 @@ class JobPostingController extends Controller
                 });
             });
 
-        return Inertia::render('Dashboard/HRM/JobPosting', [
+        return [
             'postingsData' => $postingsData,
-            'filters' => $request->only(['search', 'status', 'department', 'employment_type']),
+            'filters' => $request->only(['search', 'status', 'department', 'employment_type_id']),
             'filterOptions' => [
                 'departments' => $departments,
                 'statuses' => $statuses,
-                'employmentTypes' => $employmentTypes,
+                'employmentTypes' => $employmentTypesCollection->map(fn($t) => ['id' => $t->id, 'name' => $t->name]),
             ],
             'metrics' => $metrics,
             'positions' => $positionsData,
             'highRankPositionsByDepartment' => $highRankPositionsByDepartment,
             'workLocation' => self::WORK_LOCATION,
+        ];
+    }
+
+    /**
+     * Display a listing of job postings.
+     */
+    public function index(Request $request): Response
+    {
+        return Inertia::render('Dashboard/HRM/JobPosting', $this->buildIndexData($request));
+    }
+
+    /**
+     * Show the job posting creation form.
+     *
+     * The recruitment UI is a single-page CRUD, so creation reuses the
+     * index page with an open "create" modal.
+     */
+    public function create(): Response
+    {
+        return Inertia::render('Dashboard/HRM/JobPosting', array_merge(
+            $this->buildIndexData(request()),
+            ['createMode' => true]
+        ));
+    }
+
+    /**
+     * Display the specified job posting.
+     */
+    public function show(JobPosting $job_posting): Response
+    {
+        return Inertia::render('Dashboard/HRM/JobPosting', array_merge(
+            $this->buildIndexData(request()),
+            ['focusPostingId' => $job_posting->id]
+        ));
+    }
+
+    /**
+     * Show the form for editing the specified job posting.
+     */
+    public function edit(JobPosting $job_posting): Response
+    {
+        return Inertia::render('Dashboard/HRM/JobPosting', array_merge(
+            $this->buildIndexData(request()),
+            ['editPostingId' => $job_posting->id]
+        ));
+    }
+
+    /**
+     * Return position details (salary range, vacancies, reporting line) as
+     * JSON for the job posting form's position selector.
+     */
+    public function getPositionDetails(Request $request)
+    {
+        $position = Position::with(['department', 'reportsTo'])
+            ->whereNull('archived_at')
+            ->where('status', 'active')
+            ->find($request->integer('position_id'));
+
+        if (!$position) {
+            return response()->json(['error' => 'Position not found.'], 404);
+        }
+
+        return response()->json([
+            'id' => $position->id,
+            'name' => $position->name,
+            'code' => $position->code,
+            'department_id' => $position->department_id,
+            'department_name' => $position->department?->name,
+            'reports_to_id' => $position->reports_to_id,
+            'reports_to_name' => $position->reportsTo?->name,
+            'salary_min' => $position->salary_min,
+            'salary_max' => $position->salary_max,
+            'approved_headcount' => $position->approved_headcount,
+            'filled_positions' => $position->filled_positions,
+            'available_vacancies' => (int) $position->approved_headcount - (int) $position->filled_positions,
         ]);
     }
 
@@ -210,12 +288,14 @@ class JobPostingController extends Controller
             'status' => 'nullable|string|in:Draft,Published,Closed,Filled,Cancelled',
             'recruiter' => 'nullable|string|max:255',
             'hiring_manager' => 'nullable|string|max:255',
-            'employment_type' => 'nullable|string|in:' . implode(',', self::EMPLOYMENT_TYPES),
+            'employment_type_id' => 'nullable|exists:employment_types,id',
             'work_mode' => 'nullable|string|in:On-site,Remote,Hybrid',
             'work_schedule' => 'nullable|string|max:255',
             'salary_visibility' => 'nullable|string|in:Show Range,Hide,Show on Application',
             'recruitment_notes' => 'nullable|string',
             'internal_notes' => 'nullable|string',
+            'require_initial_interview' => 'nullable|boolean',
+            'require_final_interview' => 'nullable|boolean',
             'closing_date' => 'nullable|date',
             'expected_start_date' => 'nullable|date',
         ]);
@@ -230,10 +310,17 @@ class JobPostingController extends Controller
         $validated['hired_count'] = 0;
         $validated['rejected'] = 0;
         $validated['status'] = $validated['status'] ?? 'Draft';
-        $validated['work_location'] = self::WORK_LOCATION; // ✅ Use constant
-        $validated['employment_type'] = $validated['employment_type'] ?? 'Full-time';
+        $validated['work_location'] = self::WORK_LOCATION;
+        
+        // Set default employment type ID (Full-time) if not provided
+        if (!$validated['employment_type_id']) {
+            $fullTimeType = EmploymentType::where('slug', 'full-time')->first();
+            $validated['employment_type_id'] = $fullTimeType?->id ?? 1;
+        }
+        
+        $validated['require_initial_interview'] = $validated['require_initial_interview'] ?? true;
+        $validated['require_final_interview'] = $validated['require_final_interview'] ?? false;
 
-        // FIX: Use full timestamp instead of just date
         if ($validated['status'] === 'Published') {
             $validated['published_date'] = now();
         }
@@ -262,20 +349,21 @@ class JobPostingController extends Controller
             'status' => 'nullable|string|in:Draft,Published,Closed,Filled,Cancelled',
             'recruiter' => 'nullable|string|max:255',
             'hiring_manager' => 'nullable|string|max:255',
-            'employment_type' => 'nullable|string|in:' . implode(',', self::EMPLOYMENT_TYPES),
+            'employment_type_id' => 'nullable|exists:employment_types,id',
             'work_mode' => 'nullable|string|in:On-site,Remote,Hybrid',
             'work_schedule' => 'nullable|string|max:255',
             'salary_visibility' => 'nullable|string|in:Show Range,Hide,Show on Application',
             'recruitment_notes' => 'nullable|string',
             'internal_notes' => 'nullable|string',
+            'require_initial_interview' => 'nullable|boolean',
+            'require_final_interview' => 'nullable|boolean',
             'closing_date' => 'nullable|date',
             'expected_start_date' => 'nullable|date',
         ]);
 
         $validated['updated_by'] = Auth::id();
-        $validated['work_location'] = self::WORK_LOCATION; // ✅ Use constant
+        $validated['work_location'] = self::WORK_LOCATION;
 
-        // FIX: Use full timestamp instead of just date
         if ($validated['status'] === 'Published' && $jobPosting->status !== 'Published') {
             $validated['published_date'] = now();
         }

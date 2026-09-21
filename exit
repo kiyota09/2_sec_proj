@@ -1,0 +1,367 @@
+warning: in the working copy of 'app/Models/applicant/ApplicantApplication.php', CRLF will be replaced by LF the next time Git touches it
+[1mdiff --git a/app/Http/Controllers/hrm/ApplicantController.php b/app/Http/Controllers/hrm/ApplicantController.php[m
+[1mindex 3fd31a7..4af25b4 100644[m
+[1m--- a/app/Http/Controllers/hrm/ApplicantController.php[m
+[1m+++ b/app/Http/Controllers/hrm/ApplicantController.php[m
+[36m@@ -7,6 +7,7 @@[m
+ namespace App\Http\Controllers\hrm;[m
+ [m
+ use App\Http\Controllers\Controller;[m
+[32m+[m[32muse App\Enums\ApplicationStatus;[m
+ use App\Models\applicant\ApplicantApplication;[m
+ use App\Models\applicant\ApplicantProfile;[m
+ use App\Models\hrm\JobPosting;[m
+[36m@@ -14,14 +15,20 @@[m
+ use App\Models\hrm\ApplicationScreening;[m
+ use App\Models\hrm\Position;[m
+ use App\Notifications\ApplicationRejectedNotification;[m
+[32m+[m[32muse App\Services\Recruitment\ApplicationWorkflowService;[m
+ use Illuminate\Http\Request;[m
+ use Illuminate\Support\Facades\Auth;[m
+ use Illuminate\Support\Facades\DB;[m
+ use Illuminate\Support\Facades\Log;[m
+[32m+[m[32muse Illuminate\Validation\Rule;[m
+ use Inertia\Inertia;[m
+ [m
+ class ApplicantController extends Controller[m
+ {[m
+[32m+[m[32m    public function __construct(private ApplicationWorkflowService $workflow)[m
+[32m+[m[32m    {[m
+[32m+[m[32m    }[m
+[32m+[m
+     /**[m
+      * Display a listing of all applicant applications (HRM View).[m
+      * GET /hrm/recruitment/applications[m
+[36m@@ -176,7 +183,7 @@[m [mpublic function index(Request $request)[m
+         });[m
+ [m
+         // Get filter options[m
+[31m-        $statuses = ['Submitted', 'Screening', 'Shortlisted', 'Interview', 'Selected', 'Job Offer', 'Offer Accepted', 'Pre-employment', 'Onboarding', 'Hired', 'Rejected', 'Withdrawn'];[m
+[32m+[m[32m        $statuses = ApplicationStatus::values();[m
+ [m
+         // Calculate metrics[m
+         $metrics = [[m
+[36m@@ -524,15 +531,24 @@[m [mpublic function update(Request $request, $id)[m
+         $application = ApplicantApplication::findOrFail($id);[m
+ [m
+         $validated = $request->validate([[m
+[31m-            'status' => 'required|in:Submitted,Screening,Shortlisted,Interview,Selected,Job Offer,Offer Accepted,Pre-employment,Onboarding,Hired,Rejected,Withdrawn',[m
+[32m+[m[32m            'status' => ['required', 'string', Rule::in(ApplicationStatus::values())],[m
+             'notes' => 'nullable|string|max:1000',[m
+         ]);[m
+ [m
+[31m-        $application->status = $validated['status'];[m
+[32m+[m[32m        if ($application->status !== $validated['status']) {[m
+[32m+[m[32m            try {[m
+[32m+[m[32m                $this->workflow->transitionTo($application, $validated['status']);[m
+[32m+[m[32m            } catch (\Throwable $exception) {[m
+[32m+[m[32m                return redirect()[m
+[32m+[m[32m                    ->back()[m
+[32m+[m[32m                    ->withErrors(['status' => $exception->getMessage()]);[m
+[32m+[m[32m            }[m
+[32m+[m[32m        }[m
+[32m+[m
+         if ($request->has('notes')) {[m
+             $application->notes = $validated['notes'];[m
+[32m+[m[32m            $application->save();[m
+         }[m
+[31m-        $application->save();[m
+ [m
+         return redirect()[m
+             ->route('hrm.recruitment.applications.index')[m
+[36m@@ -547,37 +563,8 @@[m [mpublic function startScreening($id)[m
+     {[m
+         $application = ApplicantApplication::findOrFail($id);[m
+ [m
+[31m-        // Only allow if status is Submitted[m
+[31m-        if ($application->status !== 'Submitted') {[m
+[31m-            return response()->json([[m
+[31m-                'success' => false,[m
+[31m-                'message' => 'Application must be in "Submitted" status to start screening.'[m
+[31m-            ], 400);[m
+[31m-        }[m
+[31m-[m
+[31m-        DB::beginTransaction();[m
+[31m-[m
+         try {[m
+[31m-            // Update application status to Screening[m
+[31m-            $application->status = 'Screening';[m
+[31m-            $application->reviewed_by = Auth::id();[m
+[31m-            $application->reviewed_at = now();[m
+[31m-            $application->save();[m
+[31m-[m
+[31m-            // Create screening record[m
+[31m-            ApplicationScreening::create([[m
+[31m-                'application_id' => $application->id,[m
+[31m-                'screened_by' => 1,// ✅ TEMPORARY: Default to user ID 1[m
+[31m-                'resume_reviewed' => false,[m
+[31m-                'education_verified' => false,[m
+[31m-                'work_experience_reviewed' => false,[m
+[31m-                'skills_reviewed' => false,[m
+[31m-                'qualifications_met' => false,[m
+[31m-                'applicant_info_reviewed' => false,[m
+[31m-                'screened_at' => now(),[m
+[31m-            ]);[m
+[31m-[m
+[31m-            DB::commit();[m
+[32m+[m[32m            $this->workflow->startScreening($application);[m
+ [m
+             return response()->json([[m
+                 'success' => true,[m
+[36m@@ -586,7 +573,6 @@[m [mpublic function startScreening($id)[m
+             ]);[m
+ [m
+         } catch (\Exception $e) {[m
+[31m-            DB::rollBack();[m
+             Log::error('Failed to start screening: ' . $e->getMessage());[m
+             [m
+             return response()->json([[m
+[36m@@ -638,7 +624,7 @@[m [mpublic function saveScreening(Request $request, $id)[m
+             ]);[m
+ [m
+             $screening->fill([[m
+[31m-                'screened_by' => 1, // ✅ TEMPORARY: Default to user ID 1[m
+[32m+[m[32m                'screened_by' => Auth::id(),[m
+                 'resume_reviewed' => $validated['resume_reviewed'] ?? false,[m
+                 'education_verified' => $validated['education_verified'] ?? false,[m
+                 'work_experience_reviewed' => $validated['work_experience_reviewed'] ?? false,[m
+[36m@@ -657,12 +643,9 @@[m [mpublic function saveScreening(Request $request, $id)[m
+                 'application_id' => $application->id[m
+             ]);[m
+ [m
+[31m-            // If result is passed, update status to Shortlisted[m
+[32m+[m[32m            // If result is passed, transition through the workflow service.[m
+             if (isset($validated['result']) && $validated['result'] === 'passed') {[m
+[31m-                $application->status = 'Shortlisted';[m
+[31m-                $application->reviewed_by = Auth::id();[m
+[31m-                $application->reviewed_at = now();[m
+[31m-                $application->save();[m
+[32m+[m[32m                $this->workflow->shortlist($application);[m
+ [m
+                 DB::commit();[m
+                 Log::info('✅ Applicant shortlisted', ['application_id' => $application->id]);[m
+[36m@@ -738,10 +721,13 @@[m [mpublic function shortlist($id)[m
+                 ->with('error', 'Application must be in screening to shortlist.');[m
+         }[m
+ [m
+[31m-        $application->status = 'Shortlisted';[m
+[31m-        $application->reviewed_by = Auth::id();[m
+[31m-        $application->reviewed_at = now();[m
+[31m-        $application->save();[m
+[32m+[m[32m        try {[m
+[32m+[m[32m            $this->workflow->shortlist($application);[m
+[32m+[m[32m        } catch (\Throwable $exception) {[m
+[32m+[m[32m            return redirect()[m
+[32m+[m[32m                ->back()[m
+[32m+[m[32m                ->withErrors(['status' => $exception->getMessage()]);[m
+[32m+[m[32m        }[m
+ [m
+         Log::info('Applicant shortlisted', [[m
+             'application_id' => $application->id,[m
+[1mdiff --git a/app/Models/Interview.php b/app/Models/Interview.php[m
+[1mdeleted file mode 100644[m
+[1mindex 8080c65..0000000[m
+[1m--- a/app/Models/Interview.php[m
+[1m+++ /dev/null[m
+[36m@@ -1,33 +0,0 @@[m
+[31m-<?php[m
+[31m-[m
+[31m-namespace App\Models;[m
+[31m-[m
+[31m-use Illuminate\Database\Eloquent\Model;[m
+[31m-use Illuminate\Database\Eloquent\Relations\BelongsTo;[m
+[31m-[m
+[31m-class Interview extends Model[m
+[31m-{[m
+[31m-    // Allow mass assignment for these fields[m
+[31m-    protected $fillable = [[m
+[31m-        'applicant_id',[m
+[31m-        'scheduled_at',[m
+[31m-        'interview_type',[m
+[31m-        'duration',[m
+[31m-        'interviewer',[m
+[31m-        'location',[m
+[31m-        'notes',[m
+[31m-        'status',[m
+[31m-    ];[m
+[31m-[m
+[31m-    protected $casts = [[m
+[31m-        'scheduled_at' => 'datetime',[m
+[31m-    ];[m
+[31m-[m
+[31m-    /**[m
+[31m-     * Get the applicant that owns the interview.[m
+[31m-     */[m
+[31m-    public function applicant(): BelongsTo[m
+[31m-    {[m
+[31m-        return $this->belongsTo(Applicant::class);[m
+[31m-    }[m
+[31m-}[m
+[1mdiff --git a/app/Models/applicant/ApplicantApplication.php b/app/Models/applicant/ApplicantApplication.php[m
+[1mindex c0c11df..75ff072 100644[m
+[1m--- a/app/Models/applicant/ApplicantApplication.php[m
+[1m+++ b/app/Models/applicant/ApplicantApplication.php[m
+[36m@@ -3,6 +3,7 @@[m
+ [m
+ namespace App\Models\applicant;[m
+ [m
+[32m+[m[32muse App\Enums\ApplicationStatus;[m
+ use Illuminate\Database\Eloquent\Factories\HasFactory;[m
+ use Illuminate\Database\Eloquent\Model;[m
+ use Illuminate\Database\Eloquent\SoftDeletes;[m
+[36m@@ -124,19 +125,19 @@[m [mpublic function getInitialsAttribute()[m
+     public function getStatusLabelAttribute()[m
+     {[m
+         $labels = [[m
+[31m-            'Submitted' => 'Submitted',[m
+[31m-            'Screening' => 'Screening',[m
+[31m-            'Shortlisted' => 'Shortlisted',[m
+[31m-            'Interview Scheduled' => 'Interview Scheduled',[m
+[31m-            'Interviewed' => 'Interviewed',[m
+[31m-            'Selected' => 'Selected',[m
+[31m-            'Job Offer' => 'Job Offer',[m
+[31m-            'Offer Accepted' => 'Offer Accepted',[m
+[31m-            'Pre-employment' => 'Pre-employment',[m
+[31m-            'Onboarding' => 'Onboarding',[m
+[31m-            'Hired' => 'Hired',[m
+[31m-            'Rejected' => 'Rejected',[m
+[31m-            'Withdrawn' => 'Withdrawn',[m
+[32m+[m[32m            ApplicationStatus::Submitted->value => 'Submitted',[m
+[32m+[m[32m            ApplicationStatus::Screening->value => 'Screening',[m
+[32m+[m[32m            ApplicationStatus::Shortlisted->value => 'Shortlisted',[m
+[32m+[m[32m            ApplicationStatus::InterviewScheduled->value => 'Interview Scheduled',[m
+[32m+[m[32m            ApplicationStatus::Interviewed->value => 'Interviewed',[m
+[32m+[m[32m            ApplicationStatus::Selected->value => 'Selected',[m
+[32m+[m[32m            ApplicationStatus::JobOffer->value => 'Job Offer',[m
+[32m+[m[32m            ApplicationStatus::OfferAccepted->value => 'Offer Accepted',[m
+[32m+[m[32m            ApplicationStatus::PreEmployment->value => 'Pre-employment',[m
+[32m+[m[32m            ApplicationStatus::Onboarding->value => 'Onboarding',[m
+[32m+[m[32m            ApplicationStatus::Hired->value => 'Hired',[m
+[32m+[m[32m            ApplicationStatus::Rejected->value => 'Rejected',[m
+[32m+[m[32m            ApplicationStatus::Withdrawn->value => 'Withdrawn',[m
+         ];[m
+         return $labels[$this->status] ?? $this->status;[m
+     }[m
+[36m@@ -144,19 +145,19 @@[m [mpublic function getStatusLabelAttribute()[m
+     public function getApplicantPortalStatusAttribute()[m
+     {[m
+         $map = [[m
+[31m-            'Submitted' => 'Application Submitted',[m
+[31m-            'Screening' => 'Under Review',[m
+[31m-            'Shortlisted' => 'Shortlisted',[m
+[31m-            'Interview Scheduled' => 'Interview Scheduled',[m
+[31m-            'Interviewed' => 'Interview Completed',[m
+[31m-            'Selected' => 'Selected',[m
+[31m-            'Job Offer' => 'Job Offer',[m
+[31m-            'Offer Accepted' => 'Offer Accepted',[m
+[31m-            'Pre-employment' => 'Completing Requirements',[m
+[31m-            'Onboarding' => 'Onboarding',[m
+[31m-            'Hired' => 'Hired',[m
+[31m-            'Rejected' => 'Not Selected',[m
+[31m-            'Withdrawn' => 'Withdrawn',[m
+[32m+[m[32m            ApplicationStatus::Submitted->value => 'Application Submitted',[m
+[32m+[m[32m            ApplicationStatus::Screening->value => 'Under Review',[m
+[32m+[m[32m            ApplicationStatus::Shortlisted->value => 'Shortlisted',[m
+[32m+[m[32m            ApplicationStatus::InterviewScheduled->value => 'Interview Scheduled',[m
+[32m+[m[32m            ApplicationStatus::Interviewed->value => 'Interview Completed',[m
+[32m+[m[32m            ApplicationStatus::Selected->value => 'Selected',[m
+[32m+[m[32m            ApplicationStatus::JobOffer->value => 'Job Offer',[m
+[32m+[m[32m            ApplicationStatus::OfferAccepted->value => 'Offer Accepted',[m
+[32m+[m[32m            ApplicationStatus::PreEmployment->value => 'Completing Requirements',[m
+[32m+[m[32m            ApplicationStatus::Onboarding->value => 'Onboarding',[m
+[32m+[m[32m            ApplicationStatus::Hired->value => 'Hired',[m
+[32m+[m[32m            ApplicationStatus::Rejected->value => 'Not Selected',[m
+[32m+[m[32m            ApplicationStatus::Withdrawn->value => 'Withdrawn',[m
+         ];[m
+         return $map[$this->status] ?? $this->status;[m
+     }[m
+[36m@@ -202,19 +203,19 @@[m [mpublic function getResumeUrlAttribute()[m
+     public function getStatusBadgeClassAttribute()[m
+     {[m
+         $classes = [[m
+[31m-            'Submitted' => 'bg-[#FBF3E3] text-[#8A6116] border-[#EFD9AA]',[m
+[31m-            'Screening' => 'bg-[#EAF1F8] text-[#1F4E79] border-[#C6DAEC]',[m
+[31m-            'Shortlisted' => 'bg-[#F1EDF8] text-[#5B4590] border-[#D9CDEF]',[m
+[31m-            'Interview Scheduled' => 'bg-[#EAF0F8] text-[#173A63] border-[#C7D8EE]',[m
+[31m-            'Interviewed' => 'bg-[#EAF4EE] text-[#2F6B45] border-[#BFE0CB]',[m
+[31m-            'Selected' => 'bg-[#EAF4EE] text-[#2F6B45] border-[#BFE0CB]',[m
+[31m-            'Job Offer' => 'bg-[#EAF4EE] text-[#2F6B45] border-[#BFE0CB]',[m
+[31m-            'Offer Accepted' => 'bg-[#EAF4EE] text-[#2F6B45] border-[#BFE0CB]',[m
+[31m-            'Pre-employment' => 'bg-[#EAF4EE] text-[#2F6B45] border-[#BFE0CB]',[m
+[31m-            'Onboarding' => 'bg-[#EAF4EE] text-[#2F6B45] border-[#BFE0CB]',[m
+[31m-            'Hired' => 'bg-[#EAF4EE] text-[#2F6B45] border-[#BFE0CB]',[m
+[31m-            'Rejected' => 'bg-[#FBEAE8] text-[#9C3B2E] border-[#F0CAC4]',[m
+[31m-            'Withdrawn' => 'bg-[#F1EFEA] text-[#6B6559] border-[#E1DCCF]',[m
+[32m+[m[32m            ApplicationStatus::Submitted->value => 'bg-[#FBF3E3] text-[#8A6116] border-[#EFD9AA]',[m
+[32m+[m[32m            ApplicationStatus::Screening->value => 'bg-[#EAF1F8] text-[#1F4E79] border-[#C6DAEC]',[m
+[32m+[m[32m            ApplicationStatus::Shortlisted->value => 'bg-[#F1EDF8] text-[#5B4590] border-[#D9CDEF]',[m
+[32m+[m[32m            ApplicationStatus::InterviewScheduled->value => 'bg-[#EAF0F8] text-[#173A63] border-[#C7D8EE]',[m
+[32m+[m[32m            ApplicationStatus::Interviewed->value => 'bg-[#EAF4EE] text-[#2F6B45] border-[#BFE0CB]',[m
+[32m+[m[32m            ApplicationStatus::Selected->value => 'bg-[#EAF4EE] text-[#2F6B45] border-[#BFE0CB]',[m
+[32m+[m[32m            ApplicationStatus::JobOffer->value => 'bg-[#EAF4EE] text-[#2F6B45] border-[#BFE0CB]',[m
+[32m+[m[32m            ApplicationStatus::OfferAccepted->value => 'bg-[#EAF4EE] text-[#2F6B45] border-[#BFE0CB]',[m
+[32m+[m[32m            ApplicationStatus::PreEmployment->value => 'bg-[#EAF4EE] text-[#2F6B45] border-[#BFE0CB]',[m
+[32m+[m[32m            ApplicationStatus::Onboarding->value => 'bg-[#EAF4EE] text-[#2F6B45] border-[#BFE0CB]',[m
+[32m+[m[32m            ApplicationStatus::Hired->value => 'bg-[#EAF4EE] text-[#2F6B45] border-[#BFE0CB]',[m
+[32m+[m[32m            ApplicationStatus::Rejected->value => 'bg-[#FBEAE8] text-[#9C3B2E] border-[#F0CAC4]',[m
+[32m+[m[32m            ApplicationStatus::Withdrawn->value => 'bg-[#F1EFEA] text-[#6B6559] border-[#E1DCCF]',[m
+         ];[m
+         return $classes[$this->status] ?? 'bg-[#F1EFEA] text-[#6B6559] border-[#E1DCCF]';[m
+     }[m
+[36m@@ -225,47 +226,47 @@[m [mpublic function getStatusBadgeClassAttribute()[m
+ [m
+     public function scopeSubmitted($query)[m
+     {[m
+[31m-        return $query->where('status', 'Submitted');[m
+[32m+[m[32m        return $query->where('status', ApplicationStatus::Submitted->value);[m
+     }[m
+ [m
+     public function scopeScreening($query)[m
+     {[m
+[31m-        return $query->where('status', 'Screening');[m
+[32m+[m[32m        return $query->where('status', ApplicationStatus::Screening->value);[m
+     }[m
+ [m
+     public function scopeShortlisted($query)[m
+     {[m
+[31m-        return $query->where('status', 'Shortlisted');[m
+[32m+[m[32m        return $query->where('status', ApplicationStatus::Shortlisted->value);[m
+     }[m
+ [m
+     public function scopeInterviewScheduled($query)[m
+     {[m
+[31m-        return $query->where('status', 'Interview Scheduled');[m
+[32m+[m[32m        return $query->where('status', ApplicationStatus::InterviewScheduled->value);[m
+     }[m
+ [m
+     public function scopeInterviewed($query)[m
+     {[m
+[31m-        return $query->where('status', 'Interviewed');[m
+[32m+[m[32m        return $query->where('status', ApplicationStatus::Interviewed->value);[m
+     }[m
+ [m
+     public function scopeSelected($query)[m
+     {[m
+[31m-        return $query->where('status', 'Selected');[m
+[32m+[m[32m        return $query->where('status', ApplicationStatus::Selected->value);[m
+     }[m
+ [m
+     public function scopeHired($query)[m
+     {[m
+[31m-        return $query->where('status', 'Hired');[m
+[32m+[m[32m        return $query->where('status', ApplicationStatus::Hired->value);[m
+     }[m
+ [m
+     public function scopeRejected($query)[m
+     {[m
+[31m-        return $query->where('status', 'Rejected');[m
+[32m+[m[32m        return $query->where('status', ApplicationStatus::Rejected->value);[m
+     }[m
+ [m
+     public function scopeWithdrawn($query)[m
+     {[m
+[31m-        return $query->where('status', 'Withdrawn');[m
+[32m+[m[32m        return $query->where('status', ApplicationStatus::Withdrawn->value);[m
+     }[m
+ [m
+     public function scopeSearch($query, $search)[m

@@ -7,6 +7,7 @@
 namespace App\Http\Controllers\Applicant\Applications;
 
 use App\Http\Controllers\Controller;
+use App\Enums\ApplicationStatus;
 use App\Models\applicant\ApplicantApplication;
 use App\Models\hrm\JobPosting;
 use Illuminate\Http\Request;
@@ -127,36 +128,152 @@ class ApplicationController extends Controller
             ],
         ];
 
-        if ($application->status === 'Under Review' || $application->status === 'Shortlisted' || 
-            $application->status === 'Interview' || $application->status === 'Hired') {
+        if ($application->status === ApplicationStatus::Screening->value ||
+            $application->status === ApplicationStatus::Shortlisted->value ||
+            $application->status === ApplicationStatus::InterviewScheduled->value ||
+            $application->status === ApplicationStatus::InitialInterview->value ||
+            $application->status === ApplicationStatus::FinalInterview->value ||
+            $application->status === ApplicationStatus::Interviewed->value ||
+            $application->status === ApplicationStatus::Selected->value ||
+            $application->status === ApplicationStatus::JobOffer->value ||
+            $application->status === ApplicationStatus::OfferAccepted->value ||
+            $application->status === ApplicationStatus::PreEmployment->value ||
+            $application->status === ApplicationStatus::Onboard->value ||
+            $application->status === ApplicationStatus::Onboarding->value ||
+            $application->status === ApplicationStatus::Hired->value) {
             $timeline[] = [
-                'stage' => 'Under Review',
-                'status' => $application->status === 'Under Review' ? 'in_progress' : 'completed',
+                'stage' => 'Screening',
+                'status' => in_array($application->status, [
+                    ApplicationStatus::Screening->value,
+                    ApplicationStatus::Shortlisted->value,
+                    ApplicationStatus::InterviewScheduled->value,
+                    ApplicationStatus::InitialInterview->value,
+                    ApplicationStatus::FinalInterview->value,
+                    ApplicationStatus::Interviewed->value,
+                    ApplicationStatus::Selected->value,
+                    ApplicationStatus::JobOffer->value,
+                    ApplicationStatus::OfferAccepted->value,
+                    ApplicationStatus::PreEmployment->value,
+                    ApplicationStatus::Onboard->value,
+                    ApplicationStatus::Onboarding->value,
+                    ApplicationStatus::Hired->value,
+                ], true) ? 'completed' : 'in_progress',
                 'date' => $application->updated_at,
-                'description' => 'Your application is being reviewed by the hiring team.',
+                'description' => 'Your application is being screened by the hiring team.',
             ];
         }
 
-        if ($application->status === 'Shortlisted' || $application->status === 'Interview' || 
-            $application->status === 'Hired') {
+        if ($application->status === ApplicationStatus::Shortlisted->value ||
+            $application->status === ApplicationStatus::InterviewScheduled->value ||
+            $application->status === ApplicationStatus::InitialInterview->value ||
+            $application->status === ApplicationStatus::FinalInterview->value ||
+            $application->status === ApplicationStatus::Interviewed->value ||
+            $application->status === ApplicationStatus::Selected->value ||
+            $application->status === ApplicationStatus::JobOffer->value ||
+            $application->status === ApplicationStatus::OfferAccepted->value ||
+            $application->status === ApplicationStatus::PreEmployment->value ||
+            $application->status === ApplicationStatus::Onboard->value ||
+            $application->status === ApplicationStatus::Onboarding->value ||
+            $application->status === ApplicationStatus::Hired->value) {
             $timeline[] = [
                 'stage' => 'Shortlisted',
-                'status' => $application->status === 'Shortlisted' ? 'in_progress' : 'completed',
+                'status' => $application->status === ApplicationStatus::Shortlisted->value ? 'in_progress' : 'completed',
                 'date' => $application->updated_at,
                 'description' => 'You have been shortlisted for this position.',
             ];
         }
 
-        if ($application->status === 'Interview' || $application->status === 'Hired') {
+        if ($application->status === ApplicationStatus::InterviewScheduled->value ||
+            $application->status === ApplicationStatus::InitialInterview->value ||
+            $application->status === ApplicationStatus::FinalInterview->value ||
+            $application->status === ApplicationStatus::Interviewed->value ||
+            $application->status === ApplicationStatus::Selected->value ||
+            $application->status === ApplicationStatus::JobOffer->value ||
+            $application->status === ApplicationStatus::OfferAccepted->value ||
+            $application->status === ApplicationStatus::PreEmployment->value ||
+            $application->status === ApplicationStatus::Onboard->value ||
+            $application->status === ApplicationStatus::Onboarding->value ||
+            $application->status === ApplicationStatus::Hired->value) {
             $timeline[] = [
                 'stage' => 'Interview',
-                'status' => $application->status === 'Interview' ? 'in_progress' : 'completed',
+                'status' => $application->status === ApplicationStatus::InterviewScheduled->value
+                    || $application->status === ApplicationStatus::InitialInterview->value
+                    || $application->status === ApplicationStatus::FinalInterview->value
+                    || $application->status === ApplicationStatus::Interviewed->value ? 'in_progress' : 'completed',
                 'date' => $application->updated_at,
-                'description' => 'You have been scheduled for an interview.',
+                'description' => $application->status === ApplicationStatus::Interviewed->value
+                    ? 'Your interview has been completed and is under evaluation.'
+                    : 'You have been scheduled for an interview.',
             ];
         }
 
-        if ($application->status === 'Hired') {
+        if ($application->status === ApplicationStatus::Selected->value ||
+            $application->status === ApplicationStatus::JobOffer->value ||
+            $application->status === ApplicationStatus::OfferAccepted->value ||
+            $application->status === ApplicationStatus::PreEmployment->value ||
+            $application->status === ApplicationStatus::Onboard->value ||
+            $application->status === ApplicationStatus::Onboarding->value ||
+            $application->status === ApplicationStatus::Hired->value) {
+            $timeline[] = [
+                'stage' => 'Selected',
+                'status' => $application->status === ApplicationStatus::Selected->value ? 'in_progress' : 'completed',
+                'date' => $application->updated_at,
+                'description' => 'You have been selected for this position.',
+            ];
+        }
+
+        if ($application->status === ApplicationStatus::JobOffer->value ||
+            $application->status === ApplicationStatus::OfferAccepted->value ||
+            $application->status === ApplicationStatus::PreEmployment->value ||
+            $application->status === ApplicationStatus::Onboard->value ||
+            $application->status === ApplicationStatus::Onboarding->value ||
+            $application->status === ApplicationStatus::Hired->value) {
+            $timeline[] = [
+                'stage' => 'Job Offer',
+                'status' => $application->status === ApplicationStatus::JobOffer->value ? 'in_progress' : 'completed',
+                'date' => $application->updated_at,
+                'description' => 'You have received a job offer for this position.',
+            ];
+        }
+
+        if ($application->status === ApplicationStatus::OfferAccepted->value ||
+            $application->status === ApplicationStatus::PreEmployment->value ||
+            $application->status === ApplicationStatus::Onboard->value ||
+            $application->status === ApplicationStatus::Onboarding->value ||
+            $application->status === ApplicationStatus::Hired->value) {
+            $timeline[] = [
+                'stage' => 'Offer Accepted',
+                'status' => $application->status === ApplicationStatus::OfferAccepted->value ? 'in_progress' : 'completed',
+                'date' => $application->updated_at,
+                'description' => 'You have accepted the job offer.',
+            ];
+        }
+
+        if ($application->status === ApplicationStatus::PreEmployment->value ||
+            $application->status === ApplicationStatus::Onboard->value ||
+            $application->status === ApplicationStatus::Onboarding->value ||
+            $application->status === ApplicationStatus::Hired->value) {
+            $timeline[] = [
+                'stage' => 'Pre-employment',
+                'status' => $application->status === ApplicationStatus::PreEmployment->value ? 'in_progress' : 'completed',
+                'date' => $application->updated_at,
+                'description' => 'Pre-employment requirements are being processed.',
+            ];
+        }
+
+        if ($application->status === ApplicationStatus::Onboard->value ||
+            $application->status === ApplicationStatus::Onboarding->value ||
+            $application->status === ApplicationStatus::Hired->value) {
+            $timeline[] = [
+                'stage' => 'Onboarding',
+                'status' => $application->status === ApplicationStatus::Onboard->value
+                    || $application->status === ApplicationStatus::Onboarding->value ? 'in_progress' : 'completed',
+                'date' => $application->updated_at,
+                'description' => 'You are now onboarding with the company.',
+            ];
+        }
+
+        if ($application->status === ApplicationStatus::Hired->value) {
             $timeline[] = [
                 'stage' => 'Hired',
                 'status' => 'completed',
@@ -165,7 +282,7 @@ class ApplicationController extends Controller
             ];
         }
 
-        if ($application->status === 'Rejected') {
+        if ($application->status === ApplicationStatus::Rejected->value) {
             $timeline[] = [
                 'stage' => 'Not Selected',
                 'status' => 'rejected',
@@ -174,7 +291,7 @@ class ApplicationController extends Controller
             ];
         }
 
-        if ($application->status === 'Withdrawn') {
+        if ($application->status === ApplicationStatus::Withdrawn->value) {
             $timeline[] = [
                 'stage' => 'Withdrawn',
                 'status' => 'withdrawn',
@@ -266,8 +383,22 @@ class ApplicationController extends Controller
         $application = ApplicantApplication::where('applicant_account_id', $applicant->id)
             ->findOrFail($id);
 
-        // Only allow withdrawal for pending or under review applications
-        if (!in_array($application->status, ['Pending', 'Under Review'])) {
+        // Allow withdrawal while the application is still in the pipeline,
+        // including during pre-employment / onboarding. Once Hired the
+        // withdrawal is performed by HR instead.
+        $withdrawable = [
+            ApplicationStatus::Submitted->value,
+            ApplicationStatus::Screening->value,
+            ApplicationStatus::Shortlisted->value,
+            ApplicationStatus::InterviewScheduled->value,
+            ApplicationStatus::InitialInterview->value,
+            ApplicationStatus::FinalInterview->value,
+            ApplicationStatus::Interviewed->value,
+            ApplicationStatus::Onboard->value,
+            ApplicationStatus::Onboarding->value,
+        ];
+
+        if (!in_array($application->status, $withdrawable, true)) {
             return back()->with('error', 'Application cannot be withdrawn at this stage.');
         }
 
@@ -338,13 +469,18 @@ class ApplicationController extends Controller
 
         $counts = [
             'total' => ApplicantApplication::where('applicant_account_id', $applicant->id)->count(),
-            'pending' => ApplicantApplication::where('applicant_account_id', $applicant->id)->where('status', 'Pending')->count(),
-            'under_review' => ApplicantApplication::where('applicant_account_id', $applicant->id)->where('status', 'Under Review')->count(),
-            'shortlisted' => ApplicantApplication::where('applicant_account_id', $applicant->id)->where('status', 'Shortlisted')->count(),
-            'interview' => ApplicantApplication::where('applicant_account_id', $applicant->id)->where('status', 'Interview')->count(),
-            'hired' => ApplicantApplication::where('applicant_account_id', $applicant->id)->where('status', 'Hired')->count(),
-            'rejected' => ApplicantApplication::where('applicant_account_id', $applicant->id)->where('status', 'Rejected')->count(),
-            'withdrawn' => ApplicantApplication::where('applicant_account_id', $applicant->id)->where('status', 'Withdrawn')->count(),
+            'submitted' => ApplicantApplication::where('applicant_account_id', $applicant->id)->where('status', ApplicationStatus::Submitted->value)->count(),
+            'screening' => ApplicantApplication::where('applicant_account_id', $applicant->id)->where('status', ApplicationStatus::Screening->value)->count(),
+            'shortlisted' => ApplicantApplication::where('applicant_account_id', $applicant->id)->where('status', ApplicationStatus::Shortlisted->value)->count(),
+            'interview_scheduled' => ApplicantApplication::where('applicant_account_id', $applicant->id)->where('status', ApplicationStatus::InterviewScheduled->value)->count(),
+            'initial_interview' => ApplicantApplication::where('applicant_account_id', $applicant->id)->where('status', ApplicationStatus::InitialInterview->value)->count(),
+            'final_interview' => ApplicantApplication::where('applicant_account_id', $applicant->id)->where('status', ApplicationStatus::FinalInterview->value)->count(),
+            'interviewed' => ApplicantApplication::where('applicant_account_id', $applicant->id)->where('status', ApplicationStatus::Interviewed->value)->count(),
+            'selected' => ApplicantApplication::where('applicant_account_id', $applicant->id)->where('status', ApplicationStatus::Selected->value)->count(),
+            'job_offer' => ApplicantApplication::where('applicant_account_id', $applicant->id)->where('status', ApplicationStatus::JobOffer->value)->count(),
+            'hired' => ApplicantApplication::where('applicant_account_id', $applicant->id)->where('status', ApplicationStatus::Hired->value)->count(),
+            'rejected' => ApplicantApplication::where('applicant_account_id', $applicant->id)->where('status', ApplicationStatus::Rejected->value)->count(),
+            'withdrawn' => ApplicantApplication::where('applicant_account_id', $applicant->id)->where('status', ApplicationStatus::Withdrawn->value)->count(),
         ];
 
         return response()->json($counts);

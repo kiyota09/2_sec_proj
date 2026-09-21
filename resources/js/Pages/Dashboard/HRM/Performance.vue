@@ -85,7 +85,7 @@
                         <div
                             class="w-12 h-12 rounded-xl bg-gradient-to-br from-blue-50 to-blue-100 flex items-center justify-center mx-auto group-hover:from-blue-100 group-hover:to-blue-200 transition-all duration-300 shadow-inner"
                         >
-                            <span class="text-2xl">{{ m.icon }}</span>
+                            <component :is="m.icon" class="w-5 h-5" :class="m.color" />
                         </div>
                         <div class="text-2xl font-bold mt-3" :class="m.color">
                             {{ m.value }}
@@ -149,16 +149,16 @@
                                 >
                             </div>
                             <div class="flex gap-0.5">
-                                <span
+                                <Star
                                     v-for="i in 5"
                                     :key="i"
+                                    class="w-4 h-4"
                                     :class="
                                         i <= p.rating
                                             ? 'text-amber-400 drop-shadow-sm'
                                             : 'text-slate-200'
                                     "
-                                    >★</span
-                                >
+                                />
                             </div>
                             <div class="flex justify-between text-xs">
                                 <span class="text-slate-500"
@@ -185,30 +185,31 @@
 
 <script setup>
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout.vue";
+import { CheckCircle2, Star, TrendingDown, Trophy } from "lucide-vue-next";
 
 const metrics = [
     {
         label: "Avg Performance",
         value: "4.2",
-        icon: "⭐",
+        icon: Star,
         color: "text-amber-500",
     },
     {
         label: "Reviews Completed",
         value: "85%",
-        icon: "✅",
+        icon: CheckCircle2,
         color: "text-emerald-600",
     },
     {
         label: "High Performers",
         value: "15",
-        icon: "🏆",
+        icon: Trophy,
         color: "text-blue-600",
     },
     {
         label: "Needs Improvement",
         value: "3",
-        icon: "📉",
+        icon: TrendingDown,
         color: "text-rose-600",
     },
 ];

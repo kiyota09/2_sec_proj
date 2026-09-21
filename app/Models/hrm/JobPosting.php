@@ -40,11 +40,14 @@ class JobPosting extends Model
         'hiring_manager',
         'work_location',
         'employment_type',
+        'employment_type_id',
         'work_mode',
         'work_schedule',
         'salary_visibility',
         'recruitment_notes',
         'internal_notes',
+        'require_initial_interview',
+        'require_final_interview',
         'closing_date',
         'expected_start_date',
         'published_date',
@@ -64,6 +67,8 @@ class JobPosting extends Model
         'offered' => 'integer',
         'hired_count' => 'integer',
         'rejected' => 'integer',
+        'require_initial_interview' => 'boolean',
+        'require_final_interview' => 'boolean',
         'closing_date' => 'date',
         'expected_start_date' => 'date',
         'published_date' => 'datetime',
@@ -83,6 +88,14 @@ class JobPosting extends Model
     public function position()
     {
         return $this->belongsTo(Position::class, 'position_id');
+    }
+
+    /**
+     * Get the employment type associated with this job posting
+     */
+    public function employmentType()
+    {
+        return $this->belongsTo(EmploymentType::class, 'employment_type_id');
     }
 
     /**

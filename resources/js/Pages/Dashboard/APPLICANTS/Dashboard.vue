@@ -9,6 +9,7 @@ import { computed, ref, onMounted, onBeforeUnmount } from 'vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { ChevronRightIcon } from '@heroicons/vue/24/outline';
+import { Hand, Calendar, MapPin, Building2, Inbox, Search } from 'lucide-vue-next';
 
 const page = usePage();
 
@@ -25,7 +26,6 @@ const props = defineProps<{
     stats?: {
         applications_count: number;
         interviews_count: number;
-        offers_count: number;
         pending_applications: number;
     };
     recentApplications?: Array<{
@@ -89,14 +89,6 @@ const stats = computed(() => [
         tone: 'info',
         route: '/applicant/interviews'
     },
-    { 
-        id: 'offers', 
-        label: 'Job Offers', 
-        value: props.stats?.offers_count || 0, 
-        subtext: 'Offers received',
-        tone: 'gold',
-        route: '/applicant/offers'
-    },
 ]);
 
 // ============================================
@@ -146,12 +138,7 @@ const upcomingInterview = computed(() => {
 // ============================================
 // RECOMMENDED JOBS
 // ============================================
-const recommendedJobs = computed(() => {
-    return props.recommendedJobs || [
-        { id: 1, title: 'Software Developer', department: 'IT', location: 'Remote', match: 92 },
-        { id: 2, title: 'IT Support Specialist', department: 'IT', location: 'On-site', match: 78 },
-    ];
-});
+const recommendedJobs = computed(() => props.recommendedJobs || []);
 
 // ============================================
 // HELPER FUNCTIONS
@@ -160,9 +147,20 @@ const recommendedJobs = computed(() => {
 function getStatusColor(status: string): string {
     const colors: Record<string, string> = {
         'Pending': 'text-[#8A6116]',
-        'Under Review': 'text-[#1F4E79]',
+        'Submitted': 'text-[#8A6116]',
+        'Screening': 'text-[#1F4E79]',
         'Shortlisted': 'text-[#5B4590]',
+        'Interview Scheduled': 'text-[#173A63]',
+        'Initial Interview': 'text-[#173A63]',
+        'Final Interview': 'text-[#173A63]',
+        'Interviewed': 'text-[#173A63]',
         'Interview': 'text-[#173A63]',
+        'Selected': 'text-[#2F6B45]',
+        'Job Offer': 'text-[#C89A3D]',
+        'Offer Accepted': 'text-[#2F6B45]',
+        'Pre-employment': 'text-[#2F6B45]',
+        'Onboard': 'text-[#2F6B45]',
+        'Onboarding': 'text-[#2F6B45]',
         'Hired': 'text-[#2F6B45]',
         'Rejected': 'text-[#9C3B2E]',
         'Withdrawn': 'text-[#6B6559]',
@@ -173,9 +171,20 @@ function getStatusColor(status: string): string {
 function getStatusBadge(status: string): string {
     const colors: Record<string, string> = {
         'Pending': 'bg-[#FBF3E3] text-[#8A6116] border-[#EFD9AA]',
-        'Under Review': 'bg-[#EAF1F8] text-[#1F4E79] border-[#C6DAEC]',
+        'Submitted': 'bg-[#FBF3E3] text-[#8A6116] border-[#EFD9AA]',
+        'Screening': 'bg-[#EAF1F8] text-[#1F4E79] border-[#C6DAEC]',
         'Shortlisted': 'bg-[#F1EDF8] text-[#5B4590] border-[#D9CDEF]',
+        'Interview Scheduled': 'bg-[#EAF0F8] text-[#173A63] border-[#C7D8EE]',
+        'Initial Interview': 'bg-[#EAF0F8] text-[#173A63] border-[#C7D8EE]',
+        'Final Interview': 'bg-[#EAF0F8] text-[#173A63] border-[#C7D8EE]',
+        'Interviewed': 'bg-[#EAF0F8] text-[#173A63] border-[#C7D8EE]',
         'Interview': 'bg-[#EAF0F8] text-[#173A63] border-[#C7D8EE]',
+        'Selected': 'bg-[#EAF4EE] text-[#2F6B45] border-[#BFE0CB]',
+        'Job Offer': 'bg-[#FBF3E3] text-[#8A6116] border-[#EFD9AA]',
+        'Offer Accepted': 'bg-[#EAF4EE] text-[#2F6B45] border-[#BFE0CB]',
+        'Pre-employment': 'bg-[#EAF4EE] text-[#2F6B45] border-[#BFE0CB]',
+        'Onboard': 'bg-[#EAF4EE] text-[#2F6B45] border-[#BFE0CB]',
+        'Onboarding': 'bg-[#EAF4EE] text-[#2F6B45] border-[#BFE0CB]',
         'Hired': 'bg-[#EAF4EE] text-[#2F6B45] border-[#BFE0CB]',
         'Rejected': 'bg-[#FBEAE8] text-[#9C3B2E] border-[#F0CAC4]',
         'Withdrawn': 'bg-[#F1EFEA] text-[#6B6559] border-[#E1DCCF]',
@@ -187,6 +196,16 @@ function getMatchColor(match: number): string {
     if (match >= 85) return 'bg-[#EAF4EE] text-[#2F6B45] border-[#BFE0CB]';
     if (match >= 70) return 'bg-[#EAF1F8] text-[#1F4E79] border-[#C6DAEC]';
     return 'bg-[#F1EFEA] text-[#6B6559] border-[#E1DCCF]';
+}
+
+function getProgressWidth(status: string): string {
+    if (['Hired', 'Onboard', 'Onboarding', 'Pre-employment', 'Offer Accepted'].includes(status)) return '100%';
+    if (['Selected', 'Job Offer'].includes(status)) return '90%';
+    if (['Interview Scheduled', 'Initial Interview', 'Final Interview', 'Interviewed', 'Interview'].includes(status)) return '75%';
+    if (status === 'Shortlisted') return '50%';
+    if (status === 'Screening') return '35%';
+    if (status === 'Submitted') return '20%';
+    return '10%';
 }
 
 function getGreeting(): string {
@@ -214,10 +233,6 @@ function viewApplication() {
 
 function viewInterview() {
     router.visit('/applicant/interviews');
-}
-
-function viewOffers() {
-    router.visit('/applicant/offers');
 }
 </script>
 
@@ -274,7 +289,7 @@ function viewOffers() {
                     <div class="flex flex-wrap items-center justify-between gap-3">
                         <div>
                             <h2 class="font-display text-lg font-bold text-[#1C2126]">
-                                {{ getGreeting() }}, {{ user?.email?.split('@')[0] || 'Applicant' }}! 👋
+                                {{ getGreeting() }}, {{ user?.email?.split('@')[0] || 'Applicant' }}! <Hand class="w-5 h-5 inline" />
                             </h2>
                             <p class="text-xs text-[#7A7568] mt-0.5">
                                 {{ currentTime.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }) }}
@@ -289,7 +304,7 @@ function viewOffers() {
                 <!-- ============================================ -->
                 <!-- KPI METRICS ROW — swatch cards                 -->
                 <!-- ============================================ -->
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3 shrink-0">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3 shrink-0">
                     <div 
                         v-for="stat in stats" 
                         :key="stat.id"
@@ -301,7 +316,6 @@ function viewOffers() {
                             :class="{
                                 'bg-[#14304D]': stat.tone === 'navy',
                                 'bg-[#1F4E79]': stat.tone === 'info',
-                                'bg-[#C89A3D]': stat.tone === 'gold',
                             }"
                         ></span>
                         <div class="text-[10px] font-semibold text-[#8A8478] uppercase tracking-wider">{{ stat.label }}</div>
@@ -348,12 +362,7 @@ function viewOffers() {
                                         <div class="mt-1 h-1.5 w-full rounded-full bg-[#EFEBE0] overflow-hidden">
                                             <div 
                                                 class="h-full rounded-full bg-[#14304D] transition-all duration-500"
-                                                :style="{ 
-                                                    width: applicationStatus.status === 'Hired' ? '100%' : 
-                                                           applicationStatus.status === 'Interview' ? '75%' :
-                                                           applicationStatus.status === 'Shortlisted' ? '50%' :
-                                                           applicationStatus.status === 'Under Review' ? '25%' : '10%' 
-                                                }"
+                                                :style="{ width: getProgressWidth(applicationStatus.status) }"
                                             ></div>
                                         </div>
                                         <p class="text-[10px] text-[#A8A296] mt-1">Applied: {{ applicationStatus.date }}</p>
@@ -379,7 +388,7 @@ function viewOffers() {
                                     Quick Stats
                                 </h3>
                             </div>
-                            <div class="p-4 grid grid-cols-2 gap-2">
+                            <div class="p-4 grid grid-cols-3 gap-2">
                                 <div class="p-3 bg-[#FAF8F2] rounded-xl border border-[#EFEBE0] text-center">
                                     <p class="font-display text-lg font-bold text-[#1C2126]">{{ props.stats?.applications_count || 0 }}</p>
                                     <p class="text-[10px] text-[#A8A296]">Applications</p>
@@ -387,10 +396,6 @@ function viewOffers() {
                                 <div class="p-3 bg-[#FAF8F2] rounded-xl border border-[#EFEBE0] text-center">
                                     <p class="font-display text-lg font-bold text-[#1C2126]">{{ props.stats?.interviews_count || 0 }}</p>
                                     <p class="text-[10px] text-[#A8A296]">Interviews</p>
-                                </div>
-                                <div class="p-3 bg-[#FAF8F2] rounded-xl border border-[#EFEBE0] text-center">
-                                    <p class="font-display text-lg font-bold text-[#1C2126]">{{ props.stats?.offers_count || 0 }}</p>
-                                    <p class="text-[10px] text-[#A8A296]">Offers</p>
                                 </div>
                                 <div class="p-3 bg-[#FAF8F2] rounded-xl border border-[#EFEBE0] text-center">
                                     <p class="font-display text-lg font-bold text-[#1C2126]">{{ props.stats?.pending_applications || 0 }}</p>
@@ -421,8 +426,8 @@ function viewOffers() {
                             </div>
                             <div class="p-4">
                                 <div v-if="upcomingInterview.position !== 'No upcoming interviews'" class="flex items-start gap-3">
-                                    <div class="swatch-avatar w-10 h-10 bg-[#EAF1F8] border border-[#C6DAEC] flex items-center justify-center text-[#1F4E79] text-lg flex-shrink-0">
-                                        📅
+                                    <div class="swatch-avatar w-10 h-10 bg-[#EAF1F8] border border-[#C6DAEC] flex items-center justify-center text-[#1F4E79] flex-shrink-0">
+                                        <Calendar class="w-5 h-5" />
                                     </div>
                                     <div>
                                         <p class="font-display text-sm font-bold text-[#1C2126]">{{ upcomingInterview.position }}</p>
@@ -430,12 +435,12 @@ function viewOffers() {
                                         <p class="text-xs text-[#7A7568] mt-1">
                                             {{ upcomingInterview.date }} • {{ upcomingInterview.time }}
                                         </p>
-                                        <p class="text-xs text-[#A8A296]">📍 {{ upcomingInterview.location }}</p>
-                                        <p class="text-xs text-[#A8A296]">🏢 {{ upcomingInterview.company }}</p>
+                                        <p class="text-xs text-[#A8A296]"><MapPin class="w-4 h-4 inline" /> {{ upcomingInterview.location }}</p>
+                                        <p class="text-xs text-[#A8A296]"><Building2 class="w-4 h-4 inline" /> {{ upcomingInterview.company }}</p>
                                     </div>
                                 </div>
                                 <div v-else class="text-center py-4">
-                                    <span class="text-3xl">📭</span>
+                                    <Inbox class="w-6 h-6 mx-auto" />
                                     <p class="text-sm text-[#7A7568] mt-2">No upcoming interviews</p>
                                 </div>
                                 <button 
@@ -484,7 +489,7 @@ function viewOffers() {
                                     </div>
                                 </div>
                                 <div v-if="recommendedJobs.length === 0" class="text-center py-4">
-                                    <span class="text-3xl">🔍</span>
+                                    <Search class="w-6 h-6 mx-auto" />
                                     <p class="text-sm text-[#7A7568] mt-2">Browse jobs to get recommendations</p>
                                 </div>
                             </div>

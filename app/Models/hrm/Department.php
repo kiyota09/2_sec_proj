@@ -6,6 +6,7 @@ namespace App\Models\hrm;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use App\Models\User;
+use App\Enums\DepartmentCategory;
 
 class Department extends Model
 {
@@ -16,6 +17,7 @@ class Department extends Model
     protected $fillable = [
         'code',
         'name',
+        'category',
         'description',
         'head_id',
         'employee_count',
@@ -28,6 +30,7 @@ class Department extends Model
     ];
 
     protected $casts = [
+        'category' => DepartmentCategory::class,
         'employee_count' => 'integer',
         'open_positions' => 'integer',
         'active_projects' => 'integer',
